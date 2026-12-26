@@ -81,7 +81,7 @@ jobs:
           set +e
           mkdir -p work/abi
           gradle -p vkcat-compose-host :host:assembleRelease --no-daemon 2>&1 | tee work/abi/host-gradle-build.log
-          status=\${PIPESTATUS[0]}
+          status=${PIPESTATUS[0]}
           echo "$status" > work/abi/host-gradle-exit-code.txt
           exit "$status"
       - name: Upload ABI, host AAR and compile reports
