@@ -290,7 +290,7 @@ class VoiceStudioActivity : Activity() {
 
     private fun share(file: File) {
         try {
-            val uri = FileProvider.getUriForFile(this, "$packageName.yagodka.voice.files", file)
+            val uri = FileProvider.getUriForFile(this, "\$packageName.reports", file)
             val send = Intent(Intent.ACTION_SEND).apply {
                 type = "audio/ogg"
                 putExtra(Intent.EXTRA_STREAM, uri)
