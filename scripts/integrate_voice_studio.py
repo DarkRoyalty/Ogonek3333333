@@ -28,7 +28,7 @@ if not any(node.get(android + "name") == activity_name for node in app.findall("
         android + "theme": "@android:style/Theme.Material.NoActionBar",
     })
 
-provider_authority = "app.vkcat.next.reports"
+provider_authority = "com.vknofeelings.app.reports"
 if not any(node.get(android + "authorities") == provider_authority for node in app.findall("provider")):
     raise SystemExit("VK CAT's existing FileProvider authority app.vkcat.next.reports was not found")
 

@@ -11,6 +11,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 root = Path(sys.argv[1])
+NEW_APPLICATION_ID = "com.vknofeelings.app"
 android_uri = "http://schemas.android.com/apk/res/android"
 values = root / "res" / "values"
 colors_path = values / "colors.xml"
@@ -110,10 +111,14 @@ icon_dir.mkdir(parents=True, exist_ok=True)
 manifest_path = root / "AndroidManifest.xml"
 manifest_tree = ET.parse(manifest_path)
 manifest_root = manifest_tree.getroot()
+# New Android application ID; keep VK CAT internal Kotlin namespace unchanged.
+manifest_root.set("package", NEW_APPLICATION_ID)
+manifest_root.set("{" + android_uri + "}versionName", "YAGODKA NEXT 1.0.0")
 application = manifest_root.find("application")
 if application is None:
     raise SystemExit("AndroidManifest.xml has no application element")
 android_attr = "{" + android_uri + "}"
+application.set(android_attr + "label", "YAGODKA NEXT")
 application.set(android_attr + "icon", "@mipmap/ic_launcher_yagodka")
 for alias in application.findall("activity-alias"):
     if alias.get(android_attr + "targetActivity", "").endswith("LauncherEntryActivity"):
