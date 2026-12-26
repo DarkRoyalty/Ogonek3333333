@@ -51,13 +51,18 @@ jobs:
           mv reconstruction/yagodka-next/apktool/smali_classes2/com/airbnb/lottie reconstruction/yagodka-next/apktool/smali_classes4/com/airbnb/lottie
           java -jar "$RUNNER_TEMP/apktool.jar" b reconstruction/yagodka-next/apktool -o work/yagodka-unsigned.apk
           (cd work && zip -q yagodka-unsigned.apk classes5.dex)
+          # Apktool may preserve stale META-INF signatures from the source APK.
+          # Remove them before applying the new test signature.
+          zip -d work/yagodka-unsigned.apk 'META-INF/*' || true
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -p 4 work/yagodka-unsigned.apk work/yagodka-aligned.apk
           keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/yagodka-diagnostic.keystore" \
             -storepass android -keypass android -alias yagodka-diagnostic \
             -dname "CN=YAGODKA NEXT Test,O=YAGODKA,C=FR" -keyalg RSA -keysize 2048 -validity 3650
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
+          echo "Signing rebuilt APK..."
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --verbose \
             --ks "$RUNNER_TEMP/yagodka-diagnostic.keystore" --ks-pass pass:android \
             --key-pass pass:android --out work/YAGODKA-NEXT-VKID-DIAGNOSTICS-test.apk work/yagodka-aligned.apk
+          echo "Verifying APK signature..."
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs \
             work/YAGODKA-NEXT-VKID-DIAGNOSTICS-test.apk > work/report/signature.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging \
