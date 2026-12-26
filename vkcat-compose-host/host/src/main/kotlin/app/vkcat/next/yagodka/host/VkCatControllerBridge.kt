@@ -26,14 +26,14 @@ import app.vkcat.next.voice.VoicePlaybackSession
  * operations to them.
  */
 class VkCatControllerBridge(private val app: CatApplication) {
-    val messages: LiveMessagesController get() = app.getLiveMessages()
-    val feed: LiveFeedController get() = app.getFeed()
-    val profile: UserProfileController get() = app.getUserProfiles()
-    val communities: LiveCommunitiesController get() = app.getCommunities()
-    val voice: VoicePlaybackSession get() = app.getVoice()
-    val recordedComposer: LiveRecordedComposer get() = messages.getRecordedComposer()
-    val repository: LocalRepository get() = app.getRepository()
-    val integrations: IntegrationPreferences get() = app.getIntegrations()
+    val messages: LiveMessagesController get() = app.liveMessages
+    val feed: LiveFeedController get() = app.feed
+    val profile: UserProfileController get() = app.userProfiles
+    val communities: LiveCommunitiesController get() = app.communities
+    val voice: VoicePlaybackSession get() = app.voice
+    val recordedComposer: LiveRecordedComposer get() = messages.recordedComposer
+    val repository: LocalRepository get() = app.repository
+    val integrations: IntegrationPreferences get() = app.integrations
 
     fun observeMessages(changed: () -> Unit): AutoCloseable = messages.observe(changed)
     fun observeFeed(changed: () -> Unit): AutoCloseable = feed.observe(changed)
@@ -58,7 +58,7 @@ class VkCatControllerBridge(private val app: CatApplication) {
         messages.historyViewport(peerId, atBottom)
     fun refreshHistory() = messages.refreshHistory()
     fun sendMessage(text: String, attachments: List<String> = emptyList()): String =
-        messages.sendFromUser(text, attachments, null, null)
+        messages.sendFromUser(text, attachments, null, null) ?: ""
 
     fun refreshFeed() = feed.refresh()
     fun loadMoreFeed(automatic: Boolean) = feed.loadMore(automatic)
@@ -78,33 +78,33 @@ class VkCatControllerBridge(private val app: CatApplication) {
     fun retryCommunities(wall: Boolean) = communities.retry(wall)
 
     fun messagesSnapshot() = MessagesSnapshot(
-        conversations = messages.getConversations(),
-        messages = messages.getMessages(),
-        listLoaded = messages.getListLoaded(),
-        listBusy = messages.getListBusy(),
-        listFailure = messages.getListFailure(),
-        historyLoaded = messages.getHistoryLoaded(),
-        historyBusy = messages.getHistoryBusy(),
-        historyFailure = messages.getHistoryFailure(),
-        sendFailure = messages.getSendFailure()
+        conversations = messages.conversations,
+        messages = messages.messages,
+        listLoaded = messages.listLoaded,
+        listBusy = messages.listBusy,
+        listFailure = messages.listFailure,
+        historyLoaded = messages.historyLoaded,
+        historyBusy = messages.historyBusy,
+        historyFailure = messages.historyFailure,
+        sendFailure = messages.sendFailure
     )
 
     fun feedSnapshot() = FeedSnapshot(
-        items = feed.getItems(),
-        section = feed.getSection(),
-        canLoadMore = feed.getCanLoadMore()
+        items = feed.items,
+        section = feed.section,
+        canLoadMore = feed.canLoadMore
     )
 
     fun profileSnapshot() = ProfileSnapshot(
-        profile = profile.getProfile(),
-        posts = profile.getPosts(),
-        failure = profile.getProfileFailure()
+        profile = profile.profile,
+        posts = profile.posts,
+        failure = profile.profileFailure
     )
 
     fun communitiesSnapshot() = CommunitiesSnapshot(
-        groups = communities.getGroups(),
-        posts = communities.getPosts(),
-        selected = communities.getSelected()
+        groups = communities.groups,
+        posts = communities.posts,
+        selected = communities.selected
     )
 }
 
