@@ -49,11 +49,37 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump resources work/YAGODKA-NEXT-2.0-unsigned.apk > work/report/resources.txt
           grep -q 'ic_launcher_yagodka' work/report/resources.txt
           grep -q 'yagodka_launcher_foreground' work/report/resources.txt
+      - name: Align and sign installable test APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/yagodka-test-debug.keystore" \
+            -storepass android -keypass android \
+            -alias androiddebugkey \
+            -dname "CN=YAGODKA NEXT Test,O=YAGODKA,C=US" \
+            -keyalg RSA -keysize 2048 -validity 10000
+          "$BUILD_TOOLS/zipalign" -f -v 4 \
+            work/YAGODKA-NEXT-2.0-unsigned.apk \
+            work/YAGODKA-NEXT-2.0-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks "$RUNNER_TEMP/yagodka-test-debug.keystore" \
+            --ks-key-alias androiddebugkey \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --out work/YAGODKA-NEXT-2.0-test.apk \
+            work/YAGODKA-NEXT-2.0-aligned.apk
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs \
+            work/YAGODKA-NEXT-2.0-test.apk | tee work/report/signature.txt
+          "$BUILD_TOOLS/aapt" dump badging work/YAGODKA-NEXT-2.0-test.apk \
+            | tee work/report/signed-badging.txt
+          grep -Fq "application-label:'YAGODKA NEXT 2.0'" work/report/signed-badging.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: YAGODKA-NEXT-2.0-branding-unsigned
+          name: YAGODKA-NEXT-2.0-installable-test
           path: |
-            work/YAGODKA-NEXT-2.0-unsigned.apk
+            work/YAGODKA-NEXT-2.0-test.apk
             work/report/
           if-no-files-found: error
           retention-days: 14
