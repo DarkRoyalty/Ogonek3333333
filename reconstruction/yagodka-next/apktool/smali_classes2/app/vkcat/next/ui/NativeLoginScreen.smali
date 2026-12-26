@@ -2156,10 +2156,6 @@
 
     invoke-virtual {p0}, Lapp/vkcat/next/ui/NativeLoginScreen;->clearCredentials()V
 
-    const-string v0, "VK ID button tapped; onProviderLogin callback invoked"
-
-    invoke-static {v0}, Lapp/vkcat/next/diagnostics/VkIdDiagnostics;->recordEvent(Ljava/lang/String;)V
-
     iget-object p0, p0, Lapp/vkcat/next/ui/NativeLoginScreen;->onProviderLogin:Lkotlin/jvm/functions/Function0;
 
     invoke-interface {p0}, Lkotlin/jvm/functions/Function0;->invoke()Ljava/lang/Object;
