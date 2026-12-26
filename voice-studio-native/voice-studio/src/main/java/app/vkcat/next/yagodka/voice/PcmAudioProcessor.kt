@@ -1,22 +1,18 @@
 package app.vkcat.next.yagodka.voice
 
 import kotlin.math.abs
-import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.pow
-import kotlin.math.sqrt
 
 /**
  * Real-time speech DSP, applied to microphone PCM before Opus encoding.
- * Filter state is retained between frames to avoid clicks and discontinuities.
+ * Filter and envelope state is retained between frames to avoid clicks.
  */
 internal class PcmAudioProcessor(
     private val config: VoiceRecordingConfig,
 ) {
     private val settings = config.dsp
-    private val highPass = if (settings.highPassEnabled) {
-        Biquad.highPass(SAMPLE_RATE, 80f)
-    } else null
+    private val highPass = if (settings.highPassEnabled) Biquad.highPass(SAMPLE_RATE, 80f) else null
     private val equalizer = if (settings.equalizerEnabled) {
         VoiceDspSettings.BAND_FREQUENCIES.mapIndexed { index, frequency ->
             Biquad.peaking(SAMPLE_RATE, frequency.toFloat(), settings.equalizerDb[index])
@@ -26,10 +22,10 @@ internal class PcmAudioProcessor(
     private var envelope = 0f
     private var gateGain = 1f
     private var compressorGain = 1f
-    private val attackCoefficient = coefficient(10f)
-    private val releaseCoefficient = coefficient(110f)
-    private val gateReleaseCoefficient = coefficient(45f)
-    private val compressorReleaseCoefficient = coefficient(80f)
+    private val attackCoefficient = coefficient(settings.compressorAttackMs)
+    private val releaseCoefficient = coefficient(settings.compressorReleaseMs)
+    private val gateReleaseCoefficient = coefficient(55f)
+    private val compressorReleaseCoefficient = coefficient(settings.compressorReleaseMs)
     private val makeupGain = dbToLinear(settings.compressorMakeupDb)
     private val threshold = dbToLinear(settings.compressorThresholdDb)
     private val gateThreshold = dbToLinear(settings.noiseGateThresholdDb)
@@ -59,17 +55,13 @@ internal class PcmAudioProcessor(
                 val targetGain = if (envelope > 1e-6f) {
                     (compressedLevel / envelope).coerceIn(0.08f, 1f)
                 } else 1f
-                val coefficient = if (targetGain < compressorGain) {
-                    attackCoefficient
-                } else compressorReleaseCoefficient
+                val coefficient = if (targetGain < compressorGain) attackCoefficient else compressorReleaseCoefficient
                 compressorGain = coefficient * compressorGain + (1f - coefficient) * targetGain
                 value *= compressorGain * makeupGain
             }
 
-            // Brick-wall safety ceiling at approximately -1 dBFS.
-            if (settings.limiterEnabled) value = value.coerceIn(-0.891f, 0.891f)
-            else value = value.coerceIn(-0.999f, 0.999f)
-
+            value = if (settings.limiterEnabled) value.coerceIn(-0.891f, 0.891f)
+            else value.coerceIn(-0.999f, 0.999f)
             samples[index] = (value * 32767f).toInt().coerceIn(-32768, 32767).toShort()
         }
     }
@@ -79,7 +71,5 @@ internal class PcmAudioProcessor(
 
     private fun dbToLinear(db: Float): Float = 10f.pow(db / 20f)
 
-    private companion object {
-        const val SAMPLE_RATE = 48_000f
-    }
+    private companion object { const val SAMPLE_RATE = 48_000f }
 }
