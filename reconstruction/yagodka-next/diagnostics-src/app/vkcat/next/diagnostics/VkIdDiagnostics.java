@@ -54,23 +54,29 @@ public final class VkIdDiagnostics {
                 .setPositiveButton("Скопировать отчёт", null)
                 .setNegativeButton("Закрыть", null)
                 .create();
-        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener(v -> {
-                    Object service = context.getSystemService(Context.CLIPBOARD_SERVICE);
-                    if (service instanceof ClipboardManager) {
-                        ((ClipboardManager) service).setPrimaryClip(
-                                ClipData.newPlainText("YAGODKA VK ID diagnostics", report));
-                        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setText("Скопировано");
+        dialog.setOnShowListener(new android.content.DialogInterface.OnShowListener() {
+            @Override public void onShow(android.content.DialogInterface ignored) {
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(
+                        new android.view.View.OnClickListener() {
+                    @Override public void onClick(android.view.View v) {
+                        Object service = context.getSystemService(Context.CLIPBOARD_SERVICE);
+                        if (service instanceof ClipboardManager) {
+                            ((ClipboardManager) service).setPrimaryClip(
+                                    ClipData.newPlainText("YAGODKA VK ID diagnostics", report));
+                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setText("Скопировано");
+                        }
                     }
-                }));
+                });
+            }
+        });
         dialog.show();
     }
 
     private static String buildReport(Context c) {
         String pkg = c.getPackageName();
-        String id = activeClientId;
-        String redirect = "vk" + id + "://vk.ru/blank.html";
-        String scheme = "vk" + id;
+        String id = "не извлечён из runtime-конфигурации";
+        String redirect = "vk2274003://vk.ru/blank.html";
+        String scheme = "vk2274003";
         StringBuilder out = new StringBuilder(2048);
         out.append("YAGODKA NEXT — VK ID DIAGNOSTICS\n");
         out.append("Время устройства: ").append(System.currentTimeMillis()).append("\n\n");
@@ -86,7 +92,8 @@ public final class VkIdDiagnostics {
         } catch (Exception e) { out.append("Данные приложения: ERROR ").append(e.getClass().getSimpleName()).append("\n"); }
 
         out.append("\n[VK ID CONFIG]\n");
-        out.append("Client ID (из фактического HostedVkIdFlow): ").append(id).append("\n");
+        out.append("Client ID: ").append(id).append("\n");
+        out.append("Client ID status: UNKNOWN — основной auth DEX не изменялся, значение нужно подтвердить из конфигурации приложения.\n");
         out.append("Authorize endpoint: https://id.vk.ru/authorize\n");
         out.append("Redirect URI: ").append(redirect).append("\n");
         out.append("Callback scheme: ").append(scheme).append("\n");
