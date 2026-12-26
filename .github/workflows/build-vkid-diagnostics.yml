@@ -1,10 +1,12 @@
-name: Build YAGODKA NEXT classic authentication APK
+name: Build YAGODKA NEXT classic auth + Voice Studio DSP APK
 
 on:
   push:
     branches: [ui/yagodka-next-eight-screens]
     paths:
       - "reconstruction/yagodka-next/apktool/**"
+      - "voice-studio-native/**"
+      - "scripts/integrate_voice_studio.py"
       - ".github/workflows/build-vkid-diagnostics.yml"
   workflow_dispatch:
 
@@ -14,63 +16,118 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
       - uses: android-actions/setup-android@v4
+
       - name: Install Android 35 build tools
-        run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
-      - name: Download Apktool
-        run: curl -fsSL --retry 3 https://github.com/iBotPeaches/Apktool/releases/download/v2.10.0/apktool_2.10.0.jar -o "$RUNNER_TEMP/apktool.jar"
-      - name: Prepare APK build
-        run: mkdir -p work/report
-      - name: Rebuild APK with classic password and QR login
         shell: bash
         run: |
           set -euo pipefail
-          # Keep the nearly full primary app DEX below the 65,536 method-reference limit.
-          # Lottie is an independent library package and is relocated intact to a new DEX.
-          mkdir -p reconstruction/yagodka-next/apktool/smali_classes4/com/airbnb
-          mv reconstruction/yagodka-next/apktool/smali_classes2/com/airbnb/lottie reconstruction/yagodka-next/apktool/smali_classes4/com/airbnb/lottie
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Compile native Voice Studio and Opus runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          gradle -p voice-studio-native :voice-studio:assembleRelease :voice-studio:copyOpusRuntime --no-daemon
+          mkdir -p work/module work/deps work/dex work/report
+          unzip -oq voice-studio-native/voice-studio/build/outputs/aar/voice-studio-release.aar classes.jar -d work/module
+
+          OPUS_JAR="$(find voice-studio-native/voice-studio/build/voice-runtime -name 'concentus-*.jar' -type f | head -1)"
+          CORE_AAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/androidx.core/core/1.13.1" -name '*.aar' -type f | head -1)"
+          KOTLIN_JAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.0.21" -name '*.jar' -type f | head -1)"
+          test -s "$OPUS_JAR"
+          test -s "$CORE_AAR"
+          test -s "$KOTLIN_JAR"
+
+          unzip -p "$CORE_AAR" classes.jar > work/deps/androidx-core.jar
+          mkdir -p work/deps/classpath
+          (cd work/deps/classpath && unzip -oq ../androidx-core.jar && unzip -oq "$KOTLIN_JAR")
+          (cd work/deps/classpath && jar cf ../voice-studio-classpath.jar .)
+
+          "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 28 \
+            --lib "$ANDROID_HOME/platforms/android-35/android.jar" \
+            --classpath work/deps/voice-studio-classpath.jar \
+            --output work/dex work/module/classes.jar "$OPUS_JAR"
+          test -s work/dex/classes.dex
+          cp work/dex/classes.dex work/classes5.dex
+
+          {
+            echo "Voice Studio DEX: classes5.dex"
+            echo "Minimum Android API: 28"
+            echo "DSP: 8-band parametric EQ, high-pass, compressor, gate, limiter"
+            sha256sum work/module/classes.jar "$OPUS_JAR" work/classes5.dex
+          } | tee work/report/voice-studio-dsp.txt
+
+      - name: Integrate Voice Studio into the existing Settings screen
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="reconstruction/yagodka-next/apktool"
+
+          # Keep the nearly full DEX2 below the 65,536 method-reference limit.
+          mkdir -p "$ROOT/smali_classes4/com/airbnb"
+          mv "$ROOT/smali_classes2/com/airbnb/lottie" "$ROOT/smali_classes4/com/airbnb/lottie"
+
+          # Adds the Activity, RECORD_AUDIO permission, FileProvider path and Settings row.
+          # The classic phone/email-password and QR login smali is not modified.
+          python scripts/integrate_voice_studio.py "$ROOT"
+
+          test -s "$ROOT/smali_classes4/app/vkcat/next/ui/SettingsScreensKt.smali"
+          grep -q "VoiceStudioSettingsAction" "$ROOT/smali_classes4/app/vkcat/next/ui/SettingsScreensKt.smali"
+          grep -q "app.vkcat.next.yagodka.voice.VoiceStudioActivity" "$ROOT/AndroidManifest.xml"
+          grep -q "voice_studio" "$ROOT/res/xml/report_paths.xml"
+
+      - name: Rebuild APK and append Voice Studio DEX
+        shell: bash
+        run: |
+          set -euo pipefail
           java -jar "$RUNNER_TEMP/apktool.jar" b reconstruction/yagodka-next/apktool -o work/yagodka-unsigned.apk
-          # Apktool may preserve stale META-INF signatures from the source APK.
-          # Remove them before applying the new test signature.
+          (cd work && zip -q yagodka-unsigned.apk classes5.dex)
+
           if unzip -Z1 work/yagodka-unsigned.apk | grep -q '^META-INF/'; then
-            zip -d work/yagodka-unsigned.apk 'META-INF/*'
-          else
-            echo "No stale META-INF entries found."
+            zip -d work/yagodka-unsigned.apk 'META-INF/*' >/dev/null
           fi
-          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -p 4 work/yagodka-unsigned.apk work/yagodka-aligned.apk
-          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/yagodka-auth-test.keystore" \
-            -storepass android -keypass android -alias yagodka-auth-test \
-            -dname "CN=YAGODKA NEXT Test,O=YAGODKA,C=FR" -keyalg RSA -keysize 2048 -validity 3650
-          echo "Signing rebuilt APK..."
+
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -p 4 \
+            work/yagodka-unsigned.apk work/yagodka-aligned.apk
+
+          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/yagodka-auth-voice-test.keystore" \
+            -storepass android -keypass android -alias yagodka-auth-voice-test \
+            -dname "CN=YAGODKA NEXT Test,O=YAGODKA,C=FR" \
+            -keyalg RSA -keysize 2048 -validity 3650
+
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --verbose \
-            --ks "$RUNNER_TEMP/yagodka-auth-test.keystore" --ks-pass pass:android \
-            --key-pass pass:android --out work/YAGODKA-NEXT-CLASSIC-AUTH-test.apk work/yagodka-aligned.apk
-          echo "Verifying APK signature..."
+            --ks "$RUNNER_TEMP/yagodka-auth-voice-test.keystore" \
+            --ks-pass pass:android --key-pass pass:android \
+            --out work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk \
+            work/yagodka-aligned.apk
+
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs \
-            work/YAGODKA-NEXT-CLASSIC-AUTH-test.apk | tee work/report/signature.txt
-          echo "Checking APK package metadata..."
-          if ! "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging \
-            work/YAGODKA-NEXT-CLASSIC-AUTH-test.apk > work/report/package.txt 2> work/report/aapt-error.txt; then
-            echo "::warning::aapt metadata inspection failed; continuing with independent APK integrity checks."
-            cat work/report/aapt-error.txt
-          fi
-          echo "Checking ZIP integrity..."
-          unzip -t work/YAGODKA-NEXT-CLASSIC-AUTH-test.apk > work/report/zip-integrity.txt
-          echo "Checking DEX inventory..."
-          unzip -l work/YAGODKA-NEXT-CLASSIC-AUTH-test.apk | grep -E 'classes[0-9]*[.]dex' > work/report/dex-files.txt
-          grep -q 'classes4.dex' work/report/dex-files.txt
+            work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk | tee work/report/signature.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging \
+            work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk | tee work/report/package.txt
+          unzip -t work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk > work/report/zip-integrity.txt
+          unzip -l work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk | grep -E 'classes[0-9]*[.]dex' | tee work/report/dex-files.txt
+          grep -q 'classes5.dex' work/report/dex-files.txt
+
       - uses: actions/upload-artifact@v4
         with:
-          name: YAGODKA-NEXT-CLASSIC-AUTH-test
+          name: YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test
           path: |
-            work/YAGODKA-NEXT-CLASSIC-AUTH-test.apk
+            work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk
             work/report/
           if-no-files-found: error
           retention-days: 14
