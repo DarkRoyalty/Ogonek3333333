@@ -1,0 +1,56 @@
+name: Extract VK CAT APK ABI
+
+on:
+  push:
+    branches: [ui/yagodka-next-eight-screens]
+    paths:
+      - "base/YAGODKA-NEXT-base.apk"
+      - "scripts/extract_vkcat_abi.py"
+      - ".github/workflows/extract-vkcat-abi.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  extract-abi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout VK CAT integration branch
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify source APK identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s base/YAGODKA-NEXT-base.apk
+          sha256sum base/YAGODKA-NEXT-base.apk | tee apk-sha256.txt
+          unzip -t base/YAGODKA-NEXT-base.apk >/dev/null
+      - name: Decode original APK bytecode
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://github.com/iBotPeaches/Apktool/releases/download/v2.10.0/apktool_2.10.0.jar -o "$RUNNER_TEMP/apktool.jar"
+          java -jar "$RUNNER_TEMP/apktool.jar" d -f base/YAGODKA-NEXT-base.apk -o work/vkcat-decoded
+      - name: Extract exact class and method access/signatures
+        run: |
+          python scripts/extract_vkcat_abi.py work/vkcat-decoded --apk base/YAGODKA-NEXT-base.apk --out work/abi
+      - name: Upload ABI inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: vkcat-apk-abi
+          path: |
+            work/abi/vkcat-abi.md
+            work/abi/vkcat-abi.json
+            apk-sha256.txt
+          if-no-files-found: error
+          retention-days: 30
