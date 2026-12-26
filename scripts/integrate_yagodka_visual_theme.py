@@ -11,6 +11,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 root = Path(sys.argv[1])
+android_uri = "http://schemas.android.com/apk/res/android"
 values = root / "res" / "values"
 colors_path = values / "colors.xml"
 styles_path = values / "styles.xml"
