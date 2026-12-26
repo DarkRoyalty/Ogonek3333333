@@ -9,6 +9,7 @@ on:
       - "scripts/integrate_voice_studio.py"
       - "scripts/integrate_yagodka_visual_theme.py"
       - "scripts/integrate_vk_id_return.py"
+      - "scripts/integrate_yagodka_branding.py.gz.b64"
       - "voice-studio-native/**"
       - ".github/workflows/build-vkcat-yagodka-voice.yml"
   workflow_dispatch:
@@ -84,7 +85,15 @@ jobs:
           python scripts/integrate_voice_studio.py work/decoded
           python scripts/integrate_yagodka_visual_theme.py work/decoded
           python scripts/integrate_vk_id_return.py work/decoded
+          python - <<'PY'
+          import base64, gzip
+          from pathlib import Path
+          encoded = Path("scripts/integrate_yagodka_branding.py.gz.b64").read_bytes()
+          Path("scripts/integrate_yagodka_branding.py").write_bytes(gzip.decompress(base64.b64decode(encoded)))
+          PY
+          python scripts/integrate_yagodka_branding.py work/decoded
           test -s work/vk-id-return-patch-report.txt
+          test -s work/yagodka-branding-report.txt
 
       - name: Rebuild APK and append Voice Studio DEX
         run: |
@@ -119,5 +128,6 @@ jobs:
             work/YAGODKA-NEXT-test-debug.apk
             work/report/
             work/vk-id-return-patch-report.txt
+            work/yagodka-branding-report.txt
           if-no-files-found: error
           retention-days: 14
