@@ -43,23 +43,43 @@ if 'name="voice_studio"' not in paths_xml:
         raise SystemExit("Malformed VK CAT report_paths.xml")
     paths_xml = paths_xml.replace(
         "</paths>",
-        '    <files-path name="voice_studio" path="voice-studio/" />\n</paths>',
+        '    <files-path name="voice_studio" path="voice-studio/" />\\n</paths>',
     )
     paths_file.write_text(paths_xml, encoding="utf-8")
 
-smali_path = root_dir / "smali_classes2" / "app" / "vkcat" / "next" / "ui" / "SettingsScreensKt.smali"
-if not smali_path.exists():
-    raise SystemExit(f"Settings screen smali not found: {smali_path}")
+# VK CAT's second DEX is at the 64K method-reference boundary. Move the
+# patched SettingsScreensKt class into a fresh smali_classes4 DEX rather than
+# adding new references to the saturated classes2.dex. The Voice Studio
+# library is appended later as classes5.dex.
+source_smali = (
+    root_dir / "smali_classes2" / "app" / "vkcat" / "next" / "ui"
+    / "SettingsScreensKt.smali"
+)
+relocated_smali = (
+    root_dir / "smali_classes4" / "app" / "vkcat" / "next" / "ui"
+    / "SettingsScreensKt.smali"
+)
+if relocated_smali.exists():
+    smali_path = relocated_smali
+elif source_smali.exists():
+    smali_path = source_smali
+else:
+    raise SystemExit("SettingsScreensKt.smali was not found in classes2 or classes4")
+
 smali = smali_path.read_text(encoding="utf-8")
 if "VoiceStudioSettingsAction" not in smali:
-    row_title = r'const-string v6, "\u0417\u0430\u043f\u0438\u0441\u044c \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0439"'
+    row_title = r'const-string v6, "\\u0417\\u0430\\u043f\\u0438\\u0441\\u044c \\u0441\\u043e\\u043e\\u0431\\u0449\\u0435\\u043d\\u0438\\u0439"'
     start = smali.find(row_title)
     if start < 0:
         raise SystemExit("Could not locate the existing 'Запись сообщений' settings row")
-    call = smali.find("invoke-static/range {v4 .. v15}, Lapp/vkcat/next/ui/SettingsKitKt;->preferenceRow$default", start)
+    call = smali.find(
+        "invoke-static/range {v4 .. v15}, "
+        "Lapp/vkcat/next/ui/SettingsKitKt;->preferenceRow$default",
+        start,
+    )
     if call < 0:
         raise SystemExit("Could not locate the end of the existing recording settings row")
-    end = smali.find("\n", call)
+    end = smali.find("\\n", call)
     if end < 0:
         raise SystemExit("Malformed SettingsScreensKt.smali")
     insert = r'''
@@ -70,7 +90,7 @@ if "VoiceStudioSettingsAction" not in smali:
     new-instance v13, Lapp/vkcat/next/yagodka/voice/VoiceStudioSettingsAction;
     invoke-direct {v13, v0}, Lapp/vkcat/next/yagodka/voice/VoiceStudioSettingsAction;-><init>(Landroid/content/Context;)V
     const-string v6, "YAGODKA Voice Studio"
-    const-string v8, "\u0417\u0430\u043f\u0438\u0441\u044c, \u043e\u0431\u0440\u0430\u0431\u043e\u0442\u043a\u0430 \u0438 \u043b\u043e\u043a\u0430\u043b\u044c\u043d\u044b\u0435 \u0437\u0430\u043f\u0438\u0441\u0438"
+    const-string v8, "\\u0417\\u0430\\u043f\\u0438\\u0441\\u044c, \\u043e\\u0431\\u0440\\u0430\\u0431\\u043e\\u0442\\u043a\\u0430 \\u0438 \\u043b\\u043e\\u043a\\u0430\\u043b\\u044c\\u043d\\u044b\\u0435 \\u0437\\u0430\\u043f\\u0438\\u0441\\u0438"
     const/4 v9, 0x0
     const/4 v10, 0x0
     const/4 v11, 0x0
@@ -80,6 +100,11 @@ if "VoiceStudioSettingsAction" not in smali:
     invoke-static/range {v4 .. v15}, Lapp/vkcat/next/ui/SettingsKitKt;->preferenceRow$default(Lapp/vkcat/next/ui/UiKit;Landroid/widget/LinearLayout;Ljava/lang/String;Lapp/vkcat/next/ui/UiSymbol;Ljava/lang/String;ZZZLandroid/view/View;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Landroid/widget/LinearLayout;
 '''
     smali = smali[:end + 1] + insert + smali[end + 1:]
-    smali_path.write_text(smali, encoding="utf-8")
+
+relocated_smali.parent.mkdir(parents=True, exist_ok=True)
+relocated_smali.write_text(smali, encoding="utf-8")
+if source_smali.exists():
+    source_smali.unlink()
 
 print("Voice Studio Activity, existing FileProvider path and Settings entry patched.")
+print("SettingsScreensKt relocated to classes4.dex to keep saturated classes2.dex below its method limit.")
