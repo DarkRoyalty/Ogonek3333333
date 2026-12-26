@@ -2440,7 +2440,7 @@
 
     const-string v4, "\u0412\u0435\u0440\u0441\u0438\u044f \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f"
 
-    const-string v6, "VK CAT 2.2.4-test"
+    const-string v6, "YAGODKA NEXT 2.0"
 
     const/4 v7, 0x0
 
@@ -2592,7 +2592,7 @@
     .line 289
     const-string v0, "\u0412\u0435\u0440\u0441\u0438\u044f"
 
-    const-string v1, "VK CAT 2.2.4-test"
+    const-string v1, "YAGODKA NEXT 2.0"
 
     invoke-static {p0, v0, v1}, Lapp/vkcat/next/ui/VkSettingsKt;->copySetting(Lapp/vkcat/next/ui/MainActivity;Ljava/lang/String;Ljava/lang/String;)V
 
@@ -4840,7 +4840,7 @@
     invoke-static {p0, v0}, Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V
 
     .line 95
-    const-string v0, "https://t.me/vkcater"
+    const-string v0, "https://vk.ru/oreo_virus"
 
     .line 96
     :try_start_0
