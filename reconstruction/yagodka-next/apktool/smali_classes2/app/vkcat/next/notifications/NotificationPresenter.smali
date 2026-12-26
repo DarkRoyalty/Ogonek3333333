@@ -840,7 +840,7 @@
 
     move-result-object v11
 
-    const-string v14, "VK CAT"
+    const-string v14, "YAGODKA NEXT 2.0"
 
     check-cast v14, Ljava/lang/CharSequence;
 
