@@ -1,0 +1,182 @@
+package app.vkcat.next.yagodka.voice
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import java.io.File
+import java.lang.reflect.Field
+import java.util.WeakHashMap
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
+import kotlin.jvm.functions.Function0
+import kotlin.jvm.functions.Function1
+
+/**
+ * Bridges the native chat recorder contract to the exact same PCM -> DSP -> Opus
+ * pipeline used by Voice Studio. Reflection keeps this standalone DEX independent
+ * from the reconstructed application's compile classpath.
+ */
+object VoiceStudioRecordingBridge {
+    private const val PREFS = "yagodka_voice_studio"
+    private const val MAX_DURATION_MS = 300_000L
+    private val main = Handler(Looper.getMainLooper())
+    private val lock = Any()
+    private val active = WeakHashMap<Any, Capture>()
+
+    private data class Capture(
+        val recorder: VoiceRecorder,
+        val file: File,
+        val generation: Long,
+        val limitReached: Function0<Unit>,
+        val cancelled: AtomicBoolean = AtomicBoolean(false),
+        var limitTask: Runnable? = null,
+    )
+
+    @JvmStatic
+    fun start(
+        adapter: Any,
+        generation: Long,
+        suppressNoise: Boolean,
+        started: Function0<Unit>,
+        limitReached: Function0<Unit>,
+    ) {
+        val currentGeneration = field(adapter, "generation").get(adapter) as AtomicLong
+        if (currentGeneration.get() != generation) return
+        cancel(adapter)
+
+        val context = field(adapter, "context").get(adapter) as Context
+        val files = field(adapter, "files").get(adapter)
+            ?: error("Recording file store is unavailable")
+        val file = files.javaClass.getMethod("create", String::class.java)
+            .invoke(files, "ogg") as File
+        val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val profile = VoiceRecordingProfile.fromId(
+            preferences.getInt("voice_profile", VoiceRecordingProfile.CLEAN.id),
+        )
+        val bitrates = intArrayOf(48, 64, 96, 128)
+        val bitrate = bitrates.getOrElse(preferences.getInt("voice_bitrate", 2)) { 96 }
+        val defaults = VoiceDspSettings()
+        val dsp = VoiceDspSettings(
+            equalizerEnabled = preferences.getBoolean("dsp_eq_enabled", defaults.equalizerEnabled),
+            equalizerDb = VoiceDspSettings.BAND_FREQUENCIES.indices.map { index ->
+                preferences.getFloat("dsp_eq_$index", defaults.equalizerDb[index]).coerceIn(-12f, 12f)
+            },
+            highPassEnabled = preferences.getBoolean("dsp_highpass", defaults.highPassEnabled),
+            compressorEnabled = preferences.getBoolean("dsp_comp_enabled", defaults.compressorEnabled),
+            compressorThresholdDb = (-36 + preferences.getInt("dsp_threshold", 18)).toFloat().coerceIn(-36f, -6f),
+            compressorRatio = (1f + preferences.getInt("dsp_ratio", 20) / 10f).coerceIn(1f, 8f),
+            compressorAttackMs = (preferences.getInt("dsp_attack", 9) + 1).toFloat().coerceIn(1f, 50f),
+            compressorReleaseMs = (preferences.getInt("dsp_release", 90) + 20).toFloat().coerceIn(20f, 300f),
+            compressorMakeupDb = preferences.getInt("dsp_makeup", 2).toFloat().coerceIn(0f, 12f),
+            noiseGateEnabled = preferences.getBoolean("dsp_gate", defaults.noiseGateEnabled),
+            noiseGateThresholdDb = (-72 + preferences.getInt("dsp_gate_threshold", 18)).toFloat().coerceIn(-72f, -30f),
+            limiterEnabled = preferences.getBoolean("dsp_limiter", defaults.limiterEnabled),
+        )
+        val config = VoiceRecordingConfig(
+            profile = profile,
+            bitrateKbps = bitrate,
+            noiseSuppression = suppressNoise && preferences.getBoolean("voice_noise", true),
+            echoCancellation = preferences.getBoolean("voice_echo", true),
+            automaticGainControl = preferences.getBoolean("voice_agc", false),
+            dsp = dsp,
+        )
+        val recorder = VoiceRecorder()
+        try {
+            recorder.start(file, profile, config)
+            field(adapter, "output").set(adapter, file)
+            field(adapter, "recording").setBoolean(adapter, true)
+            val capture = Capture(recorder, file, generation, limitReached)
+            synchronized(lock) { active[adapter] = capture }
+            val task = Runnable {
+                if (!capture.cancelled.get() && currentGeneration.get() == generation) {
+                    capture.limitReached.invoke()
+                }
+            }
+            capture.limitTask = task
+            main.postDelayed(task, MAX_DURATION_MS)
+            main.post {
+                if (!capture.cancelled.get() && currentGeneration.get() == generation) {
+                    started.invoke()
+                }
+            }
+        } catch (error: Throwable) {
+            runCatching { recorder.cancel() }
+            file.delete()
+            field(adapter, "output").set(adapter, null)
+            field(adapter, "recording").setBoolean(adapter, false)
+            throw error
+        }
+    }
+
+    @JvmStatic
+    fun finish(adapter: Any, receive: Function1<Any?, Unit>) {
+        val generation = (field(adapter, "generation").get(adapter) as AtomicLong).incrementAndGet()
+        val capture = synchronized(lock) { active.remove(adapter) }
+        if (capture == null) {
+            main.post { receive.invoke(null) }
+            return
+        }
+        capture.limitTask?.let(main::removeCallbacks)
+        Thread({
+            var media: Any? = null
+            try {
+                val file = capture.recorder.stop()
+                if (!capture.cancelled.get()) {
+                    val amplitudes = capture.recorder.waveformPeaks
+                    val kindClass = Class.forName("app.vkcat.next.domain.recording.RecordingKind")
+                    val mic = kindClass.enumConstants.first { it.toString() == "MIC" }
+                    val mediaClass = Class.forName("app.vkcat.next.domain.recording.RecordedMedia")
+                    val constructor = mediaClass.getConstructor(
+                        kindClass, File::class.java, String::class.java,
+                        java.lang.Long.TYPE, String::class.java, List::class.java,
+                    )
+                    media = constructor.newInstance(
+                        mic, file, "audio/ogg",
+                        capture.recorder.durationMs.coerceAtLeast(1L),
+                        "", amplitudes,
+                    )
+                    updateWaveform(adapter, amplitudes)
+                }
+            } catch (_: Throwable) {
+                capture.file.delete()
+                media = null
+            } finally {
+                field(adapter, "output").set(adapter, null)
+                field(adapter, "recording").setBoolean(adapter, false)
+            }
+            val result = media
+            main.post {
+                val current = field(adapter, "generation").get(adapter) as AtomicLong
+                if (capture.cancelled.get() || current.get() != generation) {
+                    capture.file.delete()
+                    receive.invoke(null)
+                } else {
+                    receive.invoke(result)
+                }
+            }
+        }, "Yagodka-Voice-Finalize").start()
+    }
+
+    @JvmStatic
+    fun cancel(adapter: Any) {
+        val capture = synchronized(lock) { active.remove(adapter) } ?: return
+        capture.cancelled.set(true)
+        capture.limitTask?.let(main::removeCallbacks)
+        runCatching { capture.recorder.cancel() }
+        capture.file.delete()
+        runCatching { field(adapter, "output").set(adapter, null) }
+        runCatching { field(adapter, "recording").setBoolean(adapter, false) }
+    }
+
+    private fun updateWaveform(adapter: Any, peaks: List<Int>) {
+        runCatching {
+            val waveform = field(adapter, "waveform").get(adapter)
+            waveform.javaClass.getMethod("clear").invoke(waveform)
+            val add = waveform.javaClass.getMethod("add", Integer.TYPE)
+            peaks.forEach { add.invoke(waveform, it) }
+        }
+    }
+
+    private fun field(target: Any, name: String): Field =
+        target.javaClass.getDeclaredField(name).apply { isAccessible = true }
+}
