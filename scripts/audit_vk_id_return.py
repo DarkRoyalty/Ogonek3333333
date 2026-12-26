@@ -10,7 +10,7 @@ android = "{http://schemas.android.com/apk/res/android}"
 terms = re.compile(
     r"vk.?id|oauth|redirect|callback|return.?url|deep.?link|"
     r"verification|challenge|qr.?code|login|auth|browser|custom.?tab|"
-    r"Требуется проверка|возврат из VK",
+    r"Требуется проверка|возврат из VK|не настроен|не настроена|unconfigured|blank\\.html",
     re.IGNORECASE,
 )
 secret = re.compile(r"(?i)(access_token|refresh_token|client_secret|code|state)=([^&\s\"']+)")
@@ -31,7 +31,7 @@ for activity in app.findall("activity") if app is not None else []:
 lines.append("")
 lines.append("[Auth-related smali references]")
 count = 0
-for path in sorted(root.glob("smali*/**/*.smali")):
+for path in sorted(list(root.glob("smali*/app/vkcat/next/auth/**/*.smali")) + list(root.glob("smali*/app/vkcat/next/ui/**/*.smali"))):
     try:
         content = path.read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
@@ -40,14 +40,14 @@ for path in sorted(root.glob("smali*/**/*.smali")):
     if not hits:
         continue
     lines.append(f"-- {path.relative_to(root)} ({len(hits)} matching lines)")
-    for i, line in hits[:80]:
+    for i, line in hits[:240]:
         safe = secret.sub(r"\1=<redacted>", line.strip())
         lines.append(f"{i+1}: {safe[:500]}")
         count += 1
-        if count >= 1500:
-            lines.append("[truncated at 1500 matching lines]")
+        if count >= 5000:
+            lines.append("[truncated at 5000 matching lines]")
             break
-    if count >= 1500:
+    if count >= 5000:
         break
 lines.extend(["", "[Notes]", "- This is static string/reference discovery only; it does not prove a redirect is registered with VK.", "- No OAuth parameters, tokens, cookies, or credential values are intentionally emitted."])
 out.parent.mkdir(parents=True, exist_ok=True)
@@ -55,3 +55,9 @@ out.write_text("\n".join(lines) + "\n", encoding="utf-8")
 print(f"Wrote {out} ({count} matching smali lines).")
 
 # Audit workflow trigger: ensure branch-side report is generated.
+
+# Include complete VK ID return classes so callback construction and lifecycle handlers can be traced.
+for pattern in ("**/HostedVkIdBrowserActivity.smali", "**/HostedVkIdReturnActivity.smali"):
+    for path in sorted(root.glob("smali*/" + pattern)):
+        lines.extend(["", f"[Full class: {path.relative_to(root)}]"])
+        lines.extend(path.read_text(encoding="utf-8", errors="replace").splitlines())
