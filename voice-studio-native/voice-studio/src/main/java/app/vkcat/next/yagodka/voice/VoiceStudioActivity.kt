@@ -141,7 +141,7 @@ class VoiceStudioActivity : Activity() {
     private fun button(title: String, action: () -> Unit) = Button(this).apply {
         text = title
         setTextColor(Color.WHITE)
-        backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(142, 43, 139))
+        backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(255, 77, 184))
         setOnClickListener { action() }
     }
 
@@ -240,7 +240,7 @@ class VoiceStudioActivity : Activity() {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(10), dp(8), dp(10), dp(8))
-                setBackgroundColor(Color.rgb(34, 23, 40))
+                setBackgroundColor(Color.rgb(26, 16, 29))
             }
             row.addView(label(file.name, 14f, true))
             val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
