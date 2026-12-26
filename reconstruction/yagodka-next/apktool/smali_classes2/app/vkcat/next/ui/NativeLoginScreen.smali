@@ -1384,64 +1384,7 @@
     .line 144
     :cond_1d
     :goto_11
-    invoke-virtual/range {p2 .. p2}, Lapp/vkcat/next/auth/VkAuthState;->getBusy()Z
-
-    move-result v2
-
-    if-nez v2, :cond_1e
-
-    if-eqz p9, :cond_1e
-
-    if-nez v18, :cond_1e
-
-    .line 145
-    new-instance v2, Lapp/vkcat/next/ui/NativeLoginScreen$$ExternalSyntheticLambda7;
-
-    invoke-direct {v2, v0}, Lapp/vkcat/next/ui/NativeLoginScreen$$ExternalSyntheticLambda7;-><init>(Lapp/vkcat/next/ui/NativeLoginScreen;)V
-
-    const-string v3, "\u041f\u0440\u043e\u0434\u043e\u043b\u0436\u0438\u0442\u044c \u0432 VK ID"
-
-    const/4 v6, 0x1
-
-    invoke-static {v1, v3, v6, v2}, Lapp/vkcat/next/ui/SettingsKitKt;->actionButton(Lapp/vkcat/next/ui/UiKit;Ljava/lang/String;ZLkotlin/jvm/functions/Function0;)Landroid/widget/Button;
-
-    move-result-object v2
-
-    check-cast v2, Landroid/view/View;
-
-    .line 147
-    new-instance v3, Landroid/widget/LinearLayout$LayoutParams;
-
-    invoke-direct {v3, v7, v15}, Landroid/widget/LinearLayout$LayoutParams;-><init>(II)V
-
-    check-cast v3, Landroid/view/ViewGroup$LayoutParams;
-
-    .line 145
-    invoke-virtual {v9, v2, v3}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
-
-    # YAGODKA VK ID diagnostics button, directly below the provider login action.
-    new-instance v2, Lapp/vkcat/next/ui/NativeLoginScreen$$ExternalSyntheticLambda11;
-
-    invoke-direct {v2, v1}, Lapp/vkcat/next/ui/NativeLoginScreen$$ExternalSyntheticLambda11;-><init>(Lapp/vkcat/next/ui/UiKit;)V
-
-    const-string v3, "Диагностика VK ID"
-
-    const/4 v6, 0x1
-
-    invoke-static {v1, v3, v6, v2}, Lapp/vkcat/next/ui/SettingsKitKt;->actionButton(Lapp/vkcat/next/ui/UiKit;Ljava/lang/String;ZLkotlin/jvm/functions/Function0;)Landroid/widget/Button;
-
-    move-result-object v2
-
-    check-cast v2, Landroid/view/View;
-
-    new-instance v3, Landroid/widget/LinearLayout$LayoutParams;
-
-    invoke-direct {v3, v7, v15}, Landroid/widget/LinearLayout$LayoutParams;-><init>(II)V
-
-    check-cast v3, Landroid/view/ViewGroup$LayoutParams;
-
-    invoke-virtual {v9, v2, v3}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
-
+    # VK ID entry is intentionally hidden; preserve the existing password and QR login flow.
     :cond_1e
     if-eqz p9, :cond_1f
 
