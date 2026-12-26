@@ -1,0 +1,93 @@
+name: Audit VK CAT base for Voice Studio
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/audit-vkcat-voice-base.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout VK CAT base repository
+        uses: actions/checkout@v4
+        with:
+          path: base
+
+      - name: Checkout YAGODKA source
+        uses: actions/checkout@v4
+        with:
+          repository: DarkRoyalty/Ogonek22222222
+          ref: main
+          path: yagodka
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android build tools
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager --install "platform-tools" "build-tools;35.0.0"
+
+      - name: Verify and decode VK CAT APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="base/VK CAT 2.2.4-test.apk"
+          test -s "$APK"
+          mkdir -p report
+          sha256sum "$APK" | tee report/base-sha256.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" > report/badging.txt
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" > report/signature.txt 2>&1
+          java -jar yagodka/apktool.jar d -f "$APK" -o report/decoded > report/apktool.log 2>&1
+          python - <<'PY'
+          import zipfile, pathlib, re
+          apk = pathlib.Path("base/VK CAT 2.2.4-test.apk")
+          out = pathlib.Path("report")
+          with zipfile.ZipFile(apk) as z:
+              names = z.namelist()
+              dex = sorted(n for n in names if re.fullmatch(r"classes(\\d*)\\.dex", n))
+              native = sorted(n for n in names if n.startswith("lib/") and n.endswith(".so"))
+              assets = sorted(n for n in names if n.startswith("assets/"))
+              resources = sorted(n for n in names if n.startswith("res/"))
+              with (out / "archive-inventory.txt").open("w") as f:
+                  f.write(f"APK bytes: {apk.stat().st_size}\\n")
+                  f.write(f"DEX count: {len(dex)}\\n" + "\\n".join(dex) + "\\n")
+                  f.write(f"Native libraries: {len(native)}\\n" + "\\n".join(native) + "\\n")
+                  f.write(f"Assets: {len(assets)}\\n")
+                  f.write(f"Resource entries: {len(resources)}\\n")
+          manifest = pathlib.Path("report/decoded/AndroidManifest.xml")
+          text = manifest.read_text(errors="replace")
+          (out / "manifest-decoded.xml").write_text(text)
+          print((out / "archive-inventory.txt").read_text())
+          PY
+          {
+            echo "## VK CAT base APK audit"
+            echo
+            cat report/badging.txt
+            echo
+            cat report/archive-inventory.txt
+            echo
+            echo "### Signing certificate"
+            cat report/signature.txt
+          } > report/SUMMARY.md
+
+      - name: Upload audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: vkcat-base-audit
+          path: report/
+          if-no-files-found: error
+          retention-days: 14
