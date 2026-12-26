@@ -117,9 +117,9 @@ fun VkCatYagodkaHost(onOpenVoiceStudio: () -> Unit) {
                         { page = HostPage.MESSAGES }
                     )
                     HostPage.PROFILE -> ProfileScreen(
-                        profile.profile?.getUser()?.toString() ?: "Профиль",
-                        profile.profile?.getStatus().orEmpty(),
-                        profile.profile?.getCity().orEmpty(),
+                        profile.profile?.user?.toString() ?: "Профиль",
+                        profile.profile?.status.orEmpty(),
+                        profile.profile?.city.orEmpty(),
                         profile.posts, bridge::refreshProfile, bridge::retryProfile
                     )
                     HostPage.FEED -> FeedScreen("Лента", feed.items, bridge::refreshFeed)
@@ -128,7 +128,7 @@ fun VkCatYagodkaHost(onOpenVoiceStudio: () -> Unit) {
                     )
                     HostPage.SETTINGS -> SettingsScreen(bridge)
                     HostPage.COMMUNITIES -> CommunitiesScreen(
-                        communities.groups, communities.posts, communities.selected?.getName(),
+                        communities.groups, communities.posts, communities.selected?.name,
                         { group -> bridge.openCommunity(group) },
                         { bridge.loadCommunities(false) }
                     )
@@ -156,12 +156,12 @@ private fun FeedScreen(
         ScreenHeader(title, onRefresh)
         if (items.isEmpty()) EmptyState("Записей пока нет. Здесь появятся данные из VK CAT.")
         else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(items, key = { it.getKey() }) { post ->
+            items(items, key = { it.key }) { post ->
                 YagodkaGlassCard(Modifier.fillMaxWidth().padding(1.dp)) {
                     Column(Modifier.padding(14.dp)) {
-                        Text(post.getText().ifBlank { "Запись без текста" }, color = MaterialTheme.colorScheme.onSurface)
+                        Text(post.text.ifBlank { "Запись без текста" }, color = MaterialTheme.colorScheme.onSurface)
                         Spacer(Modifier.height(8.dp))
-                        Text("♥ ${post.getLikes()}   Комментарии ${post.getComments()}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("♥ ${post.likes}   Комментарии ${post.comments}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -181,11 +181,11 @@ private fun MessagesScreen(
         ScreenHeader("Сообщения", onRefresh)
         if (conversations.isEmpty()) EmptyState(if (busy || !loaded) "Загружаем диалоги…" else "Диалогов пока нет.")
         else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(conversations, key = { it.getPeerId() }) { conversation ->
-                YagodkaGlassCard(Modifier.fillMaxWidth().clickable { onOpen(conversation.getPeerId()) }) {
+            items(conversations, key = { it.peerId }) { conversation ->
+                YagodkaGlassCard(Modifier.fillMaxWidth().clickable { onOpen(conversation.peerId) }) {
                     Column(Modifier.padding(14.dp)) {
-                        Text(conversation.getTitle(), color = MaterialTheme.colorScheme.onSurface)
-                        Text("Непрочитано: ${conversation.getUnreadCount()}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(conversation.title, color = MaterialTheme.colorScheme.onSurface)
+                        Text("Непрочитано: ${conversation.unreadCount}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -210,11 +210,11 @@ private fun ChatScreen(
             TextButton(onClick = { onViewport(true) }) { Text("Вниз") }
         }
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(messages, key = { it.getId() }) { message ->
+            items(messages, key = { it.id }) { message ->
                 YagodkaGlassCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp)) {
-                        Text(if (message.getOutgoing()) "Вы" else "Собеседник", color = MaterialTheme.colorScheme.primary)
-                        Text(message.getText(), color = MaterialTheme.colorScheme.onSurface)
+                        Text(if (message.outgoing) "Вы" else "Собеседник", color = MaterialTheme.colorScheme.primary)
+                        Text(message.text, color = MaterialTheme.colorScheme.onSurface)
                     }
                 }
             }
@@ -251,9 +251,9 @@ private fun ProfileScreen(
         }
         if (posts.isEmpty()) EmptyState("Записей профиля пока нет.", onRetry)
         else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(posts, key = { it.getKey() }) { post ->
+            items(posts, key = { it.key }) { post ->
                 YagodkaGlassCard(Modifier.fillMaxWidth()) {
-                    Text(post.getText(), Modifier.padding(14.dp), color = MaterialTheme.colorScheme.onSurface)
+                    Text(post.text, Modifier.padding(14.dp), color = MaterialTheme.colorScheme.onSurface)
                 }
             }
         }
@@ -277,19 +277,19 @@ private fun VoiceScreen(hasVoiceSession: Boolean, hasRecordedComposer: Boolean, 
 
 @Composable
 private fun SettingsScreen(bridge: VkCatControllerBridge) {
-    var notifications by remember { mutableStateOf(bridge.integrations.getNotifications()) }
-    var notificationText by remember { mutableStateOf(bridge.integrations.getNotificationText()) }
-    var miniApps by remember { mutableStateOf(bridge.integrations.getMiniApps()) }
+    var notifications by remember { mutableStateOf(bridge.integrations.notifications) }
+    var notificationText by remember { mutableStateOf(bridge.integrations.notificationText) }
+    var miniApps by remember { mutableStateOf(bridge.integrations.miniApps) }
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("Настройки")
         SettingToggle("Уведомления", notifications) {
-            notifications = it; bridge.integrations.setNotifications(it)
+            notifications = it; bridge.integrations.notifications = it
         }
         SettingToggle("Текст уведомлений", notificationText) {
-            notificationText = it; bridge.integrations.setNotificationText(it)
+            notificationText = it; bridge.integrations.notificationText = it
         }
         SettingToggle("Мини-приложения", miniApps) {
-            miniApps = it; bridge.integrations.setMiniApps(it)
+            miniApps = it; bridge.integrations.miniApps = it
         }
         Text("Настройки сохраняются через IntegrationPreferences VK CAT.", color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -307,22 +307,22 @@ private fun CommunitiesScreen(
         ScreenHeader("Сообщества", onRefresh)
         if (groups.isEmpty()) EmptyState("Сообщества не загружены.")
         else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(groups, key = { it.getId() }) { group ->
+            items(groups, key = { it.id }) { group ->
                 YagodkaGlassCard(Modifier.fillMaxWidth().clickable { onOpen(group) }) {
                     Column(Modifier.padding(14.dp)) {
-                        Text(group.getName(), color = MaterialTheme.colorScheme.onSurface)
-                        Text("${group.getMembers()} участников", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (selectedName == group.getName()) Text("Выбрано", color = MaterialTheme.colorScheme.primary)
+                        Text(group.name, color = MaterialTheme.colorScheme.onSurface)
+                        Text("${group.members} участников", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (selectedName == group.name) Text("Выбрано", color = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
             if (selectedName != null) {
                 item { Text("Стена: " + selectedName, color = MaterialTheme.colorScheme.primary) }
-                items(posts, key = { it.getOwner().toString() + "_" + it.getId().toString() }) { post ->
+                items(posts, key = { it.owner.toString() + "_" + it.id.toString() }) { post ->
                     YagodkaGlassCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(14.dp)) {
-                            Text(post.getText(), color = MaterialTheme.colorScheme.onSurface)
-                            Text("♥ " + post.getLikes() + "   Комментарии " + post.getComments(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(post.text, color = MaterialTheme.colorScheme.onSurface)
+                            Text("♥ " + post.likes + "   Комментарии " + post.comments, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
