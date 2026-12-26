@@ -56,13 +56,24 @@ jobs:
           test -s "$RUNNER_TEMP/apktool-decoded/AndroidManifest.xml"
           find "$RUNNER_TEMP/apktool-decoded" -maxdepth 1 -type d -name 'smali*' | grep -q .
       - name: Decompile DEX with JADX
+        shell: bash
         run: |
           set -euo pipefail
-          "$JADX_BIN" --show-bad-code -d "$RUNNER_TEMP/jadx-output" base/YAGODKA-NEXT-base.apk
+          JADX_EXIT=0
+          "$JADX_BIN" --show-bad-code -d "$RUNNER_TEMP/jadx-output" base/YAGODKA-NEXT-base.apk > "$RUNNER_TEMP/jadx.log" 2>&1 || JADX_EXIT=$?
           test -d "$RUNNER_TEMP/jadx-output/sources"
+          echo "$JADX_EXIT" > "$RUNNER_TEMP/jadx-exit-code.txt"
+          echo "JADX exit code: $JADX_EXIT"
+          if [[ "$JADX_EXIT" -ne 0 ]]; then
+            echo "JADX produced a partial source view; individual decompilation failures are retained in JADX-LOG.txt."
+          fi
       - name: Package reconstructed Gradle workspace
+        shell: bash
         run: |
+          set -euo pipefail
           python scripts/package_reconstruction.py --apk base/YAGODKA-NEXT-base.apk --apktool "$RUNNER_TEMP/apktool-decoded" --jadx "$RUNNER_TEMP/jadx-output" --output reconstruction/yagodka-next
+          cp "$RUNNER_TEMP/jadx.log" reconstruction/yagodka-next/JADX-LOG.txt
+          cp "$RUNNER_TEMP/jadx-exit-code.txt" reconstruction/yagodka-next/JADX-EXIT-CODE.txt
       - name: Rebuild, align and sign recovery test APK
         shell: bash
         run: |
