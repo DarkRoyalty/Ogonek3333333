@@ -70,9 +70,9 @@ jobs:
             --classpath work/deps/voice-studio-classpath.jar \
             --output work/dex work/module/classes.jar "$OPUS_JAR"
           test -s work/dex/classes.dex
-          cp work/dex/classes.dex work/classes4.dex
+          cp work/dex/classes.dex work/classes5.dex
           {
-            sha256sum work/module/classes.jar "$OPUS_JAR" work/classes4.dex
+            sha256sum work/module/classes.jar "$OPUS_JAR" work/classes5.dex
             echo "Voice Studio DEX generated."
           } > work/report/voice-studio-dex.txt
 
@@ -87,7 +87,7 @@ jobs:
         run: |
           set -euo pipefail
           java -jar apktool.jar b work/decoded -o work/VK-CAT-YAGODKA-unsigned.apk
-          (cd work && zip -q VK-CAT-YAGODKA-unsigned.apk classes4.dex)
+          (cd work && zip -q VK-CAT-YAGODKA-unsigned.apk classes5.dex)
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -v 4 \
             work/VK-CAT-YAGODKA-unsigned.apk work/VK-CAT-YAGODKA-unsigned-aligned.apk
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c 4 work/VK-CAT-YAGODKA-unsigned-aligned.apk
