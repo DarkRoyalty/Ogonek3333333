@@ -1,6 +1,11 @@
 package app.vkcat.next.yagodka.host
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.size
+import coil.compose.AsyncImage
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -261,6 +266,14 @@ private fun MessagesScreen(
             items(filtered, key = { it.peerId }) { conversation ->
                 YagodkaGlassCard(Modifier.fillMaxWidth().clickable { onOpen(conversation.peerId) }) {
                     Column(Modifier.padding(14.dp)) {
+                        if (!conversation.photo.isNullOrBlank()) {
+                            AsyncImage(
+                                model = conversation.photo,
+                                contentDescription = "Фото диалога",
+                                modifier = Modifier.size(44.dp).clip(CircleShape),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
                         Text(conversation.title.orEmpty(), color = MaterialTheme.colorScheme.onSurface)
                         conversation.lastMessage?.let { last ->
                             Text(
@@ -352,10 +365,20 @@ private fun ProfileScreen(
             Column(Modifier.padding(14.dp)) {
                 Text(title, color = MaterialTheme.colorScheme.onSurface)
                 if (!coverUrl.isNullOrBlank()) {
-                    Text("Обложка профиля доступна", color = MaterialTheme.colorScheme.primary)
+                    AsyncImage(
+                        model = coverUrl,
+                        contentDescription = "Обложка профиля",
+                        modifier = Modifier.fillMaxWidth().height(132.dp),
+                        contentScale = ContentScale.Crop
+                    )
                 }
                 if (!avatarUrl.isNullOrBlank()) {
-                    Text("Аватар профиля доступен", color = MaterialTheme.colorScheme.primary)
+                    AsyncImage(
+                        model = avatarUrl,
+                        contentDescription = "Аватар профиля",
+                        modifier = Modifier.size(76.dp).clip(CircleShape),
+                        contentScale = ContentScale.Crop
+                    )
                 }
                 if (status.isNotBlank()) Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (city.isNotBlank()) Text(city, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -435,7 +458,12 @@ private fun CommunitiesScreen(
                             Text(group.description, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3)
                         }
                         if (!group.photo.isNullOrBlank()) {
-                            Text("Изображение сообщества доступно", color = MaterialTheme.colorScheme.primary)
+                            AsyncImage(
+                                model = group.photo,
+                                contentDescription = "Изображение сообщества",
+                                modifier = Modifier.fillMaxWidth().height(112.dp),
+                                contentScale = ContentScale.Crop
+                            )
                         }
                         Text("${group.members} участников", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (selectedName == group.name) Text("Выбрано", color = MaterialTheme.colorScheme.primary)
