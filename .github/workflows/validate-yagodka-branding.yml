@@ -1,0 +1,59 @@
+name: Validate YAGODKA NEXT 2.0 branding APK
+
+on:
+  push:
+    branches: [ui/yagodka-next-eight-screens]
+    paths:
+      - "reconstruction/yagodka-next/apktool/**"
+      - ".github/workflows/validate-yagodka-branding.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-branding-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v4
+      - name: Install Android 35 build tools
+        run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+      - name: Download Apktool
+        run: curl -fsSL --retry 3 https://github.com/iBotPeaches/Apktool/releases/download/v2.10.0/apktool_2.10.0.jar -o "$RUNNER_TEMP/apktool.jar"
+      - name: Verify branding resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="reconstruction/yagodka-next/apktool"
+          grep -q '<string name="app_name">YAGODKA NEXT 2.0</string>' "$ROOT/res/values/strings.xml"
+          grep -q '<string name="brand_developer">oreo_virus</string>' "$ROOT/res/values/strings.xml"
+          grep -q '<string name="brand_developer_url">https://vk.ru/oreo_virus</string>' "$ROOT/res/values/strings.xml"
+          grep -q 'android:icon="@mipmap/ic_launcher_yagodka"' "$ROOT/AndroidManifest.xml"
+          test -s "$ROOT/res/mipmap-anydpi-v26/ic_launcher_yagodka.xml"
+          test -s "$ROOT/res/drawable/yagodka_launcher_foreground.xml"
+      - name: Rebuild APK with YAGODKA branding
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/report
+          java -jar "$RUNNER_TEMP/apktool.jar" b reconstruction/yagodka-next/apktool -o work/YAGODKA-NEXT-2.0-unsigned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging work/YAGODKA-NEXT-2.0-unsigned.apk | tee work/report/badging.txt
+          grep -Fq "application-label:'YAGODKA NEXT 2.0'" work/report/badging.txt
+          unzip -t work/YAGODKA-NEXT-2.0-unsigned.apk > work/report/zip-integrity.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump resources work/YAGODKA-NEXT-2.0-unsigned.apk > work/report/resources.txt
+          grep -q 'ic_launcher_yagodka' work/report/resources.txt
+          grep -q 'yagodka_launcher_foreground' work/report/resources.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YAGODKA-NEXT-2.0-branding-unsigned
+          path: |
+            work/YAGODKA-NEXT-2.0-unsigned.apk
+            work/report/
+          if-no-files-found: error
+          retention-days: 14
