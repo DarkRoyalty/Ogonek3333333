@@ -82,7 +82,7 @@ jobs:
         run: |
           set +e
           mkdir -p work/abi
-          gradle -p vkcat-compose-host :host:assembleRelease --no-daemon > work/abi/host-gradle-build.log 2>&1
+          gradle -p vkcat-compose-host :host:assembleRelease --no-daemon --stacktrace > work/abi/host-gradle-build.log 2>&1
           status=$?
           cat work/abi/host-gradle-build.log
           echo "$status" > work/abi/host-gradle-exit-code.txt
