@@ -113,7 +113,20 @@ object VoiceStudioRecordingBridge {
         val generation = (field(adapter, "generation").get(adapter) as AtomicLong).incrementAndGet()
         val capture = synchronized(lock) { active.remove(adapter) }
         if (capture == null) {
-            main.post { receive.invoke(null) }
+            val worker = field(adapter, "worker").get(adapter) as? Handler
+            if (worker == null) {
+                main.post { receive.invoke(null) }
+            } else {
+                worker.post {
+                    val legacyFinish = adapter.javaClass.getDeclaredMethod(
+                        "finish\$lambda\$44",
+                        java.lang.Long.TYPE,
+                        adapter.javaClass,
+                        Function1::class.java,
+                    ).apply { isAccessible = true }
+                    legacyFinish.invoke(null, generation, adapter, receive)
+                }
+            }
             return
         }
         capture.limitTask?.let(main::removeCallbacks)
