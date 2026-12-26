@@ -13,7 +13,7 @@ TARGETS = {
         "observe", "refresh", "open", "refreshHistory", "sendFromUser",
         "visible", "conversationClosed", "historyViewport", "getRecordedComposer",
         "getConversations", "getMessages", "getListLoaded", "getHistoryLoaded",
-        "getSendFailure", "getPeerId", "getHistoryBusy", "getSending",
+        "getSendFailure", "getPeerId", "getHistoryBusy", "getHistoryFailure", "getListBusy", "getSending",
     },
     "app.vkcat.next.network.LiveFeedController": {
         "observe", "refresh", "loadMore", "retry", "selectSection",
@@ -27,6 +27,8 @@ TARGETS = {
         "observe", "loadGroups", "open", "loadWall", "retry",
         "getGroups", "getPosts", "getSelected",
     },
+    "app.vkcat.next.storage.LocalRepository": set(),
+    "app.vkcat.next.storage.IntegrationPreferences": set(),
 }
 def descriptor(name: str) -> str:
     return "L" + name.replace(".", "/") + ";"
