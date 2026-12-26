@@ -268,18 +268,22 @@ jobs:
             echo "Signing: permanent YAGODKA keystore"
           } | tee work/apk-size-comparison.txt
 
-      - name: Launch emulator and verify YAGODKA screens
+      - name: Boot emulator and verify the real VK launcher startup
         id: emulator_smoke
-        timeout-minutes: 18
-        continue-on-error: true
+        timeout-minutes: 30
         shell: bash
         run: |
-          set +e
+          set -Eeuo pipefail
           mkdir -p work/emulator-diagnostics
           REPORT=work/runtime-report.txt
           LOGDIR=work/emulator-diagnostics
+          SERIAL=emulator-5554
+          TEST_FAILED=0
 
-          echo "runtime_status=NOT_VERIFIED" > "$REPORT"
+          {
+            echo "runtime_status=NOT_VERIFIED"
+            echo "test=real_package_launcher_startup"
+          } > "$REPORT"
 
           adb start-server > "$LOGDIR/adb-start.log" 2>&1
           echo "no" | avdmanager create avd --force \
@@ -287,76 +291,124 @@ jobs:
             --package "system-images;android-35;google_apis;x86_64" \
             --device pixel_2 > "$LOGDIR/avd-create.log" 2>&1
 
-          if [[ $? -ne 0 ]]; then
-            echo "reason=AVD creation failed" >> "$REPORT"
-          else
-            emulator -avd yagodka-api35 -port 5554 \
-              -no-window -no-audio -no-boot-anim \
-              -gpu swiftshader_indirect -no-snapshot -wipe-data \
-              > "$LOGDIR/emulator.log" 2>&1 &
-            EMULATOR_PID=$!
+          emulator -avd yagodka-api35 -port 5554 \
+            -no-window -no-audio -no-boot-anim \
+            -gpu swiftshader_indirect -no-snapshot -wipe-data \
+            > "$LOGDIR/emulator.log" 2>&1 &
+          EMULATOR_PID=$!
+          trap 'kill "$EMULATOR_PID" 2>/dev/null || true' EXIT
 
-            READY=0
-            SERIAL=""
-            for attempt in $(seq 1 180); do
-              SERIAL="$(adb devices | awk '$2 == "device" && $1 ~ /^emulator-/ {print $1; exit}')"
-              if [[ -n "$SERIAL" ]]; then
-                BOOT="$(adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
-                if [[ "$BOOT" == "1" ]]; then
-                  READY=1
-                  break
-                fi
-              fi
-              kill -0 "$EMULATOR_PID" 2>/dev/null || break
-              sleep 5
-            done
-
-            if [[ "$READY" -ne 1 ]]; then
-              echo "reason=Emulator did not boot; runtime not verified" >> "$REPORT"
-            else
-              adb -s "$SERIAL" install -r work/vk-yagodka-signed.apk > "$LOGDIR/install.log" 2>&1
-              if [[ $? -ne 0 ]]; then
-                echo "reason=APK installation failed" >> "$REPORT"
-              else
-                TEST_FAILURE=0
-                for ACTIVITY in \
-                  dev.yagodka.ui.YagodkaSettingsActivity \
-                  com.vknofeelings.yagodka.voice.VoiceStudioActivity \
-                  dev.yagodka.ui.YagodkaThemeActivity; do
-
-                  SAFE_NAME="${ACTIVITY##*.}"
-                  adb -s "$SERIAL" shell am force-stop com.vkontakte.android
-                  adb -s "$SERIAL" shell am start -W -n "com.vkontakte.android/$ACTIVITY" \
-                    > "$LOGDIR/${SAFE_NAME}-start.log" 2>&1
-                  sleep 5
-                  adb -s "$SERIAL" logcat -d -t 3000 \
-                    > "$LOGDIR/${SAFE_NAME}-logcat.txt" 2>&1
-
-                  if grep -E "FATAL EXCEPTION|NoClassDefFoundError|NoSuchMethodError|ClassNotFoundException|Unable to start activity" \
-                    "$LOGDIR/${SAFE_NAME}-logcat.txt" > "$LOGDIR/${SAFE_NAME}-exceptions.txt"; then
-                    TEST_FAILURE=1
-                  fi
-
-                  adb -s "$SERIAL" shell dumpsys activity activities \
-                    > "$LOGDIR/${SAFE_NAME}-activities.txt" 2>&1
-
-                  if ! grep -Fq "$ACTIVITY" "$LOGDIR/${SAFE_NAME}-activities.txt"; then
-                    TEST_FAILURE=1
-                  fi
-                done
-
-                if [[ "$TEST_FAILURE" -eq 0 ]]; then
-                  echo "runtime_status=SCREENS_LAUNCHED_NO_MATCHING_FATAL_EXCEPTION" > "$REPORT"
-                else
-                  echo "runtime_status=SCREEN_CHECK_FAILED" > "$REPORT"
-                fi
+          READY=0
+          for attempt in $(seq 1 240); do
+            if adb -s "$SERIAL" get-state >/dev/null 2>&1; then
+              BOOT="$(adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
+              if [[ "$BOOT" == "1" ]]; then
+                READY=1
+                break
               fi
             fi
+            kill -0 "$EMULATOR_PID" 2>/dev/null || break
+            sleep 5
+          done
+
+          if [[ "$READY" -ne 1 ]]; then
+            echo "runtime_status=EMULATOR_BOOT_FAILED" > "$REPORT"
+            adb devices -l > "$LOGDIR/adb-devices.txt" 2>&1 || true
+            exit 1
           fi
+
+          adb -s "$SERIAL" shell settings put global window_animation_scale 0
+          adb -s "$SERIAL" shell settings put global transition_animation_scale 0
+          adb -s "$SERIAL" shell settings put global animator_duration_scale 0
+          adb -s "$SERIAL" logcat -c
+          adb -s "$SERIAL" install -r work/vk-yagodka-signed.apk > "$LOGDIR/install.log" 2>&1
+
+          # Resolve and launch the same MAIN/LAUNCHER entry point Android uses for the app icon.
+          adb -s "$SERIAL" shell cmd package resolve-activity --brief \
+            -a android.intent.action.MAIN \
+            -c android.intent.category.LAUNCHER \
+            com.vkontakte.android > "$LOGDIR/launcher-resolution.txt" 2>&1
+          cat "$LOGDIR/launcher-resolution.txt"
+
+          adb -s "$SERIAL" shell am force-stop com.vkontakte.android
+          adb -s "$SERIAL" shell am start -W \
+            -a android.intent.action.MAIN \
+            -c android.intent.category.LAUNCHER \
+            -p com.vkontakte.android > "$LOGDIR/launcher-start.txt" 2>&1
+
+          # Give the host app time to pass splash/initialization and render its first screen.
+          sleep 45
+          adb -s "$SERIAL" logcat -d -v threadtime > "$LOGDIR/launcher-logcat.txt" 2>&1
+          adb -s "$SERIAL" shell dumpsys activity activities > "$LOGDIR/launcher-activities.txt" 2>&1
+          adb -s "$SERIAL" shell dumpsys window windows > "$LOGDIR/launcher-windows.txt" 2>&1
+          adb -s "$SERIAL" shell uiautomator dump /sdcard/window.xml > "$LOGDIR/uiautomator-dump.txt" 2>&1 || true
+          adb -s "$SERIAL" pull /sdcard/window.xml "$LOGDIR/window.xml" >/dev/null 2>&1 || true
+          adb -s "$SERIAL" exec-out screencap -p > "$LOGDIR/vk-launcher.png"
+
+          python -m pip install --disable-pip-version-check pillow
+          python - <<'PY' > "$LOGDIR/screenshot-analysis.txt"
+          from PIL import Image, ImageStat
+          image = Image.open("work/emulator-diagnostics/vk-launcher.png").convert("RGB")
+          stat = ImageStat.Stat(image)
+          means = stat.mean
+          overall = sum(means) / 3
+          extrema = image.convert("L").getextrema()
+          print(f"size={image.size}")
+          print(f"mean_rgb={[round(x, 2) for x in means]}")
+          print(f"mean_luminance={overall:.2f}")
+          print(f"luminance_extrema={extrema}")
+          if overall < 7 and extrema[1] < 24:
+              raise SystemExit("BLACK_SCREEN_DETECTED")
+          PY
+          SCREEN_RESULT=$?
+          if [[ "$SCREEN_RESULT" -ne 0 ]]; then
+            TEST_FAILED=1
+            echo "screenshot_result=BLACK_OR_NEAR_BLACK" >> "$REPORT"
+          else
+            echo "screenshot_result=NON_BLACK_FRAME" >> "$REPORT"
+          fi
+
+          if ! grep -q "com.vkontakte.android" "$LOGDIR/launcher-activities.txt"; then
+            TEST_FAILED=1
+            echo "activity_result=VK_NOT_PRESENT_IN_ACTIVITY_STACK" >> "$REPORT"
+          else
+            echo "activity_result=VK_PRESENT_IN_ACTIVITY_STACK" >> "$REPORT"
+          fi
+
+          if grep -E "FATAL EXCEPTION|Fatal signal|Process: com\\.vkontakte\\.android|ANR in com\\.vkontakte\\.android|Unable to start activity|Resources\\$NotFoundException|VerifyError|NoClassDefFoundError|NoSuchMethodError|ClassNotFoundException" \
+            "$LOGDIR/launcher-logcat.txt" > "$LOGDIR/launcher-errors.txt"; then
+            TEST_FAILED=1
+            echo "logcat_result=STARTUP_ERRORS_FOUND" >> "$REPORT"
+          else
+            echo "logcat_result=NO_MATCHING_FATAL_STARTUP_ERRORS" >> "$REPORT"
+          fi
+
+          if [[ "$TEST_FAILED" -eq 0 ]]; then
+            echo "runtime_status=VK_LAUNCHER_STARTUP_PASSED" > "$REPORT"
+          else
+            echo "runtime_status=VK_LAUNCHER_STARTUP_FAILED" > "$REPORT"
+            adb -s "$SERIAL" shell screencap -p /sdcard/failure-screen.png >/dev/null 2>&1 || true
+          fi
+
+          # Also capture the YAGODKA entry screens, but never let them replace the host-launch test.
+          for ACTIVITY in \
+            dev.yagodka.ui.YagodkaSettingsActivity \
+            com.vknofeelings.yagodka.voice.VoiceStudioActivity \
+            dev.yagodka.ui.YagodkaThemeActivity; do
+            SAFE_NAME="${ACTIVITY##*.}"
+            adb -s "$SERIAL" logcat -c
+            adb -s "$SERIAL" shell am start -W -n "com.vkontakte.android/$ACTIVITY" \
+              > "$LOGDIR/${SAFE_NAME}-start.txt" 2>&1 || true
+            sleep 5
+            adb -s "$SERIAL" logcat -d -v threadtime > "$LOGDIR/${SAFE_NAME}-logcat.txt" 2>&1
+            adb -s "$SERIAL" shell dumpsys activity activities > "$LOGDIR/${SAFE_NAME}-activities.txt" 2>&1
+          done
 
           adb devices -l > "$LOGDIR/adb-devices-final.txt" 2>&1
           cat "$REPORT"
-          exit 0
+          if [[ "$TEST_FAILED" -ne 0 ]]; then
+            exit 1
+          fi
 
       - name: Upload signed YAGODKA APK and reports
         uses: actions/upload-artifact@v4
