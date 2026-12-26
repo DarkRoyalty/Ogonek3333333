@@ -47,7 +47,7 @@ private enum class HostPage(val label: String) {
     FEED("Лента"), VOICE("Голосовое"), SETTINGS("Настройки"), COMMUNITIES("Сообщества"), ABOUT("О приложении")
 }
 
-/** The caller must connect onOpenVoiceStudio to VK CAT's existing Voice Studio route. */
+/** The caller must connect onOpenVoiceStudio to the existing Voice Studio route. */
 @Composable
 fun VkCatYagodkaHost(onOpenVoiceStudio: () -> Unit) {
     val context = LocalContext.current
@@ -197,7 +197,7 @@ private fun FeedScreen(
                 }
             }
         }
-        if (items.isEmpty()) EmptyState("Записей пока нет. Здесь появятся данные из VK CAT.")
+        if (items.isEmpty()) EmptyState("Записей пока нет. Здесь появятся ваши новости.")
         else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(items, key = { it.key }) { post ->
                 YagodkaGlassCard(Modifier.fillMaxWidth().padding(1.dp)) {
@@ -409,7 +409,7 @@ private fun VoiceScreen(hasVoiceSession: Boolean, hasRecordedComposer: Boolean, 
         ScreenHeader("Голосовое")
         YagodkaGlassCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {
-                Text("Голосовая сессия VK CAT: ${if (hasVoiceSession) "подключена" else "не найдена"}")
+                Text("Голосовая сессия: ${if (hasVoiceSession) "подключена" else "не найдена"}")
                 Text("Существующий composer: ${if (hasRecordedComposer) "подключён" else "не найден"}")
                 Spacer(Modifier.height(12.dp))
                 Button(onClick = onOpen) { Text("Открыть Voice Studio") }
@@ -434,7 +434,7 @@ private fun SettingsScreen(bridge: VkCatControllerBridge) {
         SettingToggle("Мини-приложения", miniApps) {
             miniApps = it; bridge.integrations.miniApps = it
         }
-        Text("Настройки сохраняются через IntegrationPreferences VK CAT.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Настройки сохраняются на устройстве.", color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
