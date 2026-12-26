@@ -18,9 +18,9 @@ android {
 val opusRuntime by configurations.creating
 
 dependencies {
-    implementation(opusRuntime)
-    add(opusRuntime.name, "io.github.jaredmdobson:concentus:1.0.2")
+    compileOnly("io.github.jaredmdobson:concentus:1.0.2")
     compileOnly("androidx.core:core:1.13.1")
+    add(opusRuntime.name, "io.github.jaredmdobson:concentus:1.0.2")
 }
 
 tasks.register<Copy>("copyOpusRuntime") {
