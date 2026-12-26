@@ -1,5 +1,7 @@
 package app.vkcat.next.yagodka.voice
 
+import kotlin.math.pow
+
 /**
  * User-controlled speech processing. Every parameter is applied to captured PCM
  * before Opus encoding; these controls are not playback-only decorations.
