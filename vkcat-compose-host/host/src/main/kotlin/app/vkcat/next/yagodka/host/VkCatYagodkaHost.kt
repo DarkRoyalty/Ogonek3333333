@@ -106,7 +106,10 @@ fun VkCatYagodkaHost(onOpenVoiceStudio: () -> Unit) {
                 }
                 Spacer(Modifier.height(8.dp))
                 when (page) {
-                    HostPage.HOME -> FeedScreen("Главная", feed.items, bridge::refreshFeed)
+                    HostPage.HOME -> FeedScreen(
+                        "Главная", feed.items, feed.canLoadMore,
+                        bridge::refreshFeed, { bridge.loadMoreFeed(true) }
+                    )
                     HostPage.MESSAGES -> MessagesScreen(
                         messages.conversations, messages.listLoaded, messages.listBusy,
                         messages.listFailure?.toString(),
@@ -126,7 +129,10 @@ fun VkCatYagodkaHost(onOpenVoiceStudio: () -> Unit) {
                         profile.profile?.city.orEmpty(),
                         profile.posts, bridge::refreshProfile, bridge::retryProfile
                     )
-                    HostPage.FEED -> FeedScreen("Лента", feed.items, bridge::refreshFeed)
+                    HostPage.FEED -> FeedScreen(
+                        "Лента", feed.items, feed.canLoadMore,
+                        bridge::refreshFeed, { bridge.loadMoreFeed(true) }
+                    )
                     HostPage.VOICE -> VoiceScreen(
                         bridge.voice != null, bridge.recordedComposer != null, onOpenVoiceStudio
                     )
@@ -155,7 +161,9 @@ private fun ScreenHeader(title: String, onRefresh: (() -> Unit)? = null) {
 private fun FeedScreen(
     title: String,
     items: List<app.vkcat.next.domain.service.FeedEntry>,
-    onRefresh: () -> Unit
+    canLoadMore: Boolean,
+    onRefresh: () -> Unit,
+    onLoadMore: () -> Unit
 ) {
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(title, onRefresh)
@@ -168,6 +176,11 @@ private fun FeedScreen(
                         Spacer(Modifier.height(8.dp))
                         Text("♥ ${post.likes}   Комментарии ${post.comments}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                }
+            }
+            if (canLoadMore) item {
+                TextButton(onClick = onLoadMore, modifier = Modifier.fillMaxWidth()) {
+                    Text("Загрузить ещё")
                 }
             }
         }
