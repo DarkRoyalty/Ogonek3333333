@@ -8,7 +8,7 @@ The deliverable is the VK CAT APK modification, built from the decoded VK CAT ba
 
 - Repository: https://github.com/DarkRoyalty/Ogonek22222222
 - Submodule path: canonical/yagodka-next
-- Pinned UI revision: 6224cc7ce600b4b71af7866724afd878722a725e
+- Pinned UI revision: 1413f20230c2bb11c35d247a99bf52c97bc6bc62
 - Pin is immutable for this integration revision; updates must be deliberate commits to this gitlink.
 
 ## Build boundary — do not conflate APK targets
