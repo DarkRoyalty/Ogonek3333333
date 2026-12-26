@@ -184,7 +184,7 @@ private fun MessagesScreen(
             items(conversations, key = { it.peerId }) { conversation ->
                 YagodkaGlassCard(Modifier.fillMaxWidth().clickable { onOpen(conversation.peerId) }) {
                     Column(Modifier.padding(14.dp)) {
-                        Text(conversation.title, color = MaterialTheme.colorScheme.onSurface)
+                        Text(conversation.title.orEmpty(), color = MaterialTheme.colorScheme.onSurface)
                         Text("Непрочитано: ${conversation.unreadCount}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
