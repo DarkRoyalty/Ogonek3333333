@@ -6,3 +6,5 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "VK-CAT-YAGODKA-Compose-Host"
+
+include(":host")
