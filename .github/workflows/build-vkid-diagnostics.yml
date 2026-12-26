@@ -1,0 +1,67 @@
+name: Build YAGODKA NEXT VK ID diagnostics APK
+
+on:
+  push:
+    branches: [ui/yagodka-next-eight-screens]
+    paths:
+      - "reconstruction/yagodka-next/apktool/**"
+      - "reconstruction/yagodka-next/diagnostics-src/**"
+      - ".github/workflows/build-vkid-diagnostics.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v4
+      - name: Install Android 35 build tools
+        run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+      - name: Compile diagnostics helper
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/classes work/dex work/report
+          ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
+          javac -source 8 -target 8 -bootclasspath "$ANDROID_JAR" -d work/classes \
+            reconstruction/yagodka-next/diagnostics-src/app/vkcat/next/diagnostics/VkIdDiagnostics.java
+          "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 26 --lib "$ANDROID_JAR" \
+            --output work/dex work/classes
+          test -s work/dex/classes.dex
+          cp work/dex/classes.dex work/classes4.dex
+      - name: Rebuild APK with diagnostic UI
+        shell: bash
+        run: |
+          set -euo pipefail
+          java -jar tools/apktool.jar b reconstruction/yagodka-next/apktool -o work/yagodka-unsigned.apk
+          (cd work && zip -q yagodka-unsigned.apk classes4.dex)
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -p 4 work/yagodka-unsigned.apk work/yagodka-aligned.apk
+          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/yagodka-diagnostic.keystore" \
+            -storepass android -keypass android -alias yagodka-diagnostic \
+            -dname "CN=YAGODKA NEXT Test,O=YAGODKA,C=FR" -keyalg RSA -keysize 2048 -validity 3650
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
+            --ks "$RUNNER_TEMP/yagodka-diagnostic.keystore" --ks-pass pass:android \
+            --key-pass pass:android --out work/YAGODKA-NEXT-VKID-DIAGNOSTICS-test.apk work/yagodka-aligned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs \
+            work/YAGODKA-NEXT-VKID-DIAGNOSTICS-test.apk > work/report/signature.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging \
+            work/YAGODKA-NEXT-VKID-DIAGNOSTICS-test.apk > work/report/package.txt
+          unzip -t work/YAGODKA-NEXT-VKID-DIAGNOSTICS-test.apk > work/report/zip-integrity.txt
+          unzip -l work/YAGODKA-NEXT-VKID-DIAGNOSTICS-test.apk | grep -E 'classes[0-9]*\\.dex' > work/report/dex-files.txt
+          grep -q 'classes4.dex' work/report/dex-files.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YAGODKA-NEXT-VKID-DIAGNOSTICS-test
+          path: |
+            work/YAGODKA-NEXT-VKID-DIAGNOSTICS-test.apk
+            work/report/
+          if-no-files-found: error
+          retention-days: 14
