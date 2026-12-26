@@ -31,7 +31,7 @@ for activity in app.findall("activity") if app is not None else []:
 lines.append("")
 lines.append("[Auth-related smali references]")
 count = 0
-for path in sorted(list(root.glob("smali*/app/vkcat/next/auth/**/*.smali")) + list(root.glob("smali*/app/vkcat/next/ui/**/*.smali"))):
+for path in sorted(root.glob("smali*/app/vkcat/next/auth/**/*.smali")):
     try:
         content = path.read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
@@ -57,7 +57,7 @@ print(f"Wrote {out} ({count} matching smali lines).")
 # Audit workflow trigger: ensure branch-side report is generated.
 
 # Include complete VK ID return classes so callback construction and lifecycle handlers can be traced.
-for pattern in ("**/HostedVkIdBrowserActivity.smali", "**/HostedVkIdReturnActivity.smali"):
-    for path in sorted(root.glob("smali*/" + pattern)):
+for class_name in ("HostedVkIdActivitiesKt.smali", "HostedVkIdBrowserActivity.smali", "HostedVkIdReturnActivity.smali", "HostedVkIdFlow.smali", "VkAuthController.smali"):
+    for path in sorted(root.glob("smali*/app/vkcat/next/auth/" + class_name)):
         lines.extend(["", f"[Full class: {path.relative_to(root)}]"])
         lines.extend(path.read_text(encoding="utf-8", errors="replace").splitlines())
