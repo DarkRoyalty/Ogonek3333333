@@ -10245,7 +10245,7 @@
 
     if-eqz v11, :cond_22
 
-    const-string v7, "\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 VKCat"
+    const-string v7, "\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 YAGODKA NEXT"
 
     goto :goto_b
 
