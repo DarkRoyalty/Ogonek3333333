@@ -47,7 +47,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
+          sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
+
 
       - name: Download and verify exact VK 10.2 host
         shell: bash
@@ -287,8 +288,29 @@ jobs:
 
           adb start-server > "$LOGDIR/adb-start.log" 2>&1
           yes | sdkmanager --licenses > "$LOGDIR/sdk-licenses.log" 2>&1 || true
-          sdkmanager --install "system-images;android-35;google_apis;x86_64" \
-            > "$LOGDIR/system-image-install.log" 2>&1
+
+          # Emulator packages are large; isolate them from the build toolchain and retry
+          # transient/corrupt downloads before creating the AVD.
+          SDK_INSTALL_OK=0
+          for attempt in 1 2 3; do
+            {
+              echo "SDK emulator install attempt $attempt/3"
+              sdkmanager --install "emulator" "system-images;android-35;google_apis;x86_64"
+            } > "$LOGDIR/system-image-install-attempt-$attempt.log" 2>&1
+            if [[ $? -eq 0 ]]; then
+              SDK_INSTALL_OK=1
+              break
+            fi
+            rm -rf "$ANDROID_HOME/system-images/android-35/google_apis/x86_64"
+            rm -rf "$HOME/.android/cache/"*
+            sleep $((attempt * 10))
+          done
+          if [[ "$SDK_INSTALL_OK" -ne 1 ]]; then
+            cat "$LOGDIR"/system-image-install-attempt-*.log
+            echo "runtime_status=EMULATOR_SDK_INSTALL_FAILED" > "$REPORT"
+            exit 1
+          fi
+
           echo "no" | avdmanager create avd --force \
             --name yagodka-api35 \
             --package "system-images;android-35;google_apis;x86_64" \
