@@ -69,6 +69,56 @@ for name, value in updates.items():
     node.text = value
 styles_tree.write(styles_path, encoding="utf-8", xml_declaration=True)
 
+# Apply the actual YAGODKA identity while preserving the original package ID,
+# activities, aliases and app behavior so this remains an update of the old mod.
+strings_files = sorted((root / "res").glob("values*/strings.xml"))
+for strings_path in strings_files:
+    strings_tree = ET.parse(strings_path)
+    changed = False
+    for node in strings_tree.getroot().findall("string"):
+        if node.get("name") == "app_name":
+            node.text = "YAGODKA NEXT"
+            changed = True
+    if changed:
+        strings_tree.write(strings_path, encoding="utf-8", xml_declaration=True)
+
+# A native adaptive launcher icon: berry mark on the YAGODKA dark base.
+icon_foreground = root / "res" / "drawable" / "yagodka_launcher_foreground.xml"
+icon_foreground.parent.mkdir(parents=True, exist_ok=True)
+icon_foreground.write_text('''<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFF4DB8"
+        android:pathData="M54,27 C39,27 28,38 28,52 C28,69 46,83 54,88 C62,83 80,69 80,52 C80,38 69,27 54,27 Z" />
+    <path android:fillColor="#FFB03AE0"
+        android:pathData="M54,30 C48,20 39,19 32,22 C38,30 45,34 54,34 C63,34 70,30 76,22 C69,19 60,20 54,30 Z" />
+    <path android:fillColor="#FFF9F2FA"
+        android:pathData="M42,45 m-2.2,0 a2.2,2.2 0,1 0,4.4 0 a2.2,2.2 0,1 0,-4.4 0 M56,42 m-2.2,0 a2.2,2.2 0,1 0,4.4 0 a2.2,2.2 0,1 0,-4.4 0 M68,48 m-2.2,0 a2.2,2.2 0,1 0,4.4 0 a2.2,2.2 0,1 0,-4.4 0 M47,59 m-2.2,0 a2.2,2.2 0,1 0,4.4 0 a2.2,2.2 0,1 0,-4.4 0 M61,60 m-2.2,0 a2.2,2.2 0,1 0,4.4 0 a2.2,2.2 0,1 0,-4.4 0" />
+</vector>
+''', encoding="utf-8")
+icon_dir = root / "res" / "mipmap-anydpi-v26"
+icon_dir.mkdir(parents=True, exist_ok=True)
+(icon_dir / "ic_launcher_yagodka.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/yagodka_background" />
+    <foreground android:drawable="@drawable/yagodka_launcher_foreground" />
+</adaptive-icon>
+''', encoding="utf-8")
+
+manifest_path = root / "AndroidManifest.xml"
+manifest_tree = ET.parse(manifest_path)
+manifest_root = manifest_tree.getroot()
+application = manifest_root.find("application")
+if application is None:
+    raise SystemExit("AndroidManifest.xml has no application element")
+android_attr = "{" + android_uri + "}"
+application.set(android_attr + "icon", "@mipmap/ic_launcher_yagodka")
+for alias in application.findall("activity-alias"):
+    if alias.get(android_attr + "targetActivity", "").endswith("LauncherEntryActivity"):
+        alias.set(android_attr + "icon", "@mipmap/ic_launcher_yagodka")
+manifest_tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
+
 # UiKit obtains all screen colors from ThemeColors.preset(AMOLED). VK CAT's
 # default Appearance is AMOLED, so changing only this preset gives the entire
 # existing native UI a consistent YAGODKA palette while retaining its layouts
