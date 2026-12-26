@@ -80,7 +80,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c 4 work/VK-CAT-YAGODKA-unsigned-aligned.apk
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging work/VK-CAT-YAGODKA-unsigned-aligned.apk > work/report/final-badging.txt
           unzip -t work/VK-CAT-YAGODKA-unsigned-aligned.apk > work/report/zip-integrity.txt
-          unzip -l work/VK-CAT-YAGODKA-unsigned-aligned.apk | grep -E 'classes[0-9]*\\.dex|yagodka_voice_file_paths' > work/report/injected-files.txt
+          unzip -l work/VK-CAT-YAGODKA-unsigned-aligned.apk | grep -E 'classes[0-9]*\\.dex|report_paths' > work/report/injected-files.txt
           cp work/VK-CAT-YAGODKA-unsigned-aligned.apk work/VK-CAT-YAGODKA-unsigned.apk
 
       - name: Upload unsigned test APK and reports
