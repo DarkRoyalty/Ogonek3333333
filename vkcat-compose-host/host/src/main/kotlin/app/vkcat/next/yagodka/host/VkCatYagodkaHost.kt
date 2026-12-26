@@ -32,6 +32,7 @@ import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.vkcat.next.CatApplication
+import app.vkcat.next.domain.service.NewsfeedSection
 import com.vknofeelings.app.ui.NoFeelingsTheme
 import com.vknofeelings.app.ui.YagodkaGlassCard
 import com.vknofeelings.app.ui.YagodkaScreenBackground
@@ -107,8 +108,9 @@ fun VkCatYagodkaHost(onOpenVoiceStudio: () -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 when (page) {
                     HostPage.HOME -> FeedScreen(
-                        "Главная", feed.items, feed.canLoadMore,
-                        bridge::refreshFeed, { bridge.loadMoreFeed(true) }
+                        "Главная", feed.items, feed.canLoadMore, feed.section,
+                        bridge::refreshFeed, { bridge.loadMoreFeed(true) },
+                        bridge::selectFeedSection
                     )
                     HostPage.MESSAGES -> MessagesScreen(
                         messages.conversations, messages.listLoaded, messages.listBusy,
@@ -130,8 +132,9 @@ fun VkCatYagodkaHost(onOpenVoiceStudio: () -> Unit) {
                         profile.posts, bridge::refreshProfile, bridge::retryProfile
                     )
                     HostPage.FEED -> FeedScreen(
-                        "Лента", feed.items, feed.canLoadMore,
-                        bridge::refreshFeed, { bridge.loadMoreFeed(true) }
+                        "Лента", feed.items, feed.canLoadMore, feed.section,
+                        bridge::refreshFeed, { bridge.loadMoreFeed(true) },
+                        bridge::selectFeedSection
                     )
                     HostPage.VOICE -> VoiceScreen(
                         bridge.voice != null, bridge.recordedComposer != null, onOpenVoiceStudio
@@ -162,19 +165,46 @@ private fun FeedScreen(
     title: String,
     items: List<app.vkcat.next.domain.service.FeedEntry>,
     canLoadMore: Boolean,
+    selectedSection: NewsfeedSection,
     onRefresh: () -> Unit,
-    onLoadMore: () -> Unit
+    onLoadMore: () -> Unit,
+    onSelectSection: (NewsfeedSection) -> Unit
 ) {
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(title, onRefresh)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(
+                NewsfeedSection.HOME to "Все",
+                NewsfeedSection.FRIENDS to "Друзья",
+                NewsfeedSection.PHOTOS to "Фото"
+            ).forEach { (section, label) ->
+                TextButton(onClick = { onSelectSection(section) }) {
+                    Text(
+                        label,
+                        color = if (selectedSection == section) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
         if (items.isEmpty()) EmptyState("Записей пока нет. Здесь появятся данные из VK CAT.")
         else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(items, key = { it.key }) { post ->
                 YagodkaGlassCard(Modifier.fillMaxWidth().padding(1.dp)) {
                     Column(Modifier.padding(14.dp)) {
                         Text(post.text.ifBlank { "Запись без текста" }, color = MaterialTheme.colorScheme.onSurface)
+                        if (post.notices.isNotEmpty()) {
+                            Text(post.notices.joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         Spacer(Modifier.height(8.dp))
-                        Text("♥ ${post.likes}   Комментарии ${post.comments}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "♥ ${post.likes}   Комментарии ${post.comments}   Репосты ${post.reposts}" +
+                                (post.views?.let { "   Просмотры $it" } ?: ""),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (post.attachments.isNotEmpty()) {
+                            Text("Вложения: ${post.attachments.size}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
             }
@@ -227,7 +257,21 @@ private fun MessagesScreen(
                 YagodkaGlassCard(Modifier.fillMaxWidth().clickable { onOpen(conversation.peerId) }) {
                     Column(Modifier.padding(14.dp)) {
                         Text(conversation.title.orEmpty(), color = MaterialTheme.colorScheme.onSurface)
-                        Text("Непрочитано: ${conversation.unreadCount}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        conversation.lastMessage?.let { last ->
+                            Text(
+                                last.text.ifBlank { "Вложение или вложенное сообщение" },
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2
+                            )
+                        }
+                        Text(
+                            "${conversation.kind} · Непрочитано: ${conversation.unreadCount}" +
+                                if (conversation.serverPinned) " · Закреплён" else "",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (conversation.canWrite == false) {
+                            Text("Отправка недоступна", color = MaterialTheme.colorScheme.error)
+                        }
                     }
                 }
             }
