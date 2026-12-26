@@ -1419,6 +1419,29 @@
     .line 145
     invoke-virtual {v9, v2, v3}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
 
+    # YAGODKA VK ID diagnostics button, directly below the provider login action.
+    new-instance v2, Lapp/vkcat/next/ui/NativeLoginScreen$ExternalSyntheticLambda11;
+
+    invoke-direct {v2, v1}, Lapp/vkcat/next/ui/NativeLoginScreen$ExternalSyntheticLambda11;-><init>(Lapp/vkcat/next/ui/UiKit;)V
+
+    const-string v3, "\\u0414\\u0438\\u0430\\u0433\\u043d\\u043e\\u0441\\u0442\\u0438\\u043a\\u0430 VK ID"
+
+    const/4 v6, 0x1
+
+    invoke-static {v1, v3, v6, v2}, Lapp/vkcat/next/ui/SettingsKitKt;->actionButton(Lapp/vkcat/next/ui/UiKit;Ljava/lang/String;ZLkotlin/jvm/functions/Function0;)Landroid/widget/Button;
+
+    move-result-object v2
+
+    check-cast v2, Landroid/view/View;
+
+    new-instance v3, Landroid/widget/LinearLayout$LayoutParams;
+
+    invoke-direct {v3, v7, v15}, Landroid/widget/LinearLayout$LayoutParams;-><init>(II)V
+
+    check-cast v3, Landroid/view/ViewGroup$LayoutParams;
+
+    invoke-virtual {v9, v2, v3}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+
     :cond_1e
     if-eqz p9, :cond_1f
 
