@@ -29,8 +29,15 @@ if not any(node.get(android + "name") == activity_name for node in app.findall("
     })
 
 provider_authority = "com.vknofeelings.app.reports"
-if not any(node.get(android + "authorities") == provider_authority for node in app.findall("provider")):
-    raise SystemExit("VK CAT's existing FileProvider authority app.vkcat.next.reports was not found")
+providers = app.findall("provider")
+legacy_provider = next(
+    (node for node in providers if node.get(android + "authorities") == "app.vkcat.next.reports"),
+    None,
+)
+if legacy_provider is not None:
+    legacy_provider.set(android + "authorities", provider_authority)
+if not any(node.get(android + "authorities") == provider_authority for node in providers):
+    raise SystemExit("VK CAT's original FileProvider was not found for YAGODKA authority migration")
 
 tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
 
