@@ -36,6 +36,18 @@ legacy_provider = next(
 )
 if legacy_provider is not None:
     legacy_provider.set(android + "authorities", provider_authority)
+# Migrate the other package-derived AndroidX Startup authority too, so the
+# renamed app can coexist with the original VK CAT installation.
+for provider in providers:
+    authority = provider.get(android + "authorities", "")
+    if authority == "app.vkcat.next.androidx-startup":
+        provider.set(android + "authorities", "com.vknofeelings.app.androidx-startup")
+# Migrate the app-private dynamic receiver permission, without renaming code
+# classes or metadata keys that intentionally retain the original namespace.
+for node in manifest.findall("permission") + manifest.findall("uses-permission"):
+    permission_name = node.get(android + "name", "")
+    if permission_name == "app.vkcat.next.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION":
+        node.set(android + "name", "com.vknofeelings.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
 if not any(node.get(android + "authorities") == provider_authority for node in providers):
     raise SystemExit("VK CAT's original FileProvider was not found for YAGODKA authority migration")
 
