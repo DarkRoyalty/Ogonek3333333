@@ -46,7 +46,9 @@
     <uses-feature android:name="android.hardware.camera.flash" android:required="false"/>
     <uses-feature android:name="android.hardware.screen.landscape" android:required="false"/>
     <uses-feature android:name="android.hardware.wifi" android:required="false"/>
-    <application android:allowBackup="false" android:appComponentFactory="androidx.core.app.CoreComponentFactory" android:extractNativeLibs="false" android:icon="@mipmap/ic_launcher_paw" android:label="@string/app_name" android:name="app.vkcat.next.CatApplication" android:supportsRtl="true" android:theme="@style/CatAmoled" android:usesCleartextTraffic="false">
+    <application android:allowBackup="false" android:appComponentFactory="androidx.core.app.CoreComponentFactory" android:extractNativeLibs="false" android:icon="@mipmap/ic_launcher_yagodka" android:label="@string/app_name" android:name="app.vkcat.next.CatApplication" android:supportsRtl="true" android:theme="@style/CatAmoled" android:usesCleartextTraffic="false">
+        <meta-data android:name="app.vkcat.next.BRAND_DEVELOPER" android:value="@string/brand_developer"/>
+        <meta-data android:name="app.vkcat.next.BRAND_DEVELOPER_URL" android:value="@string/brand_developer_url"/>
         <activity android:exported="false" android:name="com.vk.api.sdk.ui.VKWebViewAuthActivity" android:theme="@style/WebViewAuthActivityTheme"/>
         <service android:exported="false" android:foregroundServiceType="mediaPlayback" android:name="app.vkcat.next.music.MusicPlaybackService" android:stopWithTask="false"/>
         <service android:exported="false" android:foregroundServiceType="specialUse" android:name="app.vkcat.next.notifications.MessageNotificationsService" android:stopWithTask="false">
@@ -111,19 +113,19 @@
         <activity android:exported="false" android:hardwareAccelerated="true" android:name="app.vkcat.next.ui.QrScannerActivity"/>
         <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="false" android:name="app.vkcat.next.ui.MediaViewerActivity"/>
         <activity android:exported="false" android:name="app.vkcat.next.ui.LauncherEntryActivity" android:noHistory="true" android:relinquishTaskIdentity="true" android:theme="@android:style/Theme.NoDisplay"/>
-        <activity-alias android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_blue" android:label="@string/app_name" android:name="app.vkcat.next.BlueLauncher" android:targetActivity="app.vkcat.next.ui.LauncherEntryActivity">
+        <activity-alias android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_yagodka" android:label="@string/app_name" android:name="app.vkcat.next.BlueLauncher" android:targetActivity="app.vkcat.next.ui.LauncherEntryActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity-alias>
-        <activity-alias android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_mono" android:label="@string/app_name" android:name="app.vkcat.next.MonoLauncher" android:targetActivity="app.vkcat.next.ui.LauncherEntryActivity">
+        <activity-alias android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_yagodka" android:label="@string/app_name" android:name="app.vkcat.next.MonoLauncher" android:targetActivity="app.vkcat.next.ui.LauncherEntryActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity-alias>
-        <activity-alias android:enabled="true" android:exported="true" android:icon="@mipmap/ic_launcher_paw" android:label="@string/app_name" android:name="app.vkcat.next.PawLauncher" android:targetActivity="app.vkcat.next.ui.LauncherEntryActivity">
+        <activity-alias android:enabled="true" android:exported="true" android:icon="@mipmap/ic_launcher_yagodka" android:label="@string/app_name" android:name="app.vkcat.next.PawLauncher" android:targetActivity="app.vkcat.next.ui.LauncherEntryActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
