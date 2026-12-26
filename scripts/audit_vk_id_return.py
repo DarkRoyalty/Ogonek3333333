@@ -53,3 +53,5 @@ lines.extend(["", "[Notes]", "- This is static string/reference discovery only; 
 out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text("\n".join(lines) + "\n", encoding="utf-8")
 print(f"Wrote {out} ({count} matching smali lines).")
+
+# Audit workflow trigger: ensure branch-side report is generated.
