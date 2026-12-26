@@ -78,7 +78,7 @@ jobs:
           echo "Checking ZIP integrity..."
           unzip -t work/YAGODKA-NEXT-VKID-DIAGNOSTICS-test.apk > work/report/zip-integrity.txt
           echo "Checking DEX inventory..."
-          unzip -l work/YAGODKA-NEXT-VKID-DIAGNOSTICS-test.apk | grep -E 'classes[0-9]*\\.dex' > work/report/dex-files.txt
+          unzip -l work/YAGODKA-NEXT-VKID-DIAGNOSTICS-test.apk | grep -E 'classes[0-9]*[.]dex' > work/report/dex-files.txt
           grep -q 'classes4.dex' work/report/dex-files.txt
           grep -q 'classes5.dex' work/report/dex-files.txt
       - uses: actions/upload-artifact@v4
