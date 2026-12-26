@@ -40,13 +40,17 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 26 --lib "$ANDROID_JAR" \
             --output work/dex "${CLASS_FILES[@]}"
           test -s work/dex/classes.dex
-          cp work/dex/classes.dex work/classes4.dex
+          cp work/dex/classes.dex work/classes5.dex
       - name: Rebuild APK with diagnostic UI
         shell: bash
         run: |
           set -euo pipefail
+          # Keep the nearly full primary app DEX below the 65,536 method-reference limit.
+          # Lottie is an independent library package and is relocated intact to a new DEX.
+          mkdir -p reconstruction/yagodka-next/apktool/smali_classes4/com/airbnb
+          mv reconstruction/yagodka-next/apktool/smali_classes2/com/airbnb/lottie reconstruction/yagodka-next/apktool/smali_classes4/com/airbnb/lottie
           java -jar "$RUNNER_TEMP/apktool.jar" b reconstruction/yagodka-next/apktool -o work/yagodka-unsigned.apk
-          (cd work && zip -q yagodka-unsigned.apk classes4.dex)
+          (cd work && zip -q yagodka-unsigned.apk classes5.dex)
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -p 4 work/yagodka-unsigned.apk work/yagodka-aligned.apk
           keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/yagodka-diagnostic.keystore" \
             -storepass android -keypass android -alias yagodka-diagnostic \
@@ -61,6 +65,7 @@ jobs:
           unzip -t work/YAGODKA-NEXT-VKID-DIAGNOSTICS-test.apk > work/report/zip-integrity.txt
           unzip -l work/YAGODKA-NEXT-VKID-DIAGNOSTICS-test.apk | grep -E 'classes[0-9]*\\.dex' > work/report/dex-files.txt
           grep -q 'classes4.dex' work/report/dex-files.txt
+          grep -q 'classes5.dex' work/report/dex-files.txt
       - uses: actions/upload-artifact@v4
         with:
           name: YAGODKA-NEXT-VKID-DIAGNOSTICS-test
