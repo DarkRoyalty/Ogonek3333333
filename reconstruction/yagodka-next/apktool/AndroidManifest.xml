@@ -56,13 +56,13 @@
         </service>
         <activity android:exported="false" android:name="app.vkcat.next.ui.MiniAppsActivity"/>
         <activity android:exported="false" android:name="app.vkcat.next.auth.HostedVkIdBrowserActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
-        <activity android:enabled="false" android:excludeFromRecents="true" android:exported="true" android:name="app.vkcat.next.auth.HostedVkIdReturnActivity" android:noHistory="true" android:theme="@android:style/Theme.NoDisplay">
-            <meta-data android:name="app.vkcat.next.VK_ID_SCHEME" android:value="vkcat-unconfigured"/>
+        <activity android:enabled="true" android:excludeFromRecents="true" android:exported="true" android:name="app.vkcat.next.auth.HostedVkIdReturnActivity" android:noHistory="true" android:theme="@android:style/Theme.NoDisplay">
+            <meta-data android:name="app.vkcat.next.VK_ID_SCHEME" android:value="vk2274003"/>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:host="vk.ru" android:path="/blank.html" android:scheme="vkcat-unconfigured"/>
+                <data android:host="vk.ru" android:path="/blank.html" android:scheme="vk2274003"/>
             </intent-filter>
         </activity>
         <activity android:exported="true" android:name="app.vkcat.next.ui.IntegrationEntryActivity" android:noHistory="true" android:relinquishTaskIdentity="true" android:theme="@android:style/Theme.NoDisplay">
