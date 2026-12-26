@@ -51,8 +51,6 @@ for path in sorted(root.glob("smali*/app/vkcat/next/auth/**/*.smali")):
         break
 lines.extend(["", "[Notes]", "- This is static string/reference discovery only; it does not prove a redirect is registered with VK.", "- No OAuth parameters, tokens, cookies, or credential values are intentionally emitted."])
 out.parent.mkdir(parents=True, exist_ok=True)
-out.write_text("\n".join(lines) + "\n", encoding="utf-8")
-print(f"Wrote {out} ({count} matching smali lines).")
 
 # Audit workflow trigger: ensure branch-side report is generated.
 
@@ -61,3 +59,6 @@ for class_name in ("HostedVkIdActivitiesKt.smali", "HostedVkIdBrowserActivity.sm
     for path in sorted(root.glob("smali*/app/vkcat/next/auth/" + class_name)):
         lines.extend(["", f"[Full class: {path.relative_to(root)}]"])
         lines.extend(path.read_text(encoding="utf-8", errors="replace").splitlines())
+
+out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+print(f"Wrote {out} ({count} matching smali lines).")
