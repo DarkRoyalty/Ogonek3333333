@@ -6,6 +6,8 @@ import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.media.MediaPlayer
 import android.os.Bundle
 import android.os.Handler
@@ -13,6 +15,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.*
 import androidx.core.content.FileProvider
 import java.io.File
@@ -22,11 +25,14 @@ class VoiceStudioActivity : Activity() {
     private val recorder = VoiceRecorder()
     private val handler = Handler(Looper.getMainLooper())
     private val folder by lazy { File(filesDir, "voice-studio").apply { mkdirs() } }
+    private val prefs by lazy { getSharedPreferences(PREFS, MODE_PRIVATE) }
+
     private var player: MediaPlayer? = null
     private var recording = false
     private var paused = false
     private var startedAt = 0L
     private var currentFile: File? = null
+
     private lateinit var status: TextView
     private lateinit var timer: TextView
     private lateinit var filesList: LinearLayout
@@ -35,6 +41,16 @@ class VoiceStudioActivity : Activity() {
     private lateinit var noise: Switch
     private lateinit var echo: Switch
     private lateinit var agc: Switch
+    private lateinit var eqEnabled: Switch
+    private lateinit var highPass: Switch
+    private lateinit var compressorEnabled: Switch
+    private lateinit var gateEnabled: Switch
+    private lateinit var limiterEnabled: Switch
+    private lateinit var compressorThreshold: SeekBar
+    private lateinit var compressorRatio: SeekBar
+    private lateinit var compressorMakeup: SeekBar
+    private lateinit var gateThreshold: SeekBar
+    private val eqBars = mutableListOf<SeekBar>()
     private lateinit var recordButton: Button
     private lateinit var pauseButton: Button
 
@@ -50,8 +66,8 @@ class VoiceStudioActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(14, 8, 16)
-        window.navigationBarColor = Color.rgb(14, 8, 16)
+        window.statusBarColor = C_BG
+        window.navigationBarColor = C_BG
         buildUi()
         refreshFiles()
     }
@@ -59,91 +75,306 @@ class VoiceStudioActivity : Activity() {
     private fun buildUi() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(18), dp(18), dp(18))
-            setBackgroundColor(Color.rgb(14, 8, 16))
+            setPadding(dp(16), dp(14), dp(16), dp(24))
+            setBackgroundColor(C_BG)
         }
-        val scroll = ScrollView(this).apply { addView(root) }
-        setContentView(scroll)
-
-        root.addView(label("YAGODKA VOICE STUDIO", 24f, true))
-        root.addView(label("Локальная запись и обработка голоса", 14f, false).apply {
-            setTextColor(Color.rgb(184, 170, 191))
+        setContentView(ScrollView(this).apply {
+            clipToPadding = false
+            addView(root)
         })
-        timer = label("00:00", 42f, true).apply {
-            gravity = Gravity.CENTER
-            setTextColor(Color.rgb(255, 77, 184))
-            setPadding(0, dp(18), 0, dp(10))
-        }
-        root.addView(timer)
-        status = label("Готово к записи", 14f, false).apply {
-            gravity = Gravity.CENTER
-            setTextColor(Color.rgb(218, 205, 222))
-            setPadding(0, 0, 0, dp(16))
-        }
-        root.addView(status)
 
-        root.addView(label("Профиль записи", 15f, true))
-        profile = spinner(listOf("Original", "Clean", "Studio"), "voice_profile", 1)
-        root.addView(profile)
-        root.addView(label("Битрейт Opus", 15f, true).apply { setPadding(0, dp(12), 0, 0) })
-        bitrate = spinner(listOf("48", "64", "96", "128"), "voice_bitrate", 2)
-        root.addView(bitrate)
+        root.addView(label("YAGODKA  /  AUDIO LAB", 11f, true, C_PINK))
+        root.addView(label("Voice Studio", 30f, true, C_TEXT))
+        root.addView(label("Профессиональная обработка голосовых · 48 kHz · Opus", 13f, false, C_MUTED))
+        root.addView(card().apply {
+            timer = label("00:00", 44f, true, C_PINK).apply { gravity = Gravity.CENTER }
+            addView(timer)
+            status = label("Готово к записи", 13f, false, C_TEXT).apply { gravity = Gravity.CENTER }
+            addView(status)
+        }, matchWidth())
 
-        noise = toggle("Шумоподавление", "voice_noise", true)
-        echo = toggle("Подавление эха", "voice_echo", true)
-        agc = toggle("Автоматическое усиление", "voice_agc", false)
-        root.addView(noise); root.addView(echo); root.addView(agc)
+        root.addView(sectionTitle("ПРОФИЛЬ ЗАПИСИ", "Выбери характер обработки"))
+        val profileCard = card()
+        profile = spinner(
+            listOf("Original · без обработки", "Clean · чистая речь", "Studio · студийный звук"),
+            "voice_profile", 1,
+        )
+        profileCard.addView(profile, matchWidth())
+        profileCard.addView(label(
+            "Original сохраняет исходный сигнал. Clean аккуратно выравнивает речь. Studio использует более плотную компрессию.",
+            12f, false, C_MUTED,
+        ))
+        root.addView(profileCard, matchWidth())
+
+        root.addView(sectionTitle("БЫСТРЫЕ ПРЕСЕТЫ", "Готовые настройки можно менять вручную"))
+        val presets = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf("Мягкая речь", "Тёплый", "Эфир", "Original").forEach { name ->
+            presets.addView(button(name) { applyPreset(name) },
+                LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+                    if (name != "Original") marginEnd = dp(4)
+                })
+        }
+        root.addView(presets)
+
+        root.addView(sectionTitle("ЭКВАЛАЙЗЕР · 8 ПОЛОС", "Меняет тембр голоса до кодирования сообщения"))
+        val eqCard = card()
+        eqEnabled = switchRow(eqCard, "Включить эквалайзер", "Управляет восемью частотными полосами.", "dsp_eq_enabled", true)
+        val descriptions = listOf(
+            "80 Hz · гул и вибрации", "160 Hz · плотность низа",
+            "315 Hz · тепло / мутность", "630 Hz · корпус голоса",
+            "1.25 kHz · разборчивость", "2.5 kHz · присутствие",
+            "5 kHz · чёткость согласных", "10 kHz · воздушность",
+        )
+        val defaults = loadDsp().equalizerDb
+        descriptions.forEachIndexed { index, description ->
+            eqBars += sliderRow(
+                eqCard, description,
+                (defaults[index] + 12f).toInt().coerceIn(0, 24), 24, "dsp_eq_$index",
+            ) { "${it - 12} dB" }
+        }
+        root.addView(eqCard, matchWidth())
+
+        root.addView(sectionTitle("КОМПРЕССОР", "Сглаживает разницу между тихими и громкими фразами"))
+        val compCard = card()
+        compressorEnabled = switchRow(
+            compCard, "Включить компрессор",
+            "Удерживает пики и делает громкость речи ровнее; не усиливает тишину бесконечно.",
+            "dsp_comp_enabled", true,
+        )
+        compressorThreshold = sliderRow(compCard, "Threshold · порог", prefs.getInt("dsp_threshold", 18), 30, "dsp_threshold") {
+            "${-36 + it} dBFS"
+        }
+        compressorRatio = sliderRow(compCard, "Ratio · степень сжатия", prefs.getInt("dsp_ratio", 20), 70, "dsp_ratio") {
+            String.format(Locale.US, "%.1f:1", 1f + it / 10f)
+        }
+        compressorMakeup = sliderRow(compCard, "Makeup · компенсация уровня", prefs.getInt("dsp_makeup", 2), 12, "dsp_makeup") {
+            "+$it dB"
+        }
+        root.addView(compCard, matchWidth())
+
+        root.addView(sectionTitle("КОНТРОЛЬ ШУМА И ПИКОВ", "Аккуратная очистка сигнала без жёсткого обрезания речи"))
+        val cleanup = card()
+        highPass = switchRow(cleanup, "High-pass · 80 Hz", "Ослабляет низкочастотный гул, ветер и вибрации.", "dsp_highpass", true)
+        gateEnabled = switchRow(cleanup, "Noise Gate · шумовой порог", "Мягко уменьшает фон в паузах. Если обрезаются тихие окончания слов — выключи.", "dsp_gate", false)
+        gateThreshold = sliderRow(cleanup, "Gate Threshold", prefs.getInt("dsp_gate_threshold", 18), 42, "dsp_gate_threshold") {
+            "${-72 + it} dBFS"
+        }
+        limiterEnabled = switchRow(cleanup, "Peak Limiter · защита от перегруза", "Ограничивает цифровые пики примерно на −1 dBFS.", "dsp_limiter", true)
+        root.addView(cleanup, matchWidth())
+
+        root.addView(sectionTitle("ОБРАБОТКА МИКРОФОНА", "Системные эффекты Android зависят от устройства"))
+        val capture = card()
+        noise = switchRow(capture, "Системное шумоподавление", "Подавляет постоянный фон средствами аудиодрайвера.", "voice_noise", true)
+        echo = switchRow(capture, "Подавление эха", "Уменьшает возврат звука динамика в микрофон.", "voice_echo", true)
+        agc = switchRow(capture, "Системный Auto Gain", "Автоматически подстраивает входной уровень. Можно отключить при ручной настройке.", "voice_agc", false)
+        root.addView(capture, matchWidth())
+
+        root.addView(sectionTitle("КАЧЕСТВО ФАЙЛА", "Формат для голосовых сообщений"))
+        val format = card()
+        format.addView(label("48 000 Hz · Mono · OGG/Opus", 15f, true, C_TEXT))
+        format.addView(label(
+            "64–96 kbps обычно достаточно для речи. 128 kbps оставляет больше запаса детализации, но увеличивает размер файла.",
+            12f, false, C_MUTED,
+        ))
+        bitrate = spinner(listOf("48 kbps", "64 kbps", "96 kbps", "128 kbps"), "voice_bitrate", 2)
+        format.addView(bitrate, matchWidth())
+        root.addView(format, matchWidth())
 
         val actions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(0, dp(18), 0, dp(12))
         }
-        recordButton = button("● Запись") { onRecordPressed() }
+        recordButton = button("●  Запись") { onRecordPressed() }
         pauseButton = button("Пауза") { onPausePressed() }.apply { isEnabled = false }
-        actions.addView(recordButton, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginEnd = dp(8) })
-        actions.addView(pauseButton, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(8) })
+        actions.addView(recordButton, LinearLayout.LayoutParams(0, dp(54), 1f).apply { marginEnd = dp(6) })
+        actions.addView(pauseButton, LinearLayout.LayoutParams(0, dp(54), 1f).apply { marginStart = dp(6) })
         root.addView(actions)
-        root.addView(label("Мои записи", 18f, true).apply { setPadding(0, dp(20), 0, dp(8)) })
+
+        root.addView(sectionTitle("МОИ ЗАПИСИ", "Локальные файлы на устройстве"))
         filesList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        root.addView(filesList)
-        root.addView(button("Закрыть") { finish() }.apply { setPadding(0, dp(8), 0, dp(8)) })
+        root.addView(filesList, matchWidth())
+        root.addView(button("Закрыть студию") { finish() }.apply {
+            background = rounded(C_SURFACE, C_BORDER)
+        }, matchWidth())
     }
 
-    private fun label(text: String, size: Float, bold: Boolean) = TextView(this).apply {
-        this.text = text
-        textSize = size
-        setTextColor(Color.WHITE)
-        if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
-        setPadding(0, dp(5), 0, dp(5))
+    private fun applyPreset(name: String) {
+        val dsp = VoiceDspSettings.preset(name)
+        eqEnabled.isChecked = dsp.equalizerEnabled
+        highPass.isChecked = dsp.highPassEnabled
+        compressorEnabled.isChecked = dsp.compressorEnabled
+        gateEnabled.isChecked = dsp.noiseGateEnabled
+        limiterEnabled.isChecked = dsp.limiterEnabled
+        eqBars.forEachIndexed { index, bar ->
+            bar.progress = (dsp.equalizerDb[index] + 12f).toInt().coerceIn(0, 24)
+        }
+        compressorThreshold.progress = (dsp.compressorThresholdDb + 36f).toInt().coerceIn(0, 30)
+        compressorRatio.progress = ((dsp.compressorRatio - 1f) * 10f).toInt().coerceIn(0, 70)
+        compressorMakeup.progress = dsp.compressorMakeupDb.toInt().coerceIn(0, 12)
+        gateThreshold.progress = (dsp.noiseGateThresholdDb + 72f).toInt().coerceIn(0, 42)
+        saveDsp()
+        status.text = "Пресет «$name» применён"
+    }
+
+    private fun currentDsp() = VoiceDspSettings(
+        equalizerEnabled = eqEnabled.isChecked,
+        equalizerDb = eqBars.map { (it.progress - 12).toFloat() },
+        highPassEnabled = highPass.isChecked,
+        compressorEnabled = compressorEnabled.isChecked,
+        compressorThresholdDb = (-36 + compressorThreshold.progress).toFloat(),
+        compressorRatio = 1f + compressorRatio.progress / 10f,
+        compressorMakeupDb = compressorMakeup.progress.toFloat(),
+        noiseGateEnabled = gateEnabled.isChecked,
+        noiseGateThresholdDb = (-72 + gateThreshold.progress).toFloat(),
+        limiterEnabled = limiterEnabled.isChecked,
+    )
+
+    private fun loadDsp(): VoiceDspSettings {
+        val defaults = VoiceDspSettings()
+        return VoiceDspSettings(
+            equalizerEnabled = prefs.getBoolean("dsp_eq_enabled", defaults.equalizerEnabled),
+            equalizerDb = VoiceDspSettings.BAND_FREQUENCIES.indices.map { index ->
+                prefs.getFloat("dsp_eq_$index", defaults.equalizerDb[index]).coerceIn(-12f, 12f)
+            },
+            highPassEnabled = prefs.getBoolean("dsp_highpass", defaults.highPassEnabled),
+            compressorEnabled = prefs.getBoolean("dsp_comp_enabled", defaults.compressorEnabled),
+            compressorThresholdDb = (-36 + prefs.getInt("dsp_threshold", 18)).toFloat().coerceIn(-36f, -6f),
+            compressorRatio = (1f + prefs.getInt("dsp_ratio", 20) / 10f).coerceIn(1f, 8f),
+            compressorMakeupDb = prefs.getInt("dsp_makeup", 2).toFloat().coerceIn(0f, 12f),
+            noiseGateEnabled = prefs.getBoolean("dsp_gate", defaults.noiseGateEnabled),
+            noiseGateThresholdDb = (-72 + prefs.getInt("dsp_gate_threshold", 18)).toFloat().coerceIn(-72f, -30f),
+            limiterEnabled = prefs.getBoolean("dsp_limiter", defaults.limiterEnabled),
+        )
+    }
+
+    private fun saveDsp() {
+        if (!::eqEnabled.isInitialized || eqBars.size != 8) return
+        val dsp = runCatching { currentDsp() }.getOrNull() ?: return
+        val edit = prefs.edit()
+            .putBoolean("dsp_eq_enabled", dsp.equalizerEnabled)
+            .putBoolean("dsp_highpass", dsp.highPassEnabled)
+            .putBoolean("dsp_comp_enabled", dsp.compressorEnabled)
+            .putInt("dsp_threshold", (dsp.compressorThresholdDb + 36f).toInt())
+            .putInt("dsp_ratio", ((dsp.compressorRatio - 1f) * 10f).toInt())
+            .putInt("dsp_makeup", dsp.compressorMakeupDb.toInt())
+            .putBoolean("dsp_gate", dsp.noiseGateEnabled)
+            .putInt("dsp_gate_threshold", (dsp.noiseGateThresholdDb + 72f).toInt())
+            .putBoolean("dsp_limiter", dsp.limiterEnabled)
+        dsp.equalizerDb.forEachIndexed { index, value -> edit.putFloat("dsp_eq_$index", value) }
+        edit.apply()
+    }
+
+    private fun sectionTitle(title: String, subtitle: String) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(2), dp(17), dp(2), dp(7))
+        addView(label(title, 13f, true, C_PINK))
+        addView(label(subtitle, 11f, false, C_MUTED))
+    }
+
+    private fun card() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(13), dp(12), dp(13), dp(12))
+        background = rounded(C_SURFACE, C_BORDER)
+    }
+
+    private fun rounded(fill: Int, stroke: Int) = GradientDrawable().apply {
+        setColor(fill)
+        cornerRadius = dp(16).toFloat()
+        setStroke(dp(1), stroke)
+    }
+
+    private fun label(text: String, size: Float, bold: Boolean, color: Int = C_TEXT) =
+        TextView(this).apply {
+            this.text = text
+            textSize = size
+            setTextColor(color)
+            if (bold) setTypeface(typeface, Typeface.BOLD)
+            setPadding(0, dp(4), 0, dp(4))
+        }
+
+    private fun switchRow(
+        parent: LinearLayout, title: String, description: String, key: String, fallback: Boolean,
+    ): Switch {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(6), 0, dp(6))
+        }
+        val textColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        textColumn.addView(label(title, 13f, true, C_TEXT))
+        textColumn.addView(label(description, 10.5f, false, C_MUTED))
+        row.addView(textColumn, LinearLayout.LayoutParams(0, -2, 1f))
+        val control = Switch(this).apply {
+            isChecked = prefs.getBoolean(key, fallback)
+            setOnCheckedChangeListener { _, _ -> saveDsp() }
+        }
+        row.addView(control)
+        parent.addView(row, matchWidth())
+        return control
+    }
+
+    private fun sliderRow(
+        parent: LinearLayout, title: String, initial: Int, max: Int, key: String,
+        valueText: (Int) -> String,
+    ): SeekBar {
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(7), 0, dp(4))
+        }
+        val heading = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        heading.addView(label(title, 12f, true, C_TEXT), LinearLayout.LayoutParams(0, -2, 1f))
+        val value = label(valueText(initial.coerceIn(0, max)), 11f, true, C_PINK)
+        heading.addView(value)
+        column.addView(heading)
+        val seek = SeekBar(this).apply {
+            this.max = max
+            progress = prefs.getInt(key, initial).coerceIn(0, max)
+            progressTintList = android.content.res.ColorStateList.valueOf(C_PINK)
+            thumbTintList = android.content.res.ColorStateList.valueOf(C_VIOLET)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    value.text = valueText(progress)
+                    if (fromUser) {
+                        prefs.edit().putInt(key, progress).apply()
+                        saveDsp()
+                    }
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+            })
+        }
+        column.addView(seek, matchWidth())
+        parent.addView(column, matchWidth())
+        return seek
     }
 
     private fun spinner(items: List<String>, key: String, fallback: Int) = Spinner(this).apply {
         adapter = ArrayAdapter(this@VoiceStudioActivity, android.R.layout.simple_spinner_dropdown_item, items)
-        setSelection(getSharedPreferences("yagodka_voice_studio", MODE_PRIVATE).getInt(key, fallback).coerceIn(0, items.lastIndex))
+        setSelection(prefs.getInt(key, fallback).coerceIn(0, items.lastIndex))
         onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                getSharedPreferences("yagodka_voice_studio", MODE_PRIVATE).edit().putInt(key, position).apply()
+                prefs.edit().putInt(key, position).apply()
             }
-        }
-    }
-
-    private fun toggle(title: String, key: String, fallback: Boolean) = Switch(this).apply {
-        text = title
-        setTextColor(Color.WHITE)
-        isChecked = getSharedPreferences("yagodka_voice_studio", MODE_PRIVATE).getBoolean(key, fallback)
-        setOnCheckedChangeListener { _, checked ->
-            getSharedPreferences("yagodka_voice_studio", MODE_PRIVATE).edit().putBoolean(key, checked).apply()
         }
     }
 
     private fun button(title: String, action: () -> Unit) = Button(this).apply {
         text = title
-        setTextColor(Color.WHITE)
-        backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(255, 77, 184))
+        textSize = 11f
+        isAllCaps = false
+        setTextColor(C_TEXT)
+        background = rounded(C_PINK_DARK, C_BORDER)
         setOnClickListener { action() }
     }
+
+    private fun matchWidth() = LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+    )
 
     private fun onRecordPressed() {
         if (recording) { stopRecording(); return }
@@ -153,7 +384,6 @@ class VoiceStudioActivity : Activity() {
     }
 
     private fun startRecording() {
-        val prefs = getSharedPreferences("yagodka_voice_studio", MODE_PRIVATE)
         val selected = VoiceRecordingProfile.fromId(profile.selectedItemPosition)
         val kbps = listOf(48, 64, 96, 128).getOrElse(bitrate.selectedItemPosition) { 96 }
         val config = VoiceRecordingConfig(
@@ -162,6 +392,7 @@ class VoiceStudioActivity : Activity() {
             noiseSuppression = noise.isChecked,
             echoCancellation = echo.isChecked,
             automaticGainControl = agc.isChecked,
+            dsp = currentDsp(),
         )
         val file = File(folder, "voice_${System.currentTimeMillis()}.ogg")
         try {
@@ -170,7 +401,7 @@ class VoiceStudioActivity : Activity() {
             recording = true
             paused = false
             startedAt = SystemClock.elapsedRealtime()
-            recordButton.text = "■ Стоп"
+            recordButton.text = "■  Стоп"
             pauseButton.isEnabled = true
             pauseButton.text = "Пауза"
             status.text = "Запись идёт · ${selected.name} · ${kbps} kbps"
@@ -211,12 +442,12 @@ class VoiceStudioActivity : Activity() {
             val result = runCatching { recorder.stop() }
             runOnUiThread {
                 recordButton.isEnabled = true
-                recordButton.text = "● Запись"
+                recordButton.text = "●  Запись"
                 pauseButton.text = "Пауза"
                 timer.text = "00:00"
                 result.onSuccess {
                     currentFile = it
-                    status.text = "Запись сохранена в OGG/Opus"
+                    status.text = "Запись сохранена · OGG/Opus"
                     refreshFiles()
                 }.onFailure {
                     status.text = "Ошибка сохранения: ${it.message ?: "неизвестная ошибка"}"
@@ -231,21 +462,15 @@ class VoiceStudioActivity : Activity() {
         val files = folder.listFiles()?.filter { it.isFile && it.extension.equals("ogg", true) }
             ?.sortedByDescending { it.lastModified() }.orEmpty()
         if (files.isEmpty()) {
-            filesList.addView(label("Пока нет записей", 14f, false).apply {
-                setTextColor(Color.rgb(184, 170, 191))
-            })
+            filesList.addView(label("Пока нет записей", 13f, false, C_MUTED))
             return
         }
         files.forEach { file ->
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(10), dp(8), dp(10), dp(8))
-                setBackgroundColor(Color.rgb(26, 16, 29))
-            }
-            row.addView(label(file.name, 14f, true))
+            val row = card()
+            row.addView(label(file.name, 13f, true, C_TEXT))
             val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            buttons.addView(button("▶") { play(file) }, LinearLayout.LayoutParams(0, dp(44), 1f))
-            buttons.addView(button("Поделиться") { share(file) }, LinearLayout.LayoutParams(0, dp(44), 1f))
+            buttons.addView(button("▶ Слушать") { play(file) }, LinearLayout.LayoutParams(0, dp(42), 1f))
+            buttons.addView(button("Поделиться") { share(file) }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(5) })
             buttons.addView(button("Удалить") {
                 if (file == currentFile && recording) return@button
                 if (file.delete()) {
@@ -253,7 +478,7 @@ class VoiceStudioActivity : Activity() {
                     status.text = "Запись удалена"
                     refreshFiles()
                 }
-            }, LinearLayout.LayoutParams(0, dp(44), 1f))
+            }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(5) })
             row.addView(buttons)
             filesList.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
         }
@@ -322,5 +547,16 @@ class VoiceStudioActivity : Activity() {
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
-    private companion object { const val REQUEST_AUDIO = 7104 }
+    private companion object {
+        const val REQUEST_AUDIO = 7104
+        const val PREFS = "yagodka_voice_studio"
+        const val C_BG = 0xFF0E0810.toInt()
+        const val C_SURFACE = 0xFF1A101D.toInt()
+        const val C_BORDER = 0x29FF8CDC
+        const val C_PINK = 0xFFFF4DB8.toInt()
+        const val C_PINK_DARK = 0xFF5A1748.toInt()
+        const val C_VIOLET = 0xFFB03AE0.toInt()
+        const val C_TEXT = 0xFFF9F2FA.toInt()
+        const val C_MUTED = 0xFFB8AABF.toInt()
+    }
 }
