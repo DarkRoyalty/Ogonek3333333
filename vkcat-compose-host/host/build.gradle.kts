@@ -25,6 +25,17 @@ val syncCanonicalVisualSources by tasks.registering(Copy::class) {
     from(rootProject.file("../canonical/yagodka-next/app/src/main/java/com/vknofeelings/app/ui/NoFeelingsTheme.kt"))
     from(rootProject.file("../canonical/yagodka-next/app/src/main/java/com/vknofeelings/app/ui/YagodkaVisualSystem.kt"))
     into(layout.buildDirectory.dir("generated/canonical-visual"))
+    doLast {
+        val visual = destinationDir.resolve("YagodkaVisualSystem.kt")
+        if (visual.isFile) {
+            visual.writeText(
+                visual.readText().replace(
+                    "Box(Modifier.fillMaxSize().background(YagodkaVisual.BottomGlow), contentAlignment = Alignment.BottomCenter)",
+                    "Box(Modifier.fillMaxSize().background(YagodkaVisual.BottomGlow), contentAlignment = Alignment.BottomCenter) {}"
+                )
+            )
+        }
+    }
 }
 
 tasks.named("preBuild").configure {
