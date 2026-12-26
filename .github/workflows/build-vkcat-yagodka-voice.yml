@@ -1,0 +1,94 @@
+name: Build VK CAT with YAGODKA Voice Studio
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "VK CAT 2.2.4-test.apk"
+      - "apktool.jar"
+      - "scripts/integrate_voice_studio.py"
+      - "voice-studio-native/**"
+      - ".github/workflows/build-vkcat-yagodka-voice.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout VK CAT and integration sources
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME" -path '*/cmdline-tools/*/bin/sdkmanager' -type f | sort | tail -1)"
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
+      - name: Compile native Voice Studio DEX inputs
+        run: |
+          gradle -p voice-studio-native :voice-studio:assembleRelease :voice-studio:copyOpusRuntime --no-daemon
+          mkdir -p work/module work/dex work/report
+          unzip -oq voice-studio-native/voice-studio/build/outputs/aar/voice-studio-release.aar classes.jar -d work/module
+          OPUS_JAR="$(find voice-studio-native/voice-studio/build/voice-runtime -name 'concentus-*.jar' -type f | head -1)"
+          CORE_JAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/androidx.core/core/1.13.1" -name '*.jar' -type f | head -1)"
+          KOTLIN_JAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.0.21" -name '*.jar' -type f | head -1)"
+          test -s "$OPUS_JAR"
+          test -s "$CORE_JAR"
+          test -s "$KOTLIN_JAR"
+          D8="$ANDROID_HOME/build-tools/35.0.0/d8"
+          "$D8" --min-api 28 --lib "$ANDROID_HOME/platforms/android-35/android.jar" \
+            --classpath "$CORE_JAR:$KOTLIN_JAR" \
+            --output work/dex work/module/classes.jar "$OPUS_JAR"
+          test -s work/dex/classes.dex
+          cp work/dex/classes.dex work/classes4.dex
+          {
+            sha256sum work/module/classes.jar "$OPUS_JAR" work/classes4.dex
+            echo "Voice Studio DEX generated."
+          } > work/report/voice-studio-dex.txt
+
+      - name: Decode and minimally patch VK CAT
+        run: |
+          set -euo pipefail
+          java -jar apktool.jar d -f "VK CAT 2.2.4-test.apk" -o work/decoded
+          python scripts/integrate_voice_studio.py work/decoded
+
+      - name: Rebuild APK and append Voice Studio DEX
+        run: |
+          set -euo pipefail
+          java -jar apktool.jar b work/decoded -o work/VK-CAT-YAGODKA-unsigned.apk
+          (cd work && zip -q VK-CAT-YAGODKA-unsigned.apk classes4.dex)
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -v 4 \
+            work/VK-CAT-YAGODKA-unsigned.apk work/VK-CAT-YAGODKA-unsigned-aligned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c 4 work/VK-CAT-YAGODKA-unsigned-aligned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging work/VK-CAT-YAGODKA-unsigned-aligned.apk > work/report/final-badging.txt
+          unzip -t work/VK-CAT-YAGODKA-unsigned-aligned.apk > work/report/zip-integrity.txt
+          unzip -l work/VK-CAT-YAGODKA-unsigned-aligned.apk | grep -E 'classes[0-9]*\\.dex|yagodka_voice_file_paths' > work/report/injected-files.txt
+          cp work/VK-CAT-YAGODKA-unsigned-aligned.apk work/VK-CAT-YAGODKA-unsigned.apk
+
+      - name: Upload unsigned test APK and reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: vkcat-yagodka-voice-unsigned
+          path: |
+            work/VK-CAT-YAGODKA-unsigned.apk
+            work/report/
+          if-no-files-found: error
+          retention-days: 14
