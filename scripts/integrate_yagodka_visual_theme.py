@@ -87,24 +87,21 @@ if method_start < 0 or method_end < 0:
 method_end += len(".end method")
 method = smali[method_start:method_end]
 
-old_values = (
-    "    const v5, 0x2b2b2b\n"
-    "    const v6, 0x383838\n"
-    "    const v2, 0x529efa\n"
-    "    const/4 v3, 0x0\n"
-    "    const v4, 0x121212"
-)
-new_values = (
-    "    const v5, 0x281a2e\n"
-    "    const v6, 0x4a1b3e\n"
-    "    const v2, 0xff4db8\n"
-    "    const v3, 0x0e0810\n"
-    "    const v4, 0x1a101d"
-)
-if old_values in method:
-    method = method.replace(old_values, new_values, 1)
-elif new_values not in method:
-    raise SystemExit("AMOLED preset constants did not match the audited VK CAT build")
+replacements = {
+    "    const v5, 0x2b2b2b": "    const v5, 0x281a2e",
+    "    const v6, 0x383838": "    const v6, 0x4a1b3e",
+    "    const v2, 0x529efa": "    const v2, 0xff4db8",
+    "    const/4 v3, 0x0": "    const v3, 0x0e0810",
+    "    const v4, 0x121212": "    const v4, 0x1a101d",
+}
+for old_instruction, new_instruction in replacements.items():
+    if new_instruction in method:
+        continue
+    if method.count(old_instruction) != 1:
+        raise SystemExit(
+            f"Expected exactly one AMOLED palette instruction: {old_instruction}"
+        )
+    method = method.replace(old_instruction, new_instruction, 1)
 smali = smali[:method_start] + method + smali[method_end:]
 theme_colors.write_text(smali, encoding="utf-8")
 
