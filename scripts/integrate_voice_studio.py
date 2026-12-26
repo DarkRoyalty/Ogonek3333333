@@ -28,19 +28,23 @@ if not any(node.get(android + "name") == activity_name for node in app.findall("
         android + "theme": "@android:style/Theme.Material.NoActionBar",
     })
 
-provider_name = "androidx.core.content.FileProvider"
-provider_authority = "app.vkcat.next.yagodka.voice.files"
+provider_authority = "app.vkcat.next.reports"
 if not any(node.get(android + "authorities") == provider_authority for node in app.findall("provider")):
-    provider = ET.SubElement(app, "provider", {
-        android + "name": provider_name,
-        android + "authorities": provider_authority,
-        android + "exported": "false",
-        android + "grantUriPermissions": "true",
-    })
-    ET.SubElement(provider, "meta-data", {
-        android + "name": "android.support.FILE_PROVIDER_PATHS",
-        android + "resource": "@xml/yagodka_voice_file_paths",
-    })
+    raise SystemExit("VK CAT's existing FileProvider authority app.vkcat.next.reports was not found")
+
+tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
+
+resource_dir = root_dir / "res" / "xml"
+paths_file = resource_dir / "report_paths.xml"
+if not paths_file.exists():
+    raise SystemExit("VK CAT's existing report_paths.xml was not found")
+paths_xml = paths_file.read_text(encoding="utf-8")
+if 'name="voice_studio"' not in paths_xml:
+    paths_xml = paths_xml.replace(
+        "</paths>",
+        '    <files-path name="voice_studio" path="voice-studio/" />\\n</paths>',
+    )
+    paths_file.write_text(paths_xml, encoding="utf-8")
 
 tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
 
