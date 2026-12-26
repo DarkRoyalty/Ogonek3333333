@@ -128,7 +128,7 @@ fun VkCatYagodkaHost(onOpenVoiceStudio: () -> Unit) {
                     )
                     HostPage.SETTINGS -> SettingsScreen(bridge)
                     HostPage.COMMUNITIES -> CommunitiesScreen(
-                        communities.groups, communities.selected?.getName(),
+                        communities.groups, communities.posts, communities.selected?.getName(),
                         { group -> bridge.openCommunity(group) },
                         { bridge.loadCommunities(false) }
                     )
@@ -298,6 +298,7 @@ private fun SettingsScreen(bridge: VkCatControllerBridge) {
 @Composable
 private fun CommunitiesScreen(
     groups: List<app.vkcat.next.domain.service.VkGroup>,
+    posts: List<app.vkcat.next.domain.service.VkPost>,
     selectedName: String?,
     onOpen: (app.vkcat.next.domain.service.VkGroup) -> Unit,
     onRefresh: () -> Unit
