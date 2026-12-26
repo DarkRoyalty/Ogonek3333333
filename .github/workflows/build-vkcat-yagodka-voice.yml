@@ -7,6 +7,7 @@ on:
       - "VK CAT 2.2.4-test.apk"
       - "apktool.jar"
       - "scripts/integrate_voice_studio.py"
+      - "scripts/integrate_yagodka_visual_theme.py"
       - "voice-studio-native/**"
       - ".github/workflows/build-vkcat-yagodka-voice.yml"
   workflow_dispatch:
@@ -73,6 +74,7 @@ jobs:
           set -euo pipefail
           java -jar apktool.jar d -f "VK CAT 2.2.4-test.apk" -o work/decoded
           python scripts/integrate_voice_studio.py work/decoded
+          python scripts/integrate_yagodka_visual_theme.py work/decoded
 
       - name: Rebuild APK and append Voice Studio DEX
         run: |
