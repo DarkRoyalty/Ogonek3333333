@@ -13,55 +13,62 @@ This work must not substitute the standalone YAGODKA Compose APK for the VK CAT 
   - `app.vkcat.next.ui.LauncherEntryActivity`
   - `app.vkcat.next.ui.MainActivity`
 - `reconstruction/yagodka-next/jadx/sources/app/vkcat/next/CatApplication.java`
-  - existing getters expose `LocalRepository`, `VkAuthController`, `LiveMessagesController`, `LiveFeedController`, `LiveCommunitiesController`, `UserProfileController`, `ProfileRelationshipSession`, `CommunityMembershipSession`, and `ChatManagementSession`.
+  - `getIntegrations()` -> existing `IntegrationPreferences`
+  - `getRepository()` -> existing `LocalRepository`
+  - `getVoice()` -> existing `VoicePlaybackSession`
+  - `getLiveMessages()`, `getFeed()`, `getCommunities()`, and `getUserProfiles()` -> existing controllers.
+- `reconstruction/yagodka-next/jadx/sources/app/vkcat/next/network/LiveMessagesController.java`
+  - exposes existing message/conversation state and operations;
+  - `getRecordedComposer()` is a method on this controller, so the exact access path is `CatApplication.getLiveMessages().getRecordedComposer()`.
 - `reconstruction/yagodka-next/jadx/sources/app/vkcat/next/ui/MainActivity.java`
   - existing Activity owns the active navigation/UI lifecycle and uses the existing application controllers.
 - The APK's launcher activity must continue to preserve existing auth, deep links, notifications, and Activity result flows.
 
 These are the existing repositories/controllers to bridge. A second network/data repository must not be introduced.
 
-## Why the Compose host is not yet wired
+## Host build facts
 
 The current reconstruction Gradle scaffold at `reconstruction/yagodka-next/gradle-project` is not a real host build:
-
-- root plugin configuration only declares AGP 8.7.3;
-- the app module has no Kotlin Android or Compose compiler plugin;
-- it has no Compose runtime/UI/material dependencies;
-- it compiles the entire approximate JADX source tree, but has no recovered original dependency graph or generated sources;
+- root `build.gradle.kts` declares only AGP 8.7.3;
+- `app/build.gradle.kts` applies only `com.android.application`, with no Kotlin Android or Compose compiler plugin;
+- there are no Compose runtime/UI/material dependencies in this app build;
+- it compiles the approximate JADX source tree but has no recovered original dependency graph or generated sources;
 - the source manifest is the decoded VK CAT manifest, not a clean new application manifest.
 
-The APK's reconstructed Java source also references a large set of libraries and generated classes. Simply adding Compose dependencies to this incomplete scaffold does not make the JADX project reproducibly buildable.
+The canonical submodule is a separate multi-module Gradle build. Its pinned revision uses AGP 9.4.0, Kotlin 2.4.10, included build-logic, and a broad module graph. Its screens consume YAGODKA-owned repositories/controllers and are not binary-drop-in Activities for VK CAT. Linking its root project as a Gradle subproject would also pull in a second application and its own data graph, violating the no-duplicate-repositories requirement.
 
-The canonical submodule is a separate multi-module Gradle build. Its pinned revision uses AGP 9.4.0, Kotlin 2.4.10, Gradle build-logic included builds, and a broad module graph. Its app screens consume YAGODKA-owned repositories/controllers and are not binary-drop-in Activities for VK CAT. Linking its root project as a Gradle subproject would also pull in a second application and its own data graph, violating the no-duplicate-repositories requirement.
+Therefore, the host module must be a separate Android library/build unit compiled against a verified VK CAT host ABI extracted from the original APK (not against guessed stubs or the incomplete JADX application build). The extraction/build pipeline must retain the original app's existing classes and package, and supply the Android SDK/Kotlin/Compose compile classpath explicitly. Only after that ABI build succeeds can the module's transitive Compose DEX/runtime and resources be merged into the decoded VK CAT APK.
 
 ## Required adapter contract
 
 The correct integration is a small host-facing UI module that:
-
 1. compiles against the VK CAT host's actual SDK/dependency ABI;
-2. receives a narrow adapter over the existing `CatApplication` controllers and the active `MainActivity` navigation callbacks;
+2. receives a narrow typed adapter over the existing `CatApplication` controllers and the active `MainActivity` navigation callbacks;
 3. exposes state streams and actions for Home, Messages, Chat, Profile, Feed, Voice Studio, Settings, and Communities;
 4. does not instantiate YAGODKA's separate API clients/repositories;
-5. reuses canonical visual tokens from the pinned submodule (source-set dependency or a compiled library), rather than copying the visual system;
-6. is compiled to DEX and merged into the decoded VK CAT APK with its transitive Compose runtime dependencies and Android resources;
+5. reuses canonical visual tokens/screens from the pinned submodule through a deliberately isolated source-set/library boundary, not by importing the canonical app's second data graph;
+6. is compiled to DEX and merged into the VK CAT APK with its transitive Compose runtime dependencies and Android resources;
 7. is registered in the VK CAT manifest without replacing existing auth/deep-link entry points.
 
-The existing VK CAT controllers are not yet proven to expose the same state shapes as the canonical Compose screens. Their exact method signatures and lifecycle semantics must be mapped before connecting the screens. Reflection-only wiring is not acceptable for stateful screens.
+The existing controller getters and method signatures are mapped in `VK-CAT-CONTROLLER-BRIDGE-MAP.md`. A bridge implementation must publish immutable snapshots, close observer handles, and preserve chat visibility/viewport/close calls and feed/community pagination/retry operations.
 
 ## Build/signing path already present
 
-`.github/workflows/build-vkcat-yagodka-voice.yml` demonstrates the VK CAT-specific APK rebuild and DEX append path for the existing non-Compose Voice Studio module. It currently builds only Voice Studio and uses a temporary debug signing key. It is not the eight-screen Compose build.
+`.github/workflows/build-vkcat-yagodka-voice.yml` demonstrates a VK CAT-specific APK rebuild and DEX append path for the existing non-Compose Voice Studio module. It currently builds only Voice Studio and uses a temporary debug signing key. It is not the eight-screen Compose build.
 
-`.github/workflows/build-vk-yagodka-private.yml` targets a different VK 10.2 host (package `com.vkontakte.android`, versionCode 62837), so it must not be reused as the VK CAT build or artifact. It demonstrates a permanent-keystore signing flow but is a separate target and workflow.
+`.github/workflows/build-vk-yagodka-private.yml` targets a different VK 10.2 host (package `com.vkontakte.android`, versionCode 62837), so it must not be reused as the VK CAT build or artifact.
 
 ## Current status
 
-- Host Activity/Compose adapter: **not implemented**.
+- Typed controller API surface: **mapped from JADX getters/methods**.
+- Dedicated Compose host module / typed bridge source: **not implemented**.
+- Canonical visual layer connected to a VK CAT host build: **not implemented**.
+- Verified VK CAT host ABI extraction and compile pipeline: **not implemented**.
 - Compose runtime, transitive DEX and resource packaging into VK CAT: **not implemented**.
-- Existing controller bridge: **not implemented; signatures/lifecycle still need mapping**.
 - VK CAT eight-screen APK: **not built or signed**.
+- Manifest/DEX/resource/certificate verification: **not run**.
 - Device/emulator runtime: **not tested**.
-- No new VK API methods.
-- No Akane code, music, or video.
+- New VK API methods: **none**.
+- Akane code/music/video: **excluded**.
 
 This document records the verified boundary so a standalone Compose APK, a Voice Studio-only DEX injection, or the VK 10.2 workflow is never misreported as the VK CAT eight-screen mod.
