@@ -1,11 +1,10 @@
-name: Build YAGODKA NEXT VK ID diagnostics APK
+name: Build YAGODKA NEXT classic authentication APK
 
 on:
   push:
     branches: [ui/yagodka-next-eight-screens]
     paths:
       - "reconstruction/yagodka-next/apktool/**"
-      - "reconstruction/yagodka-next/diagnostics-src/**"
       - ".github/workflows/build-vkid-diagnostics.yml"
   workflow_dispatch:
 
@@ -27,21 +26,9 @@ jobs:
         run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
       - name: Download Apktool
         run: curl -fsSL --retry 3 https://github.com/iBotPeaches/Apktool/releases/download/v2.10.0/apktool_2.10.0.jar -o "$RUNNER_TEMP/apktool.jar"
-      - name: Compile diagnostics helper
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p work/classes work/dex work/report
-          ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
-          javac -source 8 -target 8 -bootclasspath "$ANDROID_JAR" -d work/classes \
-            reconstruction/yagodka-next/diagnostics-src/app/vkcat/next/diagnostics/VkIdDiagnostics.java
-          mapfile -d '' CLASS_FILES < <(find work/classes -name '*.class' -print0)
-          test "${#CLASS_FILES[@]}" -gt 0
-          "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 26 --lib "$ANDROID_JAR" \
-            --output work/dex "${CLASS_FILES[@]}"
-          test -s work/dex/classes.dex
-          cp work/dex/classes.dex work/classes5.dex
-      - name: Rebuild APK with diagnostic UI
+      - name: Prepare APK build
+        run: mkdir -p work/report
+      - name: Rebuild APK with classic password and QR login
         shell: bash
         run: |
           set -euo pipefail
@@ -50,7 +37,6 @@ jobs:
           mkdir -p reconstruction/yagodka-next/apktool/smali_classes4/com/airbnb
           mv reconstruction/yagodka-next/apktool/smali_classes2/com/airbnb/lottie reconstruction/yagodka-next/apktool/smali_classes4/com/airbnb/lottie
           java -jar "$RUNNER_TEMP/apktool.jar" b reconstruction/yagodka-next/apktool -o work/yagodka-unsigned.apk
-          (cd work && zip -q yagodka-unsigned.apk classes5.dex)
           # Apktool may preserve stale META-INF signatures from the source APK.
           # Remove them before applying the new test signature.
           if unzip -Z1 work/yagodka-unsigned.apk | grep -q '^META-INF/'; then
@@ -59,33 +45,32 @@ jobs:
             echo "No stale META-INF entries found."
           fi
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -p 4 work/yagodka-unsigned.apk work/yagodka-aligned.apk
-          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/yagodka-diagnostic.keystore" \
-            -storepass android -keypass android -alias yagodka-diagnostic \
+          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/yagodka-auth-test.keystore" \
+            -storepass android -keypass android -alias yagodka-auth-test \
             -dname "CN=YAGODKA NEXT Test,O=YAGODKA,C=FR" -keyalg RSA -keysize 2048 -validity 3650
           echo "Signing rebuilt APK..."
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --verbose \
-            --ks "$RUNNER_TEMP/yagodka-diagnostic.keystore" --ks-pass pass:android \
-            --key-pass pass:android --out work/YAGODKA-NEXT-VKID-DIAGNOSTICS-test.apk work/yagodka-aligned.apk
+            --ks "$RUNNER_TEMP/yagodka-auth-test.keystore" --ks-pass pass:android \
+            --key-pass pass:android --out work/YAGODKA-NEXT-CLASSIC-AUTH-test.apk work/yagodka-aligned.apk
           echo "Verifying APK signature..."
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs \
-            work/YAGODKA-NEXT-VKID-DIAGNOSTICS-test.apk | tee work/report/signature.txt
+            work/YAGODKA-NEXT-CLASSIC-AUTH-test.apk | tee work/report/signature.txt
           echo "Checking APK package metadata..."
           if ! "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging \
-            work/YAGODKA-NEXT-VKID-DIAGNOSTICS-test.apk > work/report/package.txt 2> work/report/aapt-error.txt; then
+            work/YAGODKA-NEXT-CLASSIC-AUTH-test.apk > work/report/package.txt 2> work/report/aapt-error.txt; then
             echo "::warning::aapt metadata inspection failed; continuing with independent APK integrity checks."
             cat work/report/aapt-error.txt
           fi
           echo "Checking ZIP integrity..."
-          unzip -t work/YAGODKA-NEXT-VKID-DIAGNOSTICS-test.apk > work/report/zip-integrity.txt
+          unzip -t work/YAGODKA-NEXT-CLASSIC-AUTH-test.apk > work/report/zip-integrity.txt
           echo "Checking DEX inventory..."
-          unzip -l work/YAGODKA-NEXT-VKID-DIAGNOSTICS-test.apk | grep -E 'classes[0-9]*[.]dex' > work/report/dex-files.txt
+          unzip -l work/YAGODKA-NEXT-CLASSIC-AUTH-test.apk | grep -E 'classes[0-9]*[.]dex' > work/report/dex-files.txt
           grep -q 'classes4.dex' work/report/dex-files.txt
-          grep -q 'classes5.dex' work/report/dex-files.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: YAGODKA-NEXT-VKID-DIAGNOSTICS-test
+          name: YAGODKA-NEXT-CLASSIC-AUTH-test
           path: |
-            work/YAGODKA-NEXT-VKID-DIAGNOSTICS-test.apk
+            work/YAGODKA-NEXT-CLASSIC-AUTH-test.apk
             work/report/
           if-no-files-found: error
           retention-days: 14
