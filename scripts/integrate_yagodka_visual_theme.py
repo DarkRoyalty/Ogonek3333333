@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Apply the first safe YAGODKA visual layer to the decoded VK CAT APK.
+"""Apply the YAGODKA NEXT visual palette to VK CAT without replacing its behavior.
 
-This changes only the host theme resources. It does not alter navigation,
-screen content, event handlers, VK requests, or stored user data.
+The patch updates the default AMOLED palette consumed by UiKit across the
+home, feed, conversations, profile and settings screens, plus the Android
+window theme. Navigation, screen composition, actions, network calls and data
+models remain owned by VK CAT.
 """
 from pathlib import Path
 import sys
@@ -16,7 +18,6 @@ styles_path = values / "styles.xml"
 if not colors_path.is_file() or not styles_path.is_file():
     raise SystemExit("Decoded APK is missing res/values/colors.xml or styles.xml")
 
-ET.register_namespace("", "")
 colors_tree = ET.parse(colors_path)
 colors_root = colors_tree.getroot()
 palette = {
@@ -66,8 +67,47 @@ for name, value in updates.items():
     if node is None:
         node = ET.SubElement(cat_theme, "item", {"name": name})
     node.text = value
-
 styles_tree.write(styles_path, encoding="utf-8", xml_declaration=True)
-print("YAGODKA base palette applied to VK CAT CatAmoled theme.")
-print("Updated: background, system bars, accent, primary colors, palette resources.")
-print("Unchanged: screens, navigation, handlers, VK requests and user data.")
+
+# UiKit obtains all screen colors from ThemeColors.preset(AMOLED). VK CAT's
+# default Appearance is AMOLED, so changing only this preset gives the entire
+# existing native UI a consistent YAGODKA palette while retaining its layouts
+# and all original event handlers.
+theme_colors = (
+    root / "smali" / "app" / "vkcat" / "next" / "domain"
+    / "ThemeColors$Companion.smali"
+)
+if not theme_colors.is_file():
+    raise SystemExit(f"ThemeColors preset smali not found: {theme_colors}")
+smali = theme_colors.read_text(encoding="utf-8")
+method_start = smali.find(".method public final preset(")
+method_end = smali.find(".end method", method_start)
+if method_start < 0 or method_end < 0:
+    raise SystemExit("Could not isolate ThemeColors.Companion.preset")
+method_end += len(".end method")
+method = smali[method_start:method_end]
+
+old_values = (
+    "    const v5, 0x2b2b2b\n"
+    "    const v6, 0x383838\n"
+    "    const v2, 0x529efa\n"
+    "    const/4 v3, 0x0\n"
+    "    const v4, 0x121212"
+)
+new_values = (
+    "    const v5, 0x281a2e\n"
+    "    const v6, 0x4a1b3e\n"
+    "    const v2, 0xff4db8\n"
+    "    const v3, 0x0e0810\n"
+    "    const v4, 0x1a101d"
+)
+if old_values in method:
+    method = method.replace(old_values, new_values, 1)
+elif new_values not in method:
+    raise SystemExit("AMOLED preset constants did not match the audited VK CAT build")
+smali = smali[:method_start] + method + smali[method_end:]
+theme_colors.write_text(smali, encoding="utf-8")
+
+print("YAGODKA NEXT palette applied to VK CAT's default AMOLED UiKit palette.")
+print("Updated: home/feed/chat/profile/settings palette and Android system theme.")
+print("Preserved: VK CAT layouts, navigation, callbacks, network requests and data.")
