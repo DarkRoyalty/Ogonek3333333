@@ -35,8 +35,10 @@ jobs:
           ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
           javac -source 8 -target 8 -bootclasspath "$ANDROID_JAR" -d work/classes \
             reconstruction/yagodka-next/diagnostics-src/app/vkcat/next/diagnostics/VkIdDiagnostics.java
+          mapfile -d '' CLASS_FILES < <(find work/classes -name '*.class' -print0)
+          test "${#CLASS_FILES[@]}" -gt 0
           "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 26 --lib "$ANDROID_JAR" \
-            --output work/dex work/classes
+            --output work/dex "${CLASS_FILES[@]}"
           test -s work/dex/classes.dex
           cp work/dex/classes.dex work/classes4.dex
       - name: Rebuild APK with diagnostic UI
