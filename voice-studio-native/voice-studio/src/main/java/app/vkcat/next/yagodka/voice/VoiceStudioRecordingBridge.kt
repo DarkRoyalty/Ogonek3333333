@@ -75,9 +75,9 @@ object VoiceStudioRecordingBridge {
         val config = VoiceRecordingConfig(
             profile = profile,
             bitrateKbps = bitrate,
-            noiseSuppression = suppressNoise && preferences.getBoolean("voice_noise", true),
-            echoCancellation = preferences.getBoolean("voice_echo", true),
-            automaticGainControl = preferences.getBoolean("voice_agc", false),
+            noiseSuppression = profile != VoiceRecordingProfile.ORIGINAL && preferences.getBoolean("voice_noise", true),
+            echoCancellation = profile != VoiceRecordingProfile.ORIGINAL && preferences.getBoolean("voice_echo", true),
+            automaticGainControl = profile != VoiceRecordingProfile.ORIGINAL && preferences.getBoolean("voice_agc", false),
             dsp = dsp,
         )
         val recorder = VoiceRecorder()
