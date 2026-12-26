@@ -14,10 +14,8 @@ import kotlin.math.ceil
 
 /**
  * Real-time voice-note pipeline:
- * AudioRecord -> Android capture effects -> PCM speech DSP -> Concentus Opus -> Ogg.
- *
- * All capture and encoding work runs on a dedicated thread. The encoder and
- * Ogg muxer are only touched by that thread (or after it has been joined).
+ * AudioRecord -> Android capture effects -> configurable PCM DSP -> Opus -> Ogg.
+ * The existing upload/share contract remains an OGG/Opus file.
  */
 class VoiceRecorder {
     private var audioRecord: AudioRecord? = null
@@ -40,22 +38,16 @@ class VoiceRecorder {
     private val frameBuffer = ShortArray(FRAME_SAMPLES)
     private var frameFill = 0
 
-    val isRecording: Boolean
-        get() = recording
+    val isRecording: Boolean get() = recording
+    val isPaused: Boolean get() = paused
 
-    val isPaused: Boolean
-        get() = paused
-
-    /** Stops writing captured audio without ending the recording; the microphone keeps being drained. */
     fun pause() {
         check(recording) { "No active voice recording." }
         paused = true
         currentAmplitude = 0
     }
 
-    fun resume() {
-        paused = false
-    }
+    fun resume() { paused = false }
 
     @Synchronized
     fun consumePeakAmplitude(): Int {
@@ -105,7 +97,7 @@ class VoiceRecorder {
         try {
             val opus = OpusEncoder(SAMPLE_RATE, CHANNELS, OpusApplication.OPUS_APPLICATION_VOIP).apply {
                 setBitrate(config.bitrateKbps.coerceIn(48, 128) * 1_000)
-                setComplexity(if (profile == VoiceRecordingProfile.STUDIO) 8 else 6)
+                setComplexity(if (profile == VoiceRecordingProfile.STUDIO) 10 else 8)
                 setSignalType(OpusSignal.OPUS_SIGNAL_VOICE)
             }
             val writer = OggOpusWriter(file, opus)
@@ -113,7 +105,7 @@ class VoiceRecorder {
             audioRecord = capture
             encoder = opus
             oggWriter = writer
-            processor = PcmAudioProcessor(config.profile)
+            processor = PcmAudioProcessor(config)
             outputFile = file
             capturedSamples = 0L
             currentAmplitude = 0
@@ -147,9 +139,7 @@ class VoiceRecorder {
         try {
             joinCaptureThread()
             recordingFailure?.let { throw IllegalStateException("Audio capture failed.", it) }
-            if (capturedSamples <= 0L) {
-                throw IllegalStateException("No audio was captured.")
-            }
+            if (capturedSamples <= 0L) throw IllegalStateException("No audio was captured.")
 
             if (frameFill > 0) {
                 frameBuffer.fill(0, frameFill, FRAME_SAMPLES)
@@ -157,7 +147,6 @@ class VoiceRecorder {
                 frameFill = 0
             }
 
-            // Flush Opus look-ahead; Ogg final granule trims the encoder padding.
             val lookahead = checkNotNull(encoder).lookahead
             val flushFrames = ceil(lookahead.toDouble() / FRAME_SAMPLES).toInt().coerceAtLeast(1)
             repeat(flushFrames) {
@@ -204,12 +193,14 @@ class VoiceRecorder {
                     break
                 }
                 if (read == 0) continue
-                if (paused) continue
+                if (paused) {
+                    frameFill = 0
+                    continue
+                }
 
                 capturedSamples += read
                 for (index in frameFill until frameFill + read) {
-                    val sample = frameBuffer[index].toInt()
-                    currentAmplitude = maxOf(currentAmplitude, kotlin.math.abs(sample))
+                    currentAmplitude = maxOf(currentAmplitude, kotlin.math.abs(frameBuffer[index].toInt()))
                 }
                 frameFill += read
 
@@ -229,12 +220,7 @@ class VoiceRecorder {
         processor?.processInPlace(pcm)
         val packet = ByteArray(MAX_OPUS_PACKET_BYTES)
         val packetSize = checkNotNull(encoder).encode(
-            pcm,
-            0,
-            FRAME_SAMPLES,
-            packet,
-            0,
-            packet.size,
+            pcm, 0, FRAME_SAMPLES, packet, 0, packet.size,
         )
         check(packetSize > 0) { "Opus encoder returned an invalid packet size: $packetSize" }
         checkNotNull(oggWriter).writePacket(packet.copyOf(packetSize))
