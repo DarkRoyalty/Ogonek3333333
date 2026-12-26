@@ -12,10 +12,10 @@ android {
 
     buildFeatures { compose = true }
 
-    sourceSets["main"].java.srcFile(
+    sourceSets["main"].java.srcDir(
         file("../../canonical/yagodka-next/app/src/main/java/com/vknofeelings/app/ui/NoFeelingsTheme.kt")
     )
-    sourceSets["main"].java.srcFile(
+    sourceSets["main"].java.srcDir(
         file("../canonical/yagodka-next/app/src/main/java/com/vknofeelings/app/ui/YagodkaVisualSystem.kt")
     )
 }
