@@ -72,3 +72,16 @@ The existing controller getters and method signatures are mapped in `VK-CAT-CONT
 - Akane code/music/video: **excluded**.
 
 This document records the verified boundary so a standalone Compose APK, a Voice Studio-only DEX injection, or the VK 10.2 workflow is never misreported as the VK CAT eight-screen mod.
+
+
+## Host module implementation started
+
+A separate Android library project now exists at `vkcat-compose-host/`:
+- `settings.gradle.kts` and root `build.gradle.kts`: isolated AGP 8.7.3 / Kotlin 2.0.21 / Compose compiler 2.0.21 build.
+- `host/build.gradle.kts`: Compose-enabled Android library; consumes the APK-derived ABI JAR as `compileOnly`; imports the pinned submodule's `NoFeelingsTheme.kt` and `YagodkaVisualSystem.kt` source files directly from `canonical/yagodka-next`.
+- `host/src/main/kotlin/app/vkcat/next/yagodka/host/VkCatControllerBridge.kt`: typed references to the original `CatApplication`, all four controllers, `VoicePlaybackSession`, `LiveRecordedComposer`, `LocalRepository`, and `IntegrationPreferences`. It only retrieves existing app-scoped objects and forwards operations; it constructs no repositories or API clients.
+- `host/src/main/kotlin/app/vkcat/next/yagodka/host/VkCatYagodkaHost.kt`: eight Compose routes built around the VK CAT controller snapshots and existing data models. The Home/Feed screens read `FeedEntry`, Messages/Chat read `VkConversation`/`VkMessage`, Profile reads `UserProfile`/`FeedEntry`, Communities reads `VkGroup`; Settings writes through the existing `IntegrationPreferences`. Empty states are derived from actual empty controller lists, not demo records.
+
+The canonical app's current `YagodkaScreens.kt` and `YagodkaNativeScreens.kt` are not directly imported: those screen implementations depend on the separate `dev.meloda.fast` repository/use-case graph. Importing them as-is would violate the no-duplicate-data-architecture rule. The host therefore reuses the canonical presentation-only theme/visual-system sources and binds the screen layer to VK CAT's actual typed models.
+
+The Voice screen exposes the existing voice session and recorded composer and requires its caller to connect the button to the existing Voice Studio route. MainActivity embedding/navigation callback wiring, Voice Studio Activity registration, APK DEX/resource merge, signing and runtime validation remain separate integration steps.
