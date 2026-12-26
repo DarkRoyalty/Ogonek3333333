@@ -24,3 +24,22 @@ Smali signatures prove the methods present in the APK and their access flags; th
 ## Security / packaging
 
 No signing key or private signing secret is included in this repository. Do not create a replacement keystore or call a debug-signed APK a user's own-key build. Signing and final APK packaging remain gated on a user-controlled signing key available through protected CI secrets.
+
+
+## Verified extraction result
+
+The extraction workflow completed successfully in run 52015085430. Source APK SHA-256:
+`0c87a1b3c756fb29a0f3f415393683a8639542bab6a8b661490db3f7807cd7fc`.
+
+The inventory found all seven requested application/storage classes:
+- `app.vkcat.next.CatApplication`
+- `app.vkcat.next.network.LiveMessagesController`
+- `app.vkcat.next.network.LiveFeedController`
+- `app.vkcat.next.domain.profile.UserProfileController`
+- `app.vkcat.next.network.LiveCommunitiesController`
+- `app.vkcat.next.storage.LocalRepository`
+- `app.vkcat.next.storage.IntegrationPreferences`
+
+The report has zero missing classes and zero missing required method names. All listed class declarations and required methods are public; the report records the full descriptor and visibility of every method in each target class. `CatApplication` provides public getters for all four controllers, voice session, repository and integration preferences. `getRecordedComposer()` is public on `LiveMessagesController`.
+
+Workflow run 52015364523 additionally converted the original APK's three DEX files into a compile-only classpath JAR containing the VK CAT application namespace. The typed bridge compile is running in that workflow; its outcome is tracked separately and is not implied by the successful extraction.
