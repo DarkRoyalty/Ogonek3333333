@@ -3624,7 +3624,7 @@
 
     if-lt v0, v1, :cond_legacy_capture
 
-    invoke-static {p0, p1, p2, p3, p4, p5}, Lapp/vkcat/next/yagodka/voice/VoiceStudioRecordingBridge;->start(Ljava/lang/Object;JZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)V
+    invoke-static/range {p0 .. p5}, Lapp/vkcat/next/yagodka/voice/VoiceStudioRecordingBridge;->start(Ljava/lang/Object;JZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)V
 
     return-void
 
