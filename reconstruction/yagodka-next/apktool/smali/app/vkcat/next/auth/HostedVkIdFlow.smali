@@ -226,6 +226,8 @@
     .line 70
     iput-object p2, p0, Lapp/vkcat/next/auth/HostedVkIdFlow;->clientId:Ljava/lang/String;
 
+    invoke-static {p2}, Lapp/vkcat/next/diagnostics/VkIdDiagnostics;->recordClientId(Ljava/lang/String;)V
+
     .line 71
     iput-object p3, p0, Lapp/vkcat/next/auth/HostedVkIdFlow;->elapsed:Lkotlin/jvm/functions/Function0;
 
