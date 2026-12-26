@@ -346,21 +346,26 @@ jobs:
           adb -s "$SERIAL" exec-out screencap -p > "$LOGDIR/vk-launcher.png"
 
           python -m pip install --disable-pip-version-check pillow
-          python - <<'PY' > "$LOGDIR/screenshot-analysis.txt"
-          from PIL import Image, ImageStat
+          if python - <<'PY' > "$LOGDIR/screenshot-analysis.txt"
+          from PIL import Image
           image = Image.open("work/emulator-diagnostics/vk-launcher.png").convert("RGB")
-          stat = ImageStat.Stat(image)
-          means = stat.mean
-          overall = sum(means) / 3
-          extrema = image.convert("L").getextrema()
+          gray = image.convert("L")
+          histogram = gray.histogram()
+          total = sum(histogram)
+          dark = sum(histogram[:25])
+          dark_ratio = dark / total
+          mean = sum(value * count for value, count in enumerate(histogram)) / total
           print(f"size={image.size}")
-          print(f"mean_rgb={[round(x, 2) for x in means]}")
-          print(f"mean_luminance={overall:.2f}")
-          print(f"luminance_extrema={extrema}")
-          if overall < 7 and extrema[1] < 24:
+          print(f"mean_luminance={mean:.2f}")
+          print(f"dark_pixel_ratio={dark_ratio:.4f}")
+          if mean < 12 and dark_ratio > 0.985:
               raise SystemExit("BLACK_SCREEN_DETECTED")
           PY
-          SCREEN_RESULT=$?
+          then
+            SCREEN_RESULT=0
+          else
+            SCREEN_RESULT=1
+          fi
           if [[ "$SCREEN_RESULT" -ne 0 ]]; then
             TEST_FAILED=1
             echo "screenshot_result=BLACK_OR_NEAR_BLACK" >> "$REPORT"
