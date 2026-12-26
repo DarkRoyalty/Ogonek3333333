@@ -2020,6 +2020,8 @@
 .end method
 
 .method private final release(Z)V
+    invoke-static {p0}, Lapp/vkcat/next/yagodka/voice/VoiceStudioRecordingBridge;->cancel(Ljava/lang/Object;)V
+
     .locals 4
 
     .line 372
