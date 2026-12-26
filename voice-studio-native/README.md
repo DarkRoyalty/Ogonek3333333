@@ -1,7 +1,7 @@
 # VK CAT · YAGODKA Voice Studio integration
 
 This module is built separately and merged into the decoded VK CAT APK as an additional DEX.
-The host's existing screens and voice-message pipeline are not replaced.
+The host's existing screens and voice-message pipeline are not replaced. The existing VK CAT FileProvider is reused; only its path whitelist is extended for the app-private voice folder.
 
 - Native Android Views UI (no Compose runtime added).
 - AudioRecord capture, optional Android noise/echo/gain effects, PCM processing and Ogg/Opus encoding.
