@@ -61,9 +61,13 @@ jobs:
           test -s "$KOTLIN_JAR"
           unzip -p "$CORE_AAR" classes.jar > work/deps/androidx-core.jar
           test -s work/deps/androidx-core.jar
+          mkdir -p work/deps/classpath
+          (cd work/deps/classpath && unzip -oq ../androidx-core.jar && unzip -oq "$KOTLIN_JAR")
+          (cd work/deps/classpath && jar cf ../voice-studio-classpath.jar .)
+          test -s work/deps/voice-studio-classpath.jar
           D8="$ANDROID_HOME/build-tools/35.0.0/d8"
           "$D8" --min-api 28 --lib "$ANDROID_HOME/platforms/android-35/android.jar" \
-            --classpath "work/deps/androidx-core.jar:$KOTLIN_JAR" \
+            --classpath work/deps/voice-studio-classpath.jar \
             --output work/dex work/module/classes.jar "$OPUS_JAR"
           test -s work/dex/classes.dex
           cp work/dex/classes.dex work/classes4.dex
