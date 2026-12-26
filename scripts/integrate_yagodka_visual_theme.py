@@ -131,8 +131,8 @@ apktool_yml = root / "apktool.yml"
 if apktool_yml.is_file():
     apktool_text = apktool_yml.read_text(encoding="utf-8")
     apktool_text, replacements = re.subn(
-        r"(?m)^(\\s*versionName:\\s*).*$",
-        r"\\g<1>YAGODKA NEXT 1.0.0",
+        r"(?m)^(\s*versionName:\s*).*$",
+        r"\g<1>YAGODKA NEXT 1.0.0",
         apktool_text,
         count=1,
     )
