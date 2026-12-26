@@ -1,16 +1,8 @@
 package app.vkcat.next.yagodka.voice
 
-import kotlin.math.PI
-import kotlin.math.abs
-import kotlin.math.exp
-import kotlin.math.pow
-import kotlin.math.sin
-import kotlin.math.cos
-import kotlin.math.sqrt
-
 /**
- * User-controlled speech processing. All values are applied to captured PCM
- * before Opus encoding; this is not a playback-only visual equalizer.
+ * User-controlled speech processing. Every parameter is applied to captured PCM
+ * before Opus encoding; these controls are not playback-only decorations.
  */
 data class VoiceDspSettings(
     val equalizerEnabled: Boolean = true,
@@ -19,6 +11,8 @@ data class VoiceDspSettings(
     val compressorEnabled: Boolean = true,
     val compressorThresholdDb: Float = -18f,
     val compressorRatio: Float = 3f,
+    val compressorAttackMs: Float = 10f,
+    val compressorReleaseMs: Float = 110f,
     val compressorMakeupDb: Float = 2f,
     val noiseGateEnabled: Boolean = false,
     val noiseGateThresholdDb: Float = -54f,
@@ -29,6 +23,8 @@ data class VoiceDspSettings(
         require(equalizerDb.all { it in -12f..12f })
         require(compressorThresholdDb in -36f..-6f)
         require(compressorRatio in 1f..8f)
+        require(compressorAttackMs in 1f..50f)
+        require(compressorReleaseMs in 20f..300f)
         require(compressorMakeupDb in 0f..12f)
         require(noiseGateThresholdDb in -72f..-30f)
     }
@@ -40,16 +36,19 @@ data class VoiceDspSettings(
             "Тёплый" -> VoiceDspSettings(
                 equalizerDb = listOf(-1f, 1f, 2f, 1f, 0f, 1f, 0f, -1f),
                 compressorThresholdDb = -20f, compressorRatio = 2.5f,
+                compressorAttackMs = 16f, compressorReleaseMs = 140f,
                 compressorMakeupDb = 2f, noiseGateEnabled = true,
             )
             "Эфир" -> VoiceDspSettings(
                 equalizerDb = listOf(-3f, -1f, 0f, 1f, 2f, 3f, 2f, 1f),
                 compressorThresholdDb = -22f, compressorRatio = 3.5f,
+                compressorAttackMs = 6f, compressorReleaseMs = 85f,
                 compressorMakeupDb = 3f, noiseGateEnabled = true,
             )
             "Мягкая речь" -> VoiceDspSettings(
                 equalizerDb = listOf(-2f, -1f, 0f, 1f, 2f, 2f, 1f, 0f),
                 compressorThresholdDb = -19f, compressorRatio = 2.2f,
+                compressorAttackMs = 22f, compressorReleaseMs = 180f,
                 compressorMakeupDb = 2f, noiseGateEnabled = false,
             )
             else -> VoiceDspSettings(
@@ -59,6 +58,8 @@ data class VoiceDspSettings(
                 compressorEnabled = false,
                 compressorThresholdDb = -18f,
                 compressorRatio = 1f,
+                compressorAttackMs = 10f,
+                compressorReleaseMs = 110f,
                 compressorMakeupDb = 0f,
                 noiseGateEnabled = false,
                 limiterEnabled = false,
@@ -67,7 +68,7 @@ data class VoiceDspSettings(
     }
 }
 
-/** Stable, low-cost biquad filter used for the high-pass and parametric EQ. */
+/** Stable biquad filter used for the high-pass and parametric EQ. */
 internal class Biquad private constructor(
     private val b0: Float,
     private val b1: Float,
@@ -91,9 +92,9 @@ internal class Biquad private constructor(
 
     companion object {
         fun highPass(sampleRate: Float, frequency: Float, q: Float = 0.707f): Biquad {
-            val w0 = (2.0 * PI * frequency / sampleRate).toFloat()
-            val c = cos(w0)
-            val alpha = sin(w0) / (2f * q)
+            val w0 = (2.0 * Math.PI * frequency / sampleRate).toFloat()
+            val c = kotlin.math.cos(w0)
+            val alpha = kotlin.math.sin(w0) / (2f * q)
             val a0 = 1f + alpha
             return Biquad(
                 ((1f + c) / 2f) / a0,
@@ -105,11 +106,11 @@ internal class Biquad private constructor(
         }
 
         fun peaking(sampleRate: Float, frequency: Float, gainDb: Float, q: Float = 1.1f): Biquad {
-            if (abs(gainDb) < 0.05f) return identity()
+            if (kotlin.math.abs(gainDb) < 0.05f) return identity()
             val a = 10.0.pow(gainDb / 40.0).toFloat()
-            val w0 = (2.0 * PI * frequency / sampleRate).toFloat()
-            val c = cos(w0)
-            val alpha = sin(w0) / (2f * q)
+            val w0 = (2.0 * Math.PI * frequency / sampleRate).toFloat()
+            val c = kotlin.math.cos(w0)
+            val alpha = kotlin.math.sin(w0) / (2f * q)
             val a0 = 1f + alpha / a
             return Biquad(
                 (1f + alpha * a) / a0,
