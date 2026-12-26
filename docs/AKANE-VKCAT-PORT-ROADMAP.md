@@ -20,13 +20,27 @@ This is a feature/behavior port, not a copy of Akane's compiled code, resources,
 - Audit workflow: [run 51996221235](https://github.com/DarkRoyalty/Ogonek3333333/actions/runs/51996221235)
 - Decoded manifest and resources are available in the `vkcat-base-audit` workflow artifact.
 
-The APK already has substantial native Android UI and settings code under `app.vkcat.next.ui`, including `SettingsScreensKt`, `SettingsKitKt`, `CustomizationScreensKt`, `AppearanceColorSheetKt`, `AppearanceTilesKt`, profile, feed, chat and attachment screens. It also has an existing `RECORD_AUDIO` permission, three launcher aliases and a FileProvider at `app.vkcat.next.reports`.
+The APK already has substantial Kotlin/Android Views UI and settings code under `app.vkcat.next.ui`. The decoded class inventory confirms `SettingsScreensKt`, `SettingsKitKt`, `CustomizationScreensKt`, `AppearanceColorSheetKt`, `AppearanceTilesKt`, `UserProfilePage`, `OwnProfileHeaderKt`, `LiveFeedPage`, `FeedPostView`, `LiveConversationPage`, `ChatHistorySearchPanel`, `AttachmentSheetController` and related screens. This matters: the port should extend these existing screens and their host state rather than install a parallel replacement UI. The APK also has an existing `RECORD_AUDIO` permission, three launcher aliases and a FileProvider at `app.vkcat.next.reports`.
 
 ### Akane reference
 
 - APK identity from the saved structural audit: `akane.56800046.apk`, package `ru.askja.akanevk`, version `akane.133`, versionCode `56800046`.
 - SHA-256: `a1f92837238c96f7bd2b5629ae4732020619253b0f7430b50caa2fa7fa0fc29d`.
 - The saved reference archive is `akane-vk-full-audit-reference.zip`. It contains class catalogs, manifest inventory and architecture strings, but not the original APK, DEX bytecode, original resources or source code. Therefore exact screen-by-screen visual comparison and method-level behavior checks remain pending until the reference APK is available again.
+
+## Initial feature-to-host map
+
+| Akane area (structural evidence) | VK CAT host surface already present | Port direction |
+|---|---|---|
+| `runtime/theme` (173 descriptors), typography, color and chat appearance | `CustomizationScreensKt`, `AppearanceColorSheetKt`, `AppearanceTilesKt`, `SettingsKitKt` | Extend existing appearance controls and shared theme state; do not replace the current theme system. |
+| `runtime/navigation` (539) | `MainActivity`, `SettingsScreensKt`, app navigation classes | Add configurable destinations/order through a verified route seam. |
+| `runtime/settings` (140) | `SettingsScreensKt`, `SettingsKitKt` | Add a feature registry and searchable/categorized settings without duplicating existing preferences. |
+| `runtime/messages` (988) | `LiveConversationPage`, `ChatHistorySearchPanel`, `AttachmentSheetController`, chat management screens | Start with local folders, composer presentation and attachment UX; keep existing send/auth pipeline. |
+| `runtime/feed` (310) | `LiveFeedPage`, `FeedPostView`, communities screens | Port presentation, swipe and date-navigation behavior where host callbacks exist. |
+| `runtime/profiles` (64) | `UserProfilePage`, `OwnProfileHeaderKt`, profile controllers | Extend header, counters, labels and appearance using current profile data. |
+| `runtime/backup` (114), `runtime/stability` (38), `runtime/diagnostic` (63) | existing preferences/storage layer and Android app lifecycle | Add validated settings backup, diagnostics and recovery as isolated services. |
+
+Class counts are structural indicators, not proof that every Akane feature is active or reachable. The full method behavior and host callback contracts still require targeted inspection.
 
 ## Port scope
 
@@ -88,7 +102,7 @@ The APK already has substantial native Android UI and settings code under `app.v
 
 ## First implementation order
 
-1. Complete VK CAT screen/settings inventory from the decoded base.
+1. [in progress] Complete VK CAT screen/settings inventory from the decoded base and map Akane modules to host surfaces.
 2. Create a minimal feature registry/settings hub that routes only to verified existing VK CAT screens.
 3. Add the first independently implemented Akane-inspired navigation/appearance controls.
 4. Expand messages, feed and profile features in isolated, testable groups.
