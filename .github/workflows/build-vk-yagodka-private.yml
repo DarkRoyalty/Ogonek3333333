@@ -286,11 +286,15 @@ jobs:
           } > "$REPORT"
 
           adb start-server > "$LOGDIR/adb-start.log" 2>&1
+          yes | sdkmanager --licenses > "$LOGDIR/sdk-licenses.log" 2>&1 || true
+          sdkmanager --install "system-images;android-35;google_apis;x86_64" \
+            > "$LOGDIR/system-image-install.log" 2>&1
           echo "no" | avdmanager create avd --force \
             --name yagodka-api35 \
             --package "system-images;android-35;google_apis;x86_64" \
             --device pixel_2 > "$LOGDIR/avd-create.log" 2>&1
 
+          set +e
           emulator -avd yagodka-api35 -port 5554 \
             -no-window -no-audio -no-boot-anim \
             -gpu swiftshader_indirect -no-snapshot -wipe-data \
@@ -314,8 +318,10 @@ jobs:
           if [[ "$READY" -ne 1 ]]; then
             echo "runtime_status=EMULATOR_BOOT_FAILED" > "$REPORT"
             adb devices -l > "$LOGDIR/adb-devices.txt" 2>&1 || true
+            cat "$LOGDIR/avd-create.log" "$LOGDIR/emulator.log" "$LOGDIR/adb-devices.txt" || true
             exit 1
           fi
+          set -e
 
           adb -s "$SERIAL" shell settings put global window_animation_scale 0
           adb -s "$SERIAL" shell settings put global transition_animation_scale 0
@@ -416,6 +422,7 @@ jobs:
           fi
 
       - name: Upload signed YAGODKA APK and reports
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: VK-10.2-YAGODKA-${{ github.run_number }}
@@ -427,7 +434,8 @@ jobs:
             source/work/vk-apk-inventory.md
             source/work/apk-size-comparison.txt
             source/work/runtime-report.txt
-          if-no-files-found: error
+            source/work/emulator-diagnostics/
+          if-no-files-found: warn
           retention-days: 7
 
       - name: Cleanup temporary build files
