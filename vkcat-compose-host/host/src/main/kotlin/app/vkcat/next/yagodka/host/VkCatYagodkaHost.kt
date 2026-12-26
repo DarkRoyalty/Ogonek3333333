@@ -161,7 +161,7 @@ private fun FeedScreen(
                     Column(Modifier.padding(14.dp)) {
                         Text(post.getText().ifBlank { "Запись без текста" }, color = MaterialTheme.colorScheme.onSurface)
                         Spacer(Modifier.height(8.dp))
-                        Text("♥ \${post.getLikes()}   Комментарии \${post.getComments()}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("♥ ${post.getLikes()}   Комментарии ${post.getComments()}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -185,7 +185,7 @@ private fun MessagesScreen(
                 YagodkaGlassCard(Modifier.fillMaxWidth().clickable { onOpen(conversation.getPeerId()) }) {
                     Column(Modifier.padding(14.dp)) {
                         Text(conversation.getTitle(), color = MaterialTheme.colorScheme.onSurface)
-                        Text("Непрочитано: \${conversation.getUnreadCount()}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Непрочитано: ${conversation.getUnreadCount()}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -266,8 +266,8 @@ private fun VoiceScreen(hasVoiceSession: Boolean, hasRecordedComposer: Boolean, 
         ScreenHeader("Голосовое")
         YagodkaGlassCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {
-                Text("Голосовая сессия VK CAT: \${if (hasVoiceSession) "подключена" else "не найдена"}")
-                Text("Существующий composer: \${if (hasRecordedComposer) "подключён" else "не найден"}")
+                Text("Голосовая сессия VK CAT: ${if (hasVoiceSession) "подключена" else "не найдена"}")
+                Text("Существующий composer: ${if (hasRecordedComposer) "подключён" else "не найден"}")
                 Spacer(Modifier.height(12.dp))
                 Button(onClick = onOpen) { Text("Открыть Voice Studio") }
             }
@@ -311,8 +311,19 @@ private fun CommunitiesScreen(
                 YagodkaGlassCard(Modifier.fillMaxWidth().clickable { onOpen(group) }) {
                     Column(Modifier.padding(14.dp)) {
                         Text(group.getName(), color = MaterialTheme.colorScheme.onSurface)
-                        Text("\${group.getMembers()} участников", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${group.getMembers()} участников", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (selectedName == group.getName()) Text("Выбрано", color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+            if (selectedName != null) {
+                item { Text("Стена: " + selectedName, color = MaterialTheme.colorScheme.primary) }
+                items(posts, key = { it.getOwner().toString() + "_" + it.getId().toString() }) { post ->
+                    YagodkaGlassCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(14.dp)) {
+                            Text(post.getText(), color = MaterialTheme.colorScheme.onSurface)
+                            Text("♥ " + post.getLikes() + "   Комментарии " + post.getComments(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
             }
