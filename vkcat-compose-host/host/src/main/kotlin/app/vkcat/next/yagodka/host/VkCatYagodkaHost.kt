@@ -1,0 +1,338 @@
+package app.vkcat.next.yagodka.host
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import app.vkcat.next.CatApplication
+import com.vknofeelings.app.ui.NoFeelingsTheme
+import com.vknofeelings.app.ui.YagodkaGlassCard
+import com.vknofeelings.app.ui.YagodkaScreenBackground
+
+private enum class HostPage(val label: String) {
+    HOME("Главная"), MESSAGES("Сообщения"), CHAT("Чат"), PROFILE("Профиль"),
+    FEED("Лента"), VOICE("Голосовое"), SETTINGS("Настройки"), COMMUNITIES("Сообщества")
+}
+
+/** The caller must connect onOpenVoiceStudio to VK CAT's existing Voice Studio route. */
+@Composable
+fun VkCatYagodkaHost(onOpenVoiceStudio: () -> Unit) {
+    val context = LocalContext.current
+    val app = remember(context.applicationContext) { context.applicationContext as CatApplication }
+    val bridge = remember(app) { VkCatControllerBridge(app) }
+    var page by remember { mutableStateOf(HostPage.HOME) }
+    var selectedPeer by remember { mutableLongStateOf(0L) }
+    var revision by remember { mutableLongStateOf(0L) }
+
+    DisposableEffect(bridge) {
+        val observation = bridge.observeAll { revision += 1L }
+        onDispose { observation.close() }
+    }
+
+    LaunchedEffect(page, selectedPeer) {
+        when (page) {
+            HostPage.HOME -> bridge.refreshFeed()
+            HostPage.MESSAGES -> {
+                bridge.setMessagesVisible(true, false)
+                bridge.refreshMessages()
+            }
+            HostPage.CHAT -> if (selectedPeer != 0L) {
+                bridge.setMessagesVisible(true, true)
+                bridge.openConversation(selectedPeer)
+                bridge.refreshHistory()
+            }
+            HostPage.PROFILE -> bridge.ensureProfileLoaded()
+            HostPage.FEED -> bridge.refreshFeed()
+            HostPage.VOICE, HostPage.SETTINGS -> Unit
+            HostPage.COMMUNITIES -> bridge.loadCommunities(false)
+        }
+    }
+
+    DisposableEffect(page, selectedPeer) {
+        onDispose {
+            if (page == HostPage.CHAT && selectedPeer != 0L) bridge.closeConversation(selectedPeer)
+            if (page == HostPage.CHAT || page == HostPage.MESSAGES) bridge.setMessagesVisible(false, false)
+        }
+    }
+
+    val messages = remember(revision) { bridge.messagesSnapshot() }
+    val feed = remember(revision) { bridge.feedSnapshot() }
+    val profile = remember(revision) { bridge.profileSnapshot() }
+    val communities = remember(revision) { bridge.communitiesSnapshot() }
+
+    NoFeelingsTheme {
+        YagodkaScreenBackground {
+            Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    HostPage.entries.forEach { item ->
+                        TextButton(onClick = { page = item }) {
+                            Text(
+                                item.label,
+                                color = if (page == item) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                when (page) {
+                    HostPage.HOME -> FeedScreen("Главная", feed.items, bridge::refreshFeed)
+                    HostPage.MESSAGES -> MessagesScreen(
+                        messages.conversations, messages.listLoaded, messages.listBusy,
+                        bridge::refreshMessages,
+                        { peer -> selectedPeer = peer; page = HostPage.CHAT }
+                    )
+                    HostPage.CHAT -> ChatScreen(
+                        messages.messages, messages.historyLoaded, messages.historyBusy,
+                        bridge::sendMessage,
+                        { atBottom -> if (selectedPeer != 0L) bridge.updateHistoryViewport(selectedPeer, atBottom) },
+                        { page = HostPage.MESSAGES }
+                    )
+                    HostPage.PROFILE -> ProfileScreen(
+                        profile.profile?.getUser()?.toString() ?: "Профиль",
+                        profile.profile?.getStatus().orEmpty(),
+                        profile.profile?.getCity().orEmpty(),
+                        profile.posts, bridge::refreshProfile, bridge::retryProfile
+                    )
+                    HostPage.FEED -> FeedScreen("Лента", feed.items, bridge::refreshFeed)
+                    HostPage.VOICE -> VoiceScreen(
+                        bridge.voice != null, bridge.recordedComposer != null, onOpenVoiceStudio
+                    )
+                    HostPage.SETTINGS -> SettingsScreen(bridge)
+                    HostPage.COMMUNITIES -> CommunitiesScreen(
+                        communities.groups, communities.selected?.getName(),
+                        { group -> bridge.openCommunity(group); bridge.loadCommunityWall(false) },
+                        { bridge.loadCommunities(false) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScreenHeader(title: String, onRefresh: (() -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
+        if (onRefresh != null) TextButton(onClick = onRefresh) { Text("Обновить") }
+    }
+}
+
+@Composable
+private fun FeedScreen(
+    title: String,
+    items: List<app.vkcat.next.domain.service.FeedEntry>,
+    onRefresh: () -> Unit
+) {
+    Column(Modifier.fillMaxSize()) {
+        ScreenHeader(title, onRefresh)
+        if (items.isEmpty()) EmptyState("Записей пока нет. Здесь появятся данные из VK CAT.")
+        else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(items, key = { it.getKey() }) { post ->
+                YagodkaGlassCard(Modifier.fillMaxWidth().padding(1.dp)) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text(post.getText().ifBlank { "Запись без текста" }, color = MaterialTheme.colorScheme.onSurface)
+                        Spacer(Modifier.height(8.dp))
+                        Text("♥ \${post.getLikes()}   Комментарии \${post.getComments()}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MessagesScreen(
+    conversations: List<app.vkcat.next.domain.service.VkConversation>,
+    loaded: Boolean,
+    busy: Boolean,
+    onRefresh: () -> Unit,
+    onOpen: (Long) -> Unit
+) {
+    Column(Modifier.fillMaxSize()) {
+        ScreenHeader("Сообщения", onRefresh)
+        if (conversations.isEmpty()) EmptyState(if (busy || !loaded) "Загружаем диалоги…" else "Диалогов пока нет.")
+        else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(conversations, key = { it.getPeerId() }) { conversation ->
+                YagodkaGlassCard(Modifier.fillMaxWidth().clickable { onOpen(conversation.getPeerId()) }) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text(conversation.getTitle(), color = MaterialTheme.colorScheme.onSurface)
+                        Text("Непрочитано: \${conversation.getUnreadCount()}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChatScreen(
+    messages: List<app.vkcat.next.domain.service.VkMessage>,
+    loaded: Boolean,
+    busy: Boolean,
+    onSend: (String) -> String,
+    onViewport: (Boolean) -> Unit,
+    onBack: () -> Unit
+) {
+    var draft by remember { mutableStateOf("") }
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(onClick = onBack) { Text("Назад") }
+            Text(if (busy) "Загрузка…" else if (loaded) "История загружена" else "История")
+            TextButton(onClick = { onViewport(true) }) { Text("Вниз") }
+        }
+        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(messages, key = { it.getId() }) { message ->
+                YagodkaGlassCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text(if (message.getOutgoing()) "Вы" else "Собеседник", color = MaterialTheme.colorScheme.primary)
+                        Text(message.getText(), color = MaterialTheme.colorScheme.onSurface)
+                    }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = draft, onValueChange = { draft = it }, modifier = Modifier.weight(1f),
+                placeholder = { Text("Сообщение") }, singleLine = true
+            )
+            Button(onClick = {
+                if (draft.isNotBlank()) { onSend(draft); draft = "" }
+            }) { Text("Отправить") }
+        }
+    }
+}
+
+@Composable
+private fun ProfileScreen(
+    title: String,
+    status: String,
+    city: String,
+    posts: List<app.vkcat.next.domain.service.FeedEntry>,
+    onRefresh: () -> Unit,
+    onRetry: () -> Unit
+) {
+    Column(Modifier.fillMaxSize()) {
+        ScreenHeader("Профиль", onRefresh)
+        YagodkaGlassCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp)) {
+                Text(title, color = MaterialTheme.colorScheme.onSurface)
+                if (status.isNotBlank()) Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (city.isNotBlank()) Text(city, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (posts.isEmpty()) EmptyState("Записей профиля пока нет.", onRetry)
+        else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(posts, key = { it.getKey() }) { post ->
+                YagodkaGlassCard(Modifier.fillMaxWidth()) {
+                    Text(post.getText(), Modifier.padding(14.dp), color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VoiceScreen(hasVoiceSession: Boolean, hasRecordedComposer: Boolean, onOpen: () -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        ScreenHeader("Голосовое")
+        YagodkaGlassCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp)) {
+                Text("Голосовая сессия VK CAT: \${if (hasVoiceSession) "подключена" else "не найдена"}")
+                Text("Существующий composer: \${if (hasRecordedComposer) "подключён" else "не найден"}")
+                Spacer(Modifier.height(12.dp))
+                Button(onClick = onOpen) { Text("Открыть Voice Studio") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsScreen(bridge: VkCatControllerBridge) {
+    var notifications by remember { mutableStateOf(bridge.integrations.getNotifications()) }
+    var notificationText by remember { mutableStateOf(bridge.integrations.getNotificationText()) }
+    var miniApps by remember { mutableStateOf(bridge.integrations.getMiniApps()) }
+    Column(Modifier.fillMaxSize()) {
+        ScreenHeader("Настройки")
+        SettingToggle("Уведомления", notifications) {
+            notifications = it; bridge.integrations.setNotifications(it)
+        }
+        SettingToggle("Текст уведомлений", notificationText) {
+            notificationText = it; bridge.integrations.setNotificationText(it)
+        }
+        SettingToggle("Мини-приложения", miniApps) {
+            miniApps = it; bridge.integrations.setMiniApps(it)
+        }
+        Text("Настройки сохраняются через IntegrationPreferences VK CAT.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun CommunitiesScreen(
+    groups: List<app.vkcat.next.domain.service.VkGroup>,
+    selectedName: String?,
+    onOpen: (app.vkcat.next.domain.service.VkGroup) -> Unit,
+    onRefresh: () -> Unit
+) {
+    Column(Modifier.fillMaxSize()) {
+        ScreenHeader("Сообщества", onRefresh)
+        if (groups.isEmpty()) EmptyState("Сообщества не загружены.")
+        else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(groups, key = { it.getId() }) { group ->
+                YagodkaGlassCard(Modifier.fillMaxWidth().clickable { onOpen(group) }) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text(group.getName(), color = MaterialTheme.colorScheme.onSurface)
+                        Text("\${group.getMembers()} участников", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (selectedName == group.getName()) Text("Выбрано", color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingToggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, color = MaterialTheme.colorScheme.onSurface)
+        TextButton(onClick = { onChange(!checked) }) { Text(if (checked) "Вкл." else "Выкл.") }
+    }
+}
+
+@Composable
+private fun EmptyState(message: String, onRetry: (() -> Unit)? = null) {
+    YagodkaGlassCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (onRetry != null) TextButton(onClick = onRetry) { Text("Повторить") }
+        }
+    }
+}
