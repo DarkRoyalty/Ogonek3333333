@@ -8,6 +8,7 @@ models remain owned by VK CAT.
 """
 from pathlib import Path
 import sys
+import re
 import xml.etree.ElementTree as ET
 
 root = Path(sys.argv[1])
@@ -71,8 +72,7 @@ for name, value in updates.items():
     node.text = value
 styles_tree.write(styles_path, encoding="utf-8", xml_declaration=True)
 
-# Apply the actual YAGODKA identity while preserving the original package ID,
-# activities, aliases and app behavior so this remains an update of the old mod.
+# Apply YAGODKA identity while retaining VK CAT activity/class names and behavior.
 strings_files = sorted((root / "res").glob("values*/strings.xml"))
 for strings_path in strings_files:
     strings_tree = ET.parse(strings_path)
@@ -124,6 +124,21 @@ for alias in application.findall("activity-alias"):
     if alias.get(android_attr + "targetActivity", "").endswith("LauncherEntryActivity"):
         alias.set(android_attr + "icon", "@mipmap/ic_launcher_yagodka")
 manifest_tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
+
+# Apktool restores version metadata from apktool.yml during rebuild, so keep
+# its versionName in sync with the decoded manifest.
+apktool_yml = root / "apktool.yml"
+if apktool_yml.is_file():
+    apktool_text = apktool_yml.read_text(encoding="utf-8")
+    apktool_text, replacements = re.subn(
+        r"(?m)^(\\s*versionName:\\s*).*$",
+        r"\\g<1>YAGODKA NEXT 1.0.0",
+        apktool_text,
+        count=1,
+    )
+    if replacements != 1:
+        raise SystemExit("Could not update versionName in apktool.yml")
+    apktool_yml.write_text(apktool_text, encoding="utf-8")
 
 # UiKit obtains all screen colors from ThemeColors.preset(AMOLED). VK CAT's
 # default Appearance is AMOLED, so changing only this preset gives the entire
