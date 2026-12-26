@@ -43,7 +43,7 @@ if 'name="voice_studio"' not in paths_xml:
         raise SystemExit("Malformed VK CAT report_paths.xml")
     paths_xml = paths_xml.replace(
         "</paths>",
-        '    <files-path name="voice_studio" path="voice-studio/" />\\n</paths>',
+        '    <files-path name="voice_studio" path="voice-studio/" />\n</paths>',
     )
     paths_file.write_text(paths_xml, encoding="utf-8")
 
@@ -68,7 +68,7 @@ else:
 
 smali = smali_path.read_text(encoding="utf-8")
 if "VoiceStudioSettingsAction" not in smali:
-    row_title = r'const-string v6, "\\u0417\\u0430\\u043f\\u0438\\u0441\\u044c \\u0441\\u043e\\u043e\\u0431\\u0449\\u0435\\u043d\\u0438\\u0439"'
+    row_title = r'const-string v6, "\u0417\u0430\u043f\u0438\u0441\u044c \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0439"'
     start = smali.find(row_title)
     if start < 0:
         raise SystemExit("Could not locate the existing 'Запись сообщений' settings row")
@@ -79,7 +79,7 @@ if "VoiceStudioSettingsAction" not in smali:
     )
     if call < 0:
         raise SystemExit("Could not locate the end of the existing recording settings row")
-    end = smali.find("\\n", call)
+    end = smali.find("\n", call)
     if end < 0:
         raise SystemExit("Malformed SettingsScreensKt.smali")
     insert = r'''
@@ -90,7 +90,7 @@ if "VoiceStudioSettingsAction" not in smali:
     new-instance v13, Lapp/vkcat/next/yagodka/voice/VoiceStudioSettingsAction;
     invoke-direct {v13, v0}, Lapp/vkcat/next/yagodka/voice/VoiceStudioSettingsAction;-><init>(Landroid/content/Context;)V
     const-string v6, "YAGODKA Voice Studio"
-    const-string v8, "\\u0417\\u0430\\u043f\\u0438\\u0441\\u044c, \\u043e\\u0431\\u0440\\u0430\\u0431\\u043e\\u0442\\u043a\\u0430 \\u0438 \\u043b\\u043e\\u043a\\u0430\\u043b\\u044c\\u043d\\u044b\\u0435 \\u0437\\u0430\\u043f\\u0438\\u0441\\u0438"
+    const-string v8, "\u0417\u0430\u043f\u0438\u0441\u044c, \u043e\u0431\u0440\u0430\u0431\u043e\u0442\u043a\u0430 \u0438 \u043b\u043e\u043a\u0430\u043b\u044c\u043d\u044b\u0435 \u0437\u0430\u043f\u0438\u0441\u0438"
     const/4 v9, 0x0
     const/4 v10, 0x0
     const/4 v11, 0x0
