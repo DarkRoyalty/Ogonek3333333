@@ -25,6 +25,8 @@ jobs:
       - uses: android-actions/setup-android@v4
       - name: Install Android 35 build tools
         run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+      - name: Download Apktool
+        run: curl -fsSL --retry 3 https://github.com/iBotPeaches/Apktool/releases/download/v2.10.0/apktool_2.10.0.jar -o "$RUNNER_TEMP/apktool.jar"
       - name: Compile diagnostics helper
         shell: bash
         run: |
@@ -41,7 +43,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          java -jar tools/apktool.jar b reconstruction/yagodka-next/apktool -o work/yagodka-unsigned.apk
+          java -jar "$RUNNER_TEMP/apktool.jar" b reconstruction/yagodka-next/apktool -o work/yagodka-unsigned.apk
           (cd work && zip -q yagodka-unsigned.apk classes4.dex)
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -p 4 work/yagodka-unsigned.apk work/yagodka-aligned.apk
           keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/yagodka-diagnostic.keystore" \
