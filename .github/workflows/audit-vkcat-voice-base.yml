@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/audit-vkcat-voice-base.yml"
+      - "apktool.jar"
+      - "VK CAT 2.2.4-test.apk"
   workflow_dispatch:
 
 permissions:
@@ -15,17 +17,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Checkout VK CAT base repository
+      - name: Checkout VK CAT and Apktool
         uses: actions/checkout@v4
         with:
           path: base
-
-      - name: Checkout YAGODKA source
-        uses: actions/checkout@v4
-        with:
-          repository: DarkRoyalty/Ogonek22222222
-          ref: main
-          path: yagodka
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -38,10 +33,14 @@ jobs:
         run: |
           set -euo pipefail
           APK="base/VK CAT 2.2.4-test.apk"
+          APKTOOL="base/apktool.jar"
           test -s "$APK"
+          test -s "$APKTOOL"
           mkdir -p report
           sha256sum "$APK" | tee report/base-sha256.txt
-          java -jar yagodka/apktool.jar d -f "$APK" -o report/decoded > report/apktool.log 2>&1
+          sha256sum "$APKTOOL" | tee report/apktool-sha256.txt
+          java -jar "$APKTOOL" --version | tee report/apktool-version.txt
+          java -jar "$APKTOOL" d -f "$APK" -o report/decoded > report/apktool.log 2>&1
           python - <<'PY'
           import zipfile, pathlib, re, xml.etree.ElementTree as ET
           apk = pathlib.Path("base/VK CAT 2.2.4-test.apk")
@@ -94,6 +93,8 @@ jobs:
             echo "## VK CAT base APK audit"
             echo
             cat report/base-sha256.txt
+            cat report/apktool-sha256.txt
+            cat report/apktool-version.txt
             echo
             cat report/manifest-summary.txt
             echo
