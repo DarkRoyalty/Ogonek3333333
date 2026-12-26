@@ -28,6 +28,8 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: android-actions/setup-android@v4
+      - name: Install Android 35 build tools
+        run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
       - name: Install pinned JADX
         shell: bash
         run: |
@@ -74,7 +76,7 @@ jobs:
           unzip -t "$RUNNER_TEMP/roundtrip/YAGODKA-NEXT-reconstruction-test.apk" > reconstruction/yagodka-next/ROUNDTRIP-ZIP-REPORT.txt
       - name: Commit recovered sources to branch
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -89,6 +91,6 @@ jobs:
           name: YAGODKA-NEXT-source-reconstruction
           path: |
             reconstruction/yagodka-next
-            \${{ runner.temp }}/roundtrip/YAGODKA-NEXT-reconstruction-test.apk
+            ${{ runner.temp }}/roundtrip/YAGODKA-NEXT-reconstruction-test.apk
           if-no-files-found: error
           retention-days: 30
