@@ -1,0 +1,29 @@
+plugins {
+    id("com.android.library")
+    id("org.jetbrains.kotlin.android")
+}
+
+android {
+    namespace = "app.vkcat.next.yagodka.voice"
+    compileSdk = 35
+
+    defaultConfig { minSdk = 28 }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+}
+
+val opusRuntime by configurations.creating
+
+dependencies {
+    implementation(opusRuntime)
+    add(opusRuntime.name, "io.github.jaredmdobson:concentus:1.0.2")
+    compileOnly("androidx.core:core:1.13.1")
+}
+
+tasks.register<Copy>("copyOpusRuntime") {
+    from(opusRuntime)
+    into(layout.buildDirectory.dir("voice-runtime"))
+}
