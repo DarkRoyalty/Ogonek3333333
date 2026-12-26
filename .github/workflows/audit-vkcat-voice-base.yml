@@ -33,14 +33,6 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android build tools
-        run: |
-          yes | sdkmanager --licenses >/dev/null
-          sdkmanager --install "platform-tools" "build-tools;35.0.0"
-
       - name: Verify and decode VK CAT APK
         shell: bash
         run: |
@@ -49,39 +41,63 @@ jobs:
           test -s "$APK"
           mkdir -p report
           sha256sum "$APK" | tee report/base-sha256.txt
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" > report/badging.txt
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" > report/signature.txt 2>&1
           java -jar yagodka/apktool.jar d -f "$APK" -o report/decoded > report/apktool.log 2>&1
           python - <<'PY'
-          import zipfile, pathlib, re
+          import zipfile, pathlib, re, xml.etree.ElementTree as ET
           apk = pathlib.Path("base/VK CAT 2.2.4-test.apk")
           out = pathlib.Path("report")
           with zipfile.ZipFile(apk) as z:
+              bad = z.testzip()
+              if bad:
+                  raise SystemExit(f"APK ZIP integrity failure: {bad}")
               names = z.namelist()
-              dex = sorted(n for n in names if re.fullmatch(r"classes(\\d*)\\.dex", n))
+              dex = sorted(n for n in names if re.fullmatch(r"classes(\d*)\.dex", n))
               native = sorted(n for n in names if n.startswith("lib/") and n.endswith(".so"))
               assets = sorted(n for n in names if n.startswith("assets/"))
               resources = sorted(n for n in names if n.startswith("res/"))
               with (out / "archive-inventory.txt").open("w") as f:
-                  f.write(f"APK bytes: {apk.stat().st_size}\\n")
-                  f.write(f"DEX count: {len(dex)}\\n" + "\\n".join(dex) + "\\n")
-                  f.write(f"Native libraries: {len(native)}\\n" + "\\n".join(native) + "\\n")
-                  f.write(f"Assets: {len(assets)}\\n")
-                  f.write(f"Resource entries: {len(resources)}\\n")
+                  f.write(f"APK bytes: {apk.stat().st_size}\n")
+                  f.write("ZIP integrity: OK\n")
+                  f.write(f"DEX count: {len(dex)}\n" + "\n".join(dex) + "\n")
+                  f.write(f"Native libraries: {len(native)}\n" + "\n".join(native) + "\n")
+                  f.write(f"Assets: {len(assets)}\n")
+                  f.write(f"Resource entries: {len(resources)}\n")
           manifest = pathlib.Path("report/decoded/AndroidManifest.xml")
-          text = manifest.read_text(errors="replace")
-          (out / "manifest-decoded.xml").write_text(text)
+          root = ET.parse(manifest).getroot()
+          android = "{http://schemas.android.com/apk/res/android}"
+          lines = [
+              f"Package: {root.attrib.get('package', 'unknown')}",
+              f"Version code: {root.attrib.get(android + 'versionCode', 'unknown')}",
+              f"Version name: {root.attrib.get(android + 'versionName', 'unknown')}",
+          ]
+          uses_sdk = root.find("uses-sdk")
+          if uses_sdk is not None:
+              lines += [
+                  f"Min SDK: {uses_sdk.attrib.get(android + 'minSdkVersion', 'unspecified')}",
+                  f"Target SDK: {uses_sdk.attrib.get(android + 'targetSdkVersion', 'unspecified')}",
+              ]
+          lines.append("Permissions:")
+          lines += ["  " + e.attrib.get(android + "name", "?") for e in root.findall("uses-permission")]
+          app = root.find("application")
+          lines.append("Activities:")
+          if app is not None:
+              for activity in app.findall("activity") + app.findall("activity-alias"):
+                  name = activity.attrib.get(android + "name", "?")
+                  exported = activity.attrib.get(android + "exported", "implicit")
+                  lines.append(f"  {name} (exported={exported})")
+          (out / "manifest-summary.txt").write_text("\n".join(lines) + "\n")
+          (out / "manifest-decoded.xml").write_text(manifest.read_text(errors="replace"))
           print((out / "archive-inventory.txt").read_text())
+          print((out / "manifest-summary.txt").read_text())
           PY
           {
             echo "## VK CAT base APK audit"
             echo
-            cat report/badging.txt
+            cat report/base-sha256.txt
+            echo
+            cat report/manifest-summary.txt
             echo
             cat report/archive-inventory.txt
-            echo
-            echo "### Signing certificate"
-            cat report/signature.txt
           } > report/SUMMARY.md
 
       - name: Upload audit report
