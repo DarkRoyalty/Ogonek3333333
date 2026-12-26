@@ -126,9 +126,14 @@ fun VkCatYagodkaHost(onOpenVoiceStudio: () -> Unit) {
                         { page = HostPage.MESSAGES }
                     )
                     HostPage.PROFILE -> ProfileScreen(
-                        profile.profile?.user?.toString() ?: "Профиль",
+                        profile.profile?.user?.displayName ?: "Профиль",
+                        profile.profile?.user?.photo,
+                        profile.profile?.coverUrl,
                         profile.profile?.status.orEmpty(),
                         profile.profile?.city.orEmpty(),
+                        profile.profile?.about.orEmpty(),
+                        profile.profile?.friends,
+                        profile.profile?.followers,
                         profile.posts, bridge::refreshProfile, bridge::retryProfile
                     )
                     HostPage.FEED -> FeedScreen(
@@ -330,8 +335,13 @@ private fun ChatScreen(
 @Composable
 private fun ProfileScreen(
     title: String,
+    avatarUrl: String?,
+    coverUrl: String?,
     status: String,
     city: String,
+    about: String,
+    friends: Int?,
+    followers: Int?,
     posts: List<app.vkcat.next.domain.service.FeedEntry>,
     onRefresh: () -> Unit,
     onRetry: () -> Unit
@@ -341,8 +351,22 @@ private fun ProfileScreen(
         YagodkaGlassCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp)) {
                 Text(title, color = MaterialTheme.colorScheme.onSurface)
+                if (!coverUrl.isNullOrBlank()) {
+                    Text("Обложка профиля доступна", color = MaterialTheme.colorScheme.primary)
+                }
+                if (!avatarUrl.isNullOrBlank()) {
+                    Text("Аватар профиля доступен", color = MaterialTheme.colorScheme.primary)
+                }
                 if (status.isNotBlank()) Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (city.isNotBlank()) Text(city, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (about.isNotBlank()) Text(about, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    listOfNotNull(
+                        friends?.let { "Друзья: $it" },
+                        followers?.let { "Подписчики: $it" }
+                    ).joinToString(" · "),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
         if (posts.isEmpty()) EmptyState("Записей профиля пока нет.", onRetry)
@@ -407,6 +431,12 @@ private fun CommunitiesScreen(
                 YagodkaGlassCard(Modifier.fillMaxWidth().clickable { onOpen(group) }) {
                     Column(Modifier.padding(14.dp)) {
                         Text(group.name, color = MaterialTheme.colorScheme.onSurface)
+                        if (group.description.isNotBlank()) {
+                            Text(group.description, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3)
+                        }
+                        if (!group.photo.isNullOrBlank()) {
+                            Text("Изображение сообщества доступно", color = MaterialTheme.colorScheme.primary)
+                        }
                         Text("${group.members} участников", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (selectedName == group.name) Text("Выбрано", color = MaterialTheme.colorScheme.primary)
                     }
