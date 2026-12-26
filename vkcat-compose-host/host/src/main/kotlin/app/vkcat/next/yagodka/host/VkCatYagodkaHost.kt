@@ -27,6 +27,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.vkcat.next.CatApplication
@@ -36,7 +38,7 @@ import com.vknofeelings.app.ui.YagodkaScreenBackground
 
 private enum class HostPage(val label: String) {
     HOME("Главная"), MESSAGES("Сообщения"), CHAT("Чат"), PROFILE("Профиль"),
-    FEED("Лента"), VOICE("Голосовое"), SETTINGS("Настройки"), COMMUNITIES("Сообщества")
+    FEED("Лента"), VOICE("Голосовое"), SETTINGS("Настройки"), COMMUNITIES("Сообщества"), ABOUT("О приложении")
 }
 
 /** The caller must connect onOpenVoiceStudio to VK CAT's existing Voice Studio route. */
@@ -68,7 +70,7 @@ fun VkCatYagodkaHost(onOpenVoiceStudio: () -> Unit) {
             }
             HostPage.PROFILE -> bridge.ensureProfileLoaded()
             HostPage.FEED -> bridge.refreshFeed()
-            HostPage.VOICE, HostPage.SETTINGS -> Unit
+            HostPage.VOICE, HostPage.SETTINGS, HostPage.ABOUT -> Unit
             HostPage.COMMUNITIES -> bridge.loadCommunities(false)
         }
     }
@@ -127,6 +129,7 @@ fun VkCatYagodkaHost(onOpenVoiceStudio: () -> Unit) {
                         bridge.voice != null, bridge.recordedComposer != null, onOpenVoiceStudio
                     )
                     HostPage.SETTINGS -> SettingsScreen(bridge)
+                    HostPage.ABOUT -> AboutScreen()
                     HostPage.COMMUNITIES -> CommunitiesScreen(
                         communities.groups, communities.posts, communities.selected?.name,
                         { group -> bridge.openCommunity(group) },
@@ -328,6 +331,29 @@ private fun CommunitiesScreen(
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun AboutScreen() {
+    val context = LocalContext.current
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ScreenHeader("О приложении")
+        YagodkaGlassCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("YAGODKA NEXT 2.0", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+                Text("Автор: oreo_virus", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Версия 2.0", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Страница автора", color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.clickable {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://vk.ru/oreo_virus"))
+                        context.startActivity(intent)
+                    })
+            }
+        }
+        Text("YAGODKA NEXT — неофициальный клиент. Используйте официальный аккаунт и доступные функции VK.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
