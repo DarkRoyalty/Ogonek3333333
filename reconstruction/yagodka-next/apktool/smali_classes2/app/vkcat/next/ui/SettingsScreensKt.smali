@@ -6293,7 +6293,7 @@
 
     const-string v6, "\u0421\u043b\u0435\u0434\u0438\u0442\u044c \u0437\u0430 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u044f\u043c\u0438"
 
-    const-string v8, "\u041d\u043e\u0432\u043e\u0441\u0442\u0438 \u0438 \u0441\u0431\u043e\u0440\u043a\u0438 YAGODKA NEXT \u0432 Telegram"
+    const-string v8, "\u0421\u0442\u0440\u0430\u043d\u0438\u0446\u0430 \u0430\u0432\u0442\u043e\u0440\u0430"
 
     invoke-static/range {v4 .. v15}, Lapp/vkcat/next/ui/SettingsKitKt;->preferenceRow$default(Lapp/vkcat/next/ui/UiKit;Landroid/widget/LinearLayout;Ljava/lang/String;Lapp/vkcat/next/ui/UiSymbol;Ljava/lang/String;ZZZLandroid/view/View;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Landroid/widget/LinearLayout;
 
