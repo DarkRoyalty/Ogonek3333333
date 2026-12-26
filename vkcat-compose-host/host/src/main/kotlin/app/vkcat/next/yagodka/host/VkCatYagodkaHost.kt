@@ -109,11 +109,13 @@ fun VkCatYagodkaHost(onOpenVoiceStudio: () -> Unit) {
                     HostPage.HOME -> FeedScreen("Главная", feed.items, bridge::refreshFeed)
                     HostPage.MESSAGES -> MessagesScreen(
                         messages.conversations, messages.listLoaded, messages.listBusy,
+                        messages.listFailure?.toString(),
                         bridge::refreshMessages,
                         { peer -> selectedPeer = peer; page = HostPage.CHAT }
                     )
                     HostPage.CHAT -> ChatScreen(
                         messages.messages, messages.historyLoaded, messages.historyBusy,
+                        messages.sendFailure?.toString(),
                         bridge::sendMessage,
                         { atBottom -> if (selectedPeer != 0L) bridge.updateHistoryViewport(selectedPeer, atBottom) },
                         { page = HostPage.MESSAGES }
@@ -177,14 +179,38 @@ private fun MessagesScreen(
     conversations: List<app.vkcat.next.domain.service.VkConversation>,
     loaded: Boolean,
     busy: Boolean,
+    failure: String?,
     onRefresh: () -> Unit,
     onOpen: (Long) -> Unit
 ) {
+    var query by remember { mutableStateOf("") }
+    val filtered = remember(conversations, query) {
+        if (query.isBlank()) conversations else conversations.filter {
+            it.title.orEmpty().contains(query.trim(), ignoreCase = true)
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("Сообщения", onRefresh)
-        if (conversations.isEmpty()) EmptyState(if (busy || !loaded) "Загружаем диалоги…" else "Диалогов пока нет.")
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            placeholder = { Text("Поиск по диалогам") }
+        )
+        if (failure != null) {
+            Text("Не удалось обновить диалоги: $failure", color = MaterialTheme.colorScheme.error)
+            TextButton(onClick = onRefresh) { Text("Повторить") }
+        }
+        if (filtered.isEmpty()) EmptyState(
+            when {
+                busy || !loaded -> "Загружаем диалоги…"
+                query.isNotBlank() -> "Ничего не найдено."
+                else -> "Диалогов пока нет."
+            }
+        )
         else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(conversations, key = { it.peerId }) { conversation ->
+            items(filtered, key = { it.peerId }) { conversation ->
                 YagodkaGlassCard(Modifier.fillMaxWidth().clickable { onOpen(conversation.peerId) }) {
                     Column(Modifier.padding(14.dp)) {
                         Text(conversation.title.orEmpty(), color = MaterialTheme.colorScheme.onSurface)
@@ -201,6 +227,7 @@ private fun ChatScreen(
     messages: List<app.vkcat.next.domain.service.VkMessage>,
     loaded: Boolean,
     busy: Boolean,
+    sendFailure: String?,
     onSend: (String) -> String,
     onViewport: (Boolean) -> Unit,
     onBack: () -> Unit
@@ -211,6 +238,9 @@ private fun ChatScreen(
             TextButton(onClick = onBack) { Text("Назад") }
             Text(if (busy) "Загрузка…" else if (loaded) "История загружена" else "История")
             TextButton(onClick = { onViewport(true) }) { Text("Вниз") }
+        }
+        if (sendFailure != null) {
+            Text("Ошибка отправки: $sendFailure", color = MaterialTheme.colorScheme.error)
         }
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(messages, key = { it.id }) { message ->
@@ -227,9 +257,15 @@ private fun ChatScreen(
                 value = draft, onValueChange = { draft = it }, modifier = Modifier.weight(1f),
                 placeholder = { Text("Сообщение") }, singleLine = true
             )
-            Button(onClick = {
-                if (draft.isNotBlank()) { onSend(draft); draft = "" }
-            }) { Text("Отправить") }
+            Button(
+                enabled = draft.isNotBlank() && !busy,
+                onClick = {
+                    if (draft.isNotBlank()) {
+                        val result = onSend(draft)
+                        if (result.isNotBlank()) draft = ""
+                    }
+                }
+            ) { Text("Отправить") }
         }
     }
 }
