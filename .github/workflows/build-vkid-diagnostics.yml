@@ -60,7 +60,7 @@ jobs:
           (cd work/deps/classpath && unzip -oq ../androidx-core.jar && unzip -oq "$KOTLIN_JAR")
           (cd work/deps/classpath && jar cf ../voice-studio-classpath.jar .)
 
-          "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 28 \
+          "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 26 \
             --lib "$ANDROID_HOME/platforms/android-35/android.jar" \
             --classpath work/deps/voice-studio-classpath.jar \
             --output work/dex work/module/classes.jar "$OPUS_JAR"
@@ -69,7 +69,7 @@ jobs:
 
           {
             echo "Voice Studio DEX: classes5.dex"
-            echo "Minimum Android API: 28"
+            echo "Minimum Android API: 26"
             echo "DSP: 8-band parametric EQ, high-pass, compressor, gate, limiter"
             sha256sum work/module/classes.jar "$OPUS_JAR" work/classes5.dex
           } | tee work/report/voice-studio-dsp.txt
