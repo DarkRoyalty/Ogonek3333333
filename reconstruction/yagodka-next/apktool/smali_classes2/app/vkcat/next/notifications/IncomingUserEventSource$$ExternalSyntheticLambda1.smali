@@ -1,0 +1,42 @@
+.class public final synthetic Lapp/vkcat/next/notifications/IncomingUserEventSource$$ExternalSyntheticLambda1;
+.super Ljava/lang/Object;
+.source "D8$$SyntheticClass"
+
+# interfaces
+.implements Lkotlin/jvm/functions/Function2;
+
+
+# instance fields
+.field public final synthetic f$0:Lapp/vkcat/next/notifications/IncomingUserEventSource;
+
+
+# direct methods
+.method public synthetic constructor <init>(Lapp/vkcat/next/notifications/IncomingUserEventSource;)V
+    .locals 0
+
+    .line 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    iput-object p1, p0, Lapp/vkcat/next/notifications/IncomingUserEventSource$$ExternalSyntheticLambda1;->f$0:Lapp/vkcat/next/notifications/IncomingUserEventSource;
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public final invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+    .locals 1
+
+    .line 0
+    iget-object v0, p0, Lapp/vkcat/next/notifications/IncomingUserEventSource$$ExternalSyntheticLambda1;->f$0:Lapp/vkcat/next/notifications/IncomingUserEventSource;
+
+    check-cast p1, Lapp/vkcat/next/notifications/IncomingUserEventSource$Scope;
+
+    check-cast p2, Lapp/vkcat/next/domain/notifications/NotificationCancellation;
+
+    invoke-static {v0, p1, p2}, Lapp/vkcat/next/notifications/IncomingUserEventSource;->$r8$lambda$Bqp-5Cv7UUuvVbGV9ug1kjDdbtw(Lapp/vkcat/next/notifications/IncomingUserEventSource;Lapp/vkcat/next/notifications/IncomingUserEventSource$Scope;Lapp/vkcat/next/domain/notifications/NotificationCancellation;)Lapp/vkcat/next/domain/notifications/SharedUserLongPoll$Connection;
+
+    move-result-object p1
+
+    return-object p1
+.end method

@@ -1,0 +1,46 @@
+.class public final synthetic Lapp/vkcat/next/auth/VkAuthController$$ExternalSyntheticLambda2;
+.super Ljava/lang/Object;
+.source "D8$$SyntheticClass"
+
+# interfaces
+.implements Lkotlin/jvm/functions/Function1;
+
+
+# instance fields
+.field public final synthetic f$0:Lapp/vkcat/next/auth/VkAuthController;
+
+.field public final synthetic f$1:Lapp/vkcat/next/auth/NativeQrInput;
+
+
+# direct methods
+.method public synthetic constructor <init>(Lapp/vkcat/next/auth/VkAuthController;Lapp/vkcat/next/auth/NativeQrInput;)V
+    .locals 0
+
+    .line 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    iput-object p1, p0, Lapp/vkcat/next/auth/VkAuthController$$ExternalSyntheticLambda2;->f$0:Lapp/vkcat/next/auth/VkAuthController;
+
+    iput-object p2, p0, Lapp/vkcat/next/auth/VkAuthController$$ExternalSyntheticLambda2;->f$1:Lapp/vkcat/next/auth/NativeQrInput;
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public final invoke(Ljava/lang/Object;)Ljava/lang/Object;
+    .locals 2
+
+    .line 0
+    iget-object v0, p0, Lapp/vkcat/next/auth/VkAuthController$$ExternalSyntheticLambda2;->f$0:Lapp/vkcat/next/auth/VkAuthController;
+
+    iget-object v1, p0, Lapp/vkcat/next/auth/VkAuthController$$ExternalSyntheticLambda2;->f$1:Lapp/vkcat/next/auth/NativeQrInput;
+
+    check-cast p1, Lapp/vkcat/next/domain/service/RequestCancellation;
+
+    invoke-static {v0, v1, p1}, Lapp/vkcat/next/auth/VkAuthController;->$r8$lambda$WXKu5ILi-OhXhwpcM2ALrYq2fVI(Lapp/vkcat/next/auth/VkAuthController;Lapp/vkcat/next/auth/NativeQrInput;Lapp/vkcat/next/domain/service/RequestCancellation;)Lapp/vkcat/next/auth/NativeAuthResult;
+
+    move-result-object p1
+
+    return-object p1
+.end method

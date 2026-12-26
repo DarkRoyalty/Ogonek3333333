@@ -1,0 +1,86 @@
+.class public final synthetic Lapp/vkcat/next/ui/ChatVideoActionLinkEditorKt$$ExternalSyntheticLambda4;
+.super Ljava/lang/Object;
+.source "D8$$SyntheticClass"
+
+# interfaces
+.implements Landroid/widget/AdapterView$OnItemClickListener;
+
+
+# instance fields
+.field public final synthetic f$0:Lkotlin/jvm/internal/Ref$ObjectRef;
+
+.field public final synthetic f$1:Lkotlin/jvm/internal/Ref$ObjectRef;
+
+.field public final synthetic f$2:Lkotlin/jvm/functions/Function0;
+
+.field public final synthetic f$3:Lapp/vkcat/next/ui/VideoPlaybackActivity;
+
+.field public final synthetic f$4:Lapp/vkcat/next/domain/video/VideoIdentity;
+
+.field public final synthetic f$5:Lapp/vkcat/next/CatApplication;
+
+.field public final synthetic f$6:Lapp/vkcat/next/domain/service/RealAccountId;
+
+.field public final synthetic f$7:Lapp/vkcat/next/domain/service/SessionAuthority$Epoch;
+
+
+# direct methods
+.method public synthetic constructor <init>(Lkotlin/jvm/internal/Ref$ObjectRef;Lkotlin/jvm/internal/Ref$ObjectRef;Lkotlin/jvm/functions/Function0;Lapp/vkcat/next/ui/VideoPlaybackActivity;Lapp/vkcat/next/domain/video/VideoIdentity;Lapp/vkcat/next/CatApplication;Lapp/vkcat/next/domain/service/RealAccountId;Lapp/vkcat/next/domain/service/SessionAuthority$Epoch;)V
+    .locals 0
+
+    .line 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    iput-object p1, p0, Lapp/vkcat/next/ui/ChatVideoActionLinkEditorKt$$ExternalSyntheticLambda4;->f$0:Lkotlin/jvm/internal/Ref$ObjectRef;
+
+    iput-object p2, p0, Lapp/vkcat/next/ui/ChatVideoActionLinkEditorKt$$ExternalSyntheticLambda4;->f$1:Lkotlin/jvm/internal/Ref$ObjectRef;
+
+    iput-object p3, p0, Lapp/vkcat/next/ui/ChatVideoActionLinkEditorKt$$ExternalSyntheticLambda4;->f$2:Lkotlin/jvm/functions/Function0;
+
+    iput-object p4, p0, Lapp/vkcat/next/ui/ChatVideoActionLinkEditorKt$$ExternalSyntheticLambda4;->f$3:Lapp/vkcat/next/ui/VideoPlaybackActivity;
+
+    iput-object p5, p0, Lapp/vkcat/next/ui/ChatVideoActionLinkEditorKt$$ExternalSyntheticLambda4;->f$4:Lapp/vkcat/next/domain/video/VideoIdentity;
+
+    iput-object p6, p0, Lapp/vkcat/next/ui/ChatVideoActionLinkEditorKt$$ExternalSyntheticLambda4;->f$5:Lapp/vkcat/next/CatApplication;
+
+    iput-object p7, p0, Lapp/vkcat/next/ui/ChatVideoActionLinkEditorKt$$ExternalSyntheticLambda4;->f$6:Lapp/vkcat/next/domain/service/RealAccountId;
+
+    iput-object p8, p0, Lapp/vkcat/next/ui/ChatVideoActionLinkEditorKt$$ExternalSyntheticLambda4;->f$7:Lapp/vkcat/next/domain/service/SessionAuthority$Epoch;
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public final onItemClick(Landroid/widget/AdapterView;Landroid/view/View;IJ)V
+    .locals 13
+
+    .line 0
+    iget-object v0, p0, Lapp/vkcat/next/ui/ChatVideoActionLinkEditorKt$$ExternalSyntheticLambda4;->f$0:Lkotlin/jvm/internal/Ref$ObjectRef;
+
+    iget-object v1, p0, Lapp/vkcat/next/ui/ChatVideoActionLinkEditorKt$$ExternalSyntheticLambda4;->f$1:Lkotlin/jvm/internal/Ref$ObjectRef;
+
+    iget-object v2, p0, Lapp/vkcat/next/ui/ChatVideoActionLinkEditorKt$$ExternalSyntheticLambda4;->f$2:Lkotlin/jvm/functions/Function0;
+
+    iget-object v3, p0, Lapp/vkcat/next/ui/ChatVideoActionLinkEditorKt$$ExternalSyntheticLambda4;->f$3:Lapp/vkcat/next/ui/VideoPlaybackActivity;
+
+    iget-object v4, p0, Lapp/vkcat/next/ui/ChatVideoActionLinkEditorKt$$ExternalSyntheticLambda4;->f$4:Lapp/vkcat/next/domain/video/VideoIdentity;
+
+    iget-object v5, p0, Lapp/vkcat/next/ui/ChatVideoActionLinkEditorKt$$ExternalSyntheticLambda4;->f$5:Lapp/vkcat/next/CatApplication;
+
+    iget-object v6, p0, Lapp/vkcat/next/ui/ChatVideoActionLinkEditorKt$$ExternalSyntheticLambda4;->f$6:Lapp/vkcat/next/domain/service/RealAccountId;
+
+    iget-object v7, p0, Lapp/vkcat/next/ui/ChatVideoActionLinkEditorKt$$ExternalSyntheticLambda4;->f$7:Lapp/vkcat/next/domain/service/SessionAuthority$Epoch;
+
+    move-object v8, p1
+
+    move-object v9, p2
+
+    move/from16 v10, p3
+
+    move-wide/from16 v11, p4
+
+    invoke-static/range {v0 .. v12}, Lapp/vkcat/next/ui/ChatVideoActionLinkEditorKt;->$r8$lambda$RwvN11b8CgsUqdtu9hAkPfUZoO8(Lkotlin/jvm/internal/Ref$ObjectRef;Lkotlin/jvm/internal/Ref$ObjectRef;Lkotlin/jvm/functions/Function0;Lapp/vkcat/next/ui/VideoPlaybackActivity;Lapp/vkcat/next/domain/video/VideoIdentity;Lapp/vkcat/next/CatApplication;Lapp/vkcat/next/domain/service/RealAccountId;Lapp/vkcat/next/domain/service/SessionAuthority$Epoch;Landroid/widget/AdapterView;Landroid/view/View;IJ)V
+
+    return-void
+.end method

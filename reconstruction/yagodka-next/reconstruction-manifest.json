@@ -1,0 +1,22 @@
+{
+  "product_name": "YAGODKA NEXT",
+  "source_apk": "YAGODKA-NEXT-base.apk",
+  "source_apk_sha256": "0c87a1b3c756fb29a0f3f415393683a8639542bab6a8b661490db3f7807cd7fc",
+  "reconstruction_tools": {
+    "apktool": "repository-pinned apktool.jar",
+    "jadx": "1.5.7"
+  },
+  "original_package_namespace": "app.vkcat.next",
+  "installed_application_id_target": "com.vknofeelings.app",
+  "outputs": {
+    "apktool": "apktool/: manifest, resources, assets, smali",
+    "jadx": "jadx/sources/: best-effort Java",
+    "gradle": "gradle-project/: IDE/build scaffold"
+  },
+  "limits": [
+    "Original Kotlin/Java sources, dependency graph, signing key and build configuration cannot be perfectly recovered from an APK.",
+    "JADX output may contain errors or missing methods.",
+    "Smali is the closest available representation of compiled DEX behavior.",
+    "This recovery workspace is kept separate from existing YAGODKA feature modules."
+  ]
+}

@@ -1,0 +1,54 @@
+.class public final synthetic Lapp/vkcat/next/ui/ComposerAttachmentSelections$$ExternalSyntheticLambda1;
+.super Ljava/lang/Object;
+.source "D8$$SyntheticClass"
+
+# interfaces
+.implements Ljava/lang/Runnable;
+
+
+# instance fields
+.field public final synthetic f$0:Lapp/vkcat/next/ui/ComposerAttachmentSelections;
+
+.field public final synthetic f$1:Landroid/content/ContentResolver;
+
+.field public final synthetic f$2:Lapp/vkcat/next/ui/Selected$Local;
+
+.field public final synthetic f$3:Lapp/vkcat/next/domain/service/SessionAuthority$Epoch;
+
+
+# direct methods
+.method public synthetic constructor <init>(Lapp/vkcat/next/ui/ComposerAttachmentSelections;Landroid/content/ContentResolver;Lapp/vkcat/next/ui/Selected$Local;Lapp/vkcat/next/domain/service/SessionAuthority$Epoch;)V
+    .locals 0
+
+    .line 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    iput-object p1, p0, Lapp/vkcat/next/ui/ComposerAttachmentSelections$$ExternalSyntheticLambda1;->f$0:Lapp/vkcat/next/ui/ComposerAttachmentSelections;
+
+    iput-object p2, p0, Lapp/vkcat/next/ui/ComposerAttachmentSelections$$ExternalSyntheticLambda1;->f$1:Landroid/content/ContentResolver;
+
+    iput-object p3, p0, Lapp/vkcat/next/ui/ComposerAttachmentSelections$$ExternalSyntheticLambda1;->f$2:Lapp/vkcat/next/ui/Selected$Local;
+
+    iput-object p4, p0, Lapp/vkcat/next/ui/ComposerAttachmentSelections$$ExternalSyntheticLambda1;->f$3:Lapp/vkcat/next/domain/service/SessionAuthority$Epoch;
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public final run()V
+    .locals 4
+
+    .line 0
+    iget-object v0, p0, Lapp/vkcat/next/ui/ComposerAttachmentSelections$$ExternalSyntheticLambda1;->f$0:Lapp/vkcat/next/ui/ComposerAttachmentSelections;
+
+    iget-object v1, p0, Lapp/vkcat/next/ui/ComposerAttachmentSelections$$ExternalSyntheticLambda1;->f$1:Landroid/content/ContentResolver;
+
+    iget-object v2, p0, Lapp/vkcat/next/ui/ComposerAttachmentSelections$$ExternalSyntheticLambda1;->f$2:Lapp/vkcat/next/ui/Selected$Local;
+
+    iget-object v3, p0, Lapp/vkcat/next/ui/ComposerAttachmentSelections$$ExternalSyntheticLambda1;->f$3:Lapp/vkcat/next/domain/service/SessionAuthority$Epoch;
+
+    invoke-static {v0, v1, v2, v3}, Lapp/vkcat/next/ui/ComposerAttachmentSelections;->$r8$lambda$5IjUJt24eryPz1Z1kWQLnhIs0MU(Lapp/vkcat/next/ui/ComposerAttachmentSelections;Landroid/content/ContentResolver;Lapp/vkcat/next/ui/Selected$Local;Lapp/vkcat/next/domain/service/SessionAuthority$Epoch;)V
+
+    return-void
+.end method

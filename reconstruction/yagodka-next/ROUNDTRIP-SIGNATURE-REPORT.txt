@@ -1,0 +1,17 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): false
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=YAGODKA NEXT Recovery, O=YAGODKA, C=DE
+Signer #1 certificate SHA-256 digest: 1c657ce597f3c00b025c8dfbd07897f0c5bf43cf485880cca2a55af4280f2c19
+Signer #1 certificate SHA-1 digest: 27eeddb69f46b97924df342fa861c86f47fdc902
+Signer #1 certificate MD5 digest: a413188bbf1de7779a2a06104a3e853c
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 2048
+Signer #1 public key SHA-256 digest: 38438a483fcb218c9ecf09b5624879d2b1e4886c9cd585a797af8adf706b6d58
+Signer #1 public key SHA-1 digest: 77d17baf5a1ae23bdcbdde73de152f77374270de
+Signer #1 public key MD5 digest: 7b45df3f6532efa0084b7408eb2bf280

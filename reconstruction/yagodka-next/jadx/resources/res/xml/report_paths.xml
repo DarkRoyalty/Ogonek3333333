@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <cache-path
+        name="technical_report"
+        path="reports/"/>
+    <cache-path
+        name="selected_camera"
+        path="outgoing-camera/"/>
+    <cache-path
+        name="shared_photos"
+        path="shared-photos/"/>
+    <cache-path
+        name="opened_documents"
+        path="opened-documents/"/>
+</paths>

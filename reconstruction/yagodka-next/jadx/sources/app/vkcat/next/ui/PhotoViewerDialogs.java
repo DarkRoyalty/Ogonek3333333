@@ -1,0 +1,39 @@
+package app.vkcat.next.ui;
+
+import androidx.activity.ComponentDialog;
+import androidx.media3.extractor.text.ttml.TtmlNode;
+import java.util.WeakHashMap;
+import kotlin.Metadata;
+import kotlin.jvm.internal.Intrinsics;
+
+/* JADX INFO: compiled from: PhotoViewerDialog.kt */
+/* JADX INFO: loaded from: classes2.dex */
+@Metadata(d1 = {"\u0000\"\n\u0002\u0018\u0002\n\u0002\u0010\u0000\n\u0002\b\u0003\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0000\n\u0002\u0010\u0002\n\u0002\b\u0004\bÂ\u0002\u0018\u00002\u00020\u0001B\t\b\u0002¢\u0006\u0004\b\u0002\u0010\u0003J\u0018\u0010\b\u001a\u00020\t2\u0006\u0010\n\u001a\u00020\u00062\b\u0010\u000b\u001a\u0004\u0018\u00010\u0007J\u0016\u0010\f\u001a\u00020\t2\u0006\u0010\n\u001a\u00020\u00062\u0006\u0010\u000b\u001a\u00020\u0007R\u001a\u0010\u0004\u001a\u000e\u0012\u0004\u0012\u00020\u0006\u0012\u0004\u0012\u00020\u00070\u0005X\u0082\u0004¢\u0006\u0002\n\u0000¨\u0006\r"}, d2 = {"Lapp/vkcat/next/ui/PhotoViewerDialogs;", "", "<init>", "()V", TtmlNode.TEXT_EMPHASIS_MARK_OPEN, "Ljava/util/WeakHashMap;", "Lapp/vkcat/next/ui/MainActivity;", "Landroidx/activity/ComponentDialog;", "replace", "", "host", "dialog", "remove", "app_release"}, k = 1, mv = {2, 1, 0}, xi = 48)
+final class PhotoViewerDialogs {
+    public static final PhotoViewerDialogs INSTANCE = new PhotoViewerDialogs();
+    private static final WeakHashMap<MainActivity, ComponentDialog> open = new WeakHashMap<>();
+
+    private PhotoViewerDialogs() {
+    }
+
+    public final void replace(MainActivity host, ComponentDialog dialog) {
+        Intrinsics.checkNotNullParameter(host, "host");
+        WeakHashMap<MainActivity, ComponentDialog> weakHashMap = open;
+        ComponentDialog componentDialogRemove = weakHashMap.remove(host);
+        if (componentDialogRemove != null) {
+            componentDialogRemove.dismiss();
+        }
+        if (dialog != null) {
+            weakHashMap.put(host, dialog);
+        }
+    }
+
+    public final void remove(MainActivity host, ComponentDialog dialog) {
+        Intrinsics.checkNotNullParameter(host, "host");
+        Intrinsics.checkNotNullParameter(dialog, "dialog");
+        WeakHashMap<MainActivity, ComponentDialog> weakHashMap = open;
+        if (weakHashMap.get(host) == dialog) {
+            weakHashMap.remove(host);
+        }
+    }
+}

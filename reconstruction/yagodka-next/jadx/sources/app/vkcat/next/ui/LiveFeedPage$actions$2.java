@@ -1,0 +1,29 @@
+package app.vkcat.next.ui;
+
+import app.vkcat.next.domain.service.FeedEntry;
+import kotlin.Metadata;
+import kotlin.Unit;
+import kotlin.jvm.functions.Function1;
+import kotlin.jvm.internal.FunctionReferenceImpl;
+import kotlin.jvm.internal.Intrinsics;
+
+/* JADX INFO: compiled from: LiveFeedPage.kt */
+/* JADX INFO: loaded from: classes2.dex */
+@Metadata(k = 3, mv = {2, 1, 0}, xi = 48)
+/* synthetic */ class LiveFeedPage$actions$2 extends FunctionReferenceImpl implements Function1<FeedEntry, Unit> {
+    LiveFeedPage$actions$2(Object obj) {
+        super(1, obj, LiveFeedPage.class, "share", "share(Lapp/vkcat/next/domain/service/FeedEntry;)V", 0);
+    }
+
+    @Override // kotlin.jvm.functions.Function1
+    public /* bridge */ /* synthetic */ Unit invoke(FeedEntry feedEntry) {
+        invoke2(feedEntry);
+        return Unit.INSTANCE;
+    }
+
+    /* JADX INFO: renamed from: invoke, reason: avoid collision after fix types in other method */
+    public final void invoke2(FeedEntry p0) {
+        Intrinsics.checkNotNullParameter(p0, "p0");
+        ((LiveFeedPage) this.receiver).share(p0);
+    }
+}

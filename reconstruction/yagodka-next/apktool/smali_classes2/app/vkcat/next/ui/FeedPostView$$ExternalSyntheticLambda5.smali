@@ -1,0 +1,30 @@
+.class public final synthetic Lapp/vkcat/next/ui/FeedPostView$$ExternalSyntheticLambda5;
+.super Ljava/lang/Object;
+.source "D8$$SyntheticClass"
+
+# interfaces
+.implements Landroidx/core/view/accessibility/AccessibilityViewCommand;
+
+
+# direct methods
+.method public synthetic constructor <init>()V
+    .locals 0
+
+    .line 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public final perform(Landroid/view/View;Landroidx/core/view/accessibility/AccessibilityViewCommand$CommandArguments;)Z
+    .locals 0
+
+    .line 0
+    invoke-static {p1, p2}, Lapp/vkcat/next/ui/FeedPostView;->$r8$lambda$LVWShiU4Yp0kqyqXrxqfa0eglnM(Landroid/view/View;Landroidx/core/view/accessibility/AccessibilityViewCommand$CommandArguments;)Z
+
+    move-result p1
+
+    return p1
+.end method

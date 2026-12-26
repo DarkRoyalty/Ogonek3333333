@@ -1,0 +1,48 @@
+.class public final synthetic Lapp/vkcat/next/ui/PhotoViewerActionMenu$$ExternalSyntheticLambda0;
+.super Ljava/lang/Object;
+.source "D8$$SyntheticClass"
+
+# interfaces
+.implements Landroid/view/View$OnClickListener;
+
+
+# instance fields
+.field public final synthetic f$0:Z
+
+.field public final synthetic f$1:Lkotlin/jvm/functions/Function1;
+
+.field public final synthetic f$2:Lapp/vkcat/next/ui/PhotoAction;
+
+
+# direct methods
+.method public synthetic constructor <init>(ZLkotlin/jvm/functions/Function1;Lapp/vkcat/next/ui/PhotoAction;)V
+    .locals 0
+
+    .line 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    iput-boolean p1, p0, Lapp/vkcat/next/ui/PhotoViewerActionMenu$$ExternalSyntheticLambda0;->f$0:Z
+
+    iput-object p2, p0, Lapp/vkcat/next/ui/PhotoViewerActionMenu$$ExternalSyntheticLambda0;->f$1:Lkotlin/jvm/functions/Function1;
+
+    iput-object p3, p0, Lapp/vkcat/next/ui/PhotoViewerActionMenu$$ExternalSyntheticLambda0;->f$2:Lapp/vkcat/next/ui/PhotoAction;
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public final onClick(Landroid/view/View;)V
+    .locals 3
+
+    .line 0
+    iget-boolean v0, p0, Lapp/vkcat/next/ui/PhotoViewerActionMenu$$ExternalSyntheticLambda0;->f$0:Z
+
+    iget-object v1, p0, Lapp/vkcat/next/ui/PhotoViewerActionMenu$$ExternalSyntheticLambda0;->f$1:Lkotlin/jvm/functions/Function1;
+
+    iget-object v2, p0, Lapp/vkcat/next/ui/PhotoViewerActionMenu$$ExternalSyntheticLambda0;->f$2:Lapp/vkcat/next/ui/PhotoAction;
+
+    invoke-static {v0, v1, v2, p1}, Lapp/vkcat/next/ui/PhotoViewerActionMenu;->lambda$6$lambda$5$lambda$4(ZLkotlin/jvm/functions/Function1;Lapp/vkcat/next/ui/PhotoAction;Landroid/view/View;)V
+
+    return-void
+.end method

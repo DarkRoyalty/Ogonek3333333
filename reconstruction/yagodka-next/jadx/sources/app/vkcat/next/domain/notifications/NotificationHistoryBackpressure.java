@@ -1,0 +1,13 @@
+package app.vkcat.next.domain.notifications;
+
+import java.io.IOException;
+import kotlin.Metadata;
+
+/* JADX INFO: compiled from: NotificationReceivedHistory.kt */
+/* JADX INFO: loaded from: classes.dex */
+@Metadata(d1 = {"\u0000\f\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\b\u0003\u0018\u00002\u00020\u0001B\u0007¢\u0006\u0004\b\u0002\u0010\u0003¨\u0006\u0004"}, d2 = {"Lapp/vkcat/next/domain/notifications/NotificationHistoryBackpressure;", "Ljava/io/IOException;", "<init>", "()V", "domain"}, k = 1, mv = {2, 1, 0}, xi = 48)
+public final class NotificationHistoryBackpressure extends IOException {
+    public NotificationHistoryBackpressure() {
+        super("Received history worker busy");
+    }
+}

@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:compileSdkVersion="35" android:compileSdkVersionCodename="15" package="app.vkcat.next" platformBuildVersionCode="35" platformBuildVersionName="15">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+    <uses-permission android:maxSdkVersion="32" android:name="android.permission.READ_EXTERNAL_STORAGE"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED"/>
+    <uses-feature android:name="android.hardware.camera.any" android:required="false"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <category android:name="android.intent.category.BROWSABLE"/>
+            <data android:scheme="https"/>
+        </intent>
+        <package android:name="com.vk.im"/>
+        <package android:name="com.vkontakte.android"/>
+        <intent>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.APP_BROWSER"/>
+        </intent>
+        <intent>
+            <action android:name="com.vkontakte.android.action.SDK_AUTH"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <category android:name="android.intent.category.BROWSABLE"/>
+            <data android:scheme="http"/>
+        </intent>
+    </queries>
+    <permission android:name="app.vkcat.next.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" android:protectionLevel="signature"/>
+    <uses-permission android:name="app.vkcat.next.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.front" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.flash" android:required="false"/>
+    <uses-feature android:name="android.hardware.screen.landscape" android:required="false"/>
+    <uses-feature android:name="android.hardware.wifi" android:required="false"/>
+    <application android:allowBackup="false" android:appComponentFactory="androidx.core.app.CoreComponentFactory" android:extractNativeLibs="false" android:icon="@mipmap/ic_launcher_paw" android:label="@string/app_name" android:name="app.vkcat.next.CatApplication" android:supportsRtl="true" android:theme="@style/CatAmoled" android:usesCleartextTraffic="false">
+        <activity android:exported="false" android:name="com.vk.api.sdk.ui.VKWebViewAuthActivity" android:theme="@style/WebViewAuthActivityTheme"/>
+        <service android:exported="false" android:foregroundServiceType="mediaPlayback" android:name="app.vkcat.next.music.MusicPlaybackService" android:stopWithTask="false"/>
+        <service android:exported="false" android:foregroundServiceType="specialUse" android:name="app.vkcat.next.notifications.MessageNotificationsService" android:stopWithTask="false">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-enabled direct VK message long-poll connection for incoming message notifications without a third-party push relay; ongoing notification with stop action."/>
+        </service>
+        <activity android:exported="false" android:name="app.vkcat.next.ui.MiniAppsActivity"/>
+        <activity android:exported="false" android:name="app.vkcat.next.auth.HostedVkIdBrowserActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+        <activity android:enabled="false" android:excludeFromRecents="true" android:exported="true" android:name="app.vkcat.next.auth.HostedVkIdReturnActivity" android:noHistory="true" android:theme="@android:style/Theme.NoDisplay">
+            <meta-data android:name="app.vkcat.next.VK_ID_SCHEME" android:value="vkcat-unconfigured"/>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:host="vk.ru" android:path="/blank.html" android:scheme="vkcat-unconfigured"/>
+            </intent-filter>
+        </activity>
+        <activity android:exported="true" android:name="app.vkcat.next.ui.IntegrationEntryActivity" android:noHistory="true" android:relinquishTaskIdentity="true" android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:host="vk.com" android:scheme="https"/>
+                <data android:host="vk.ru" android:scheme="https"/>
+                <data android:host="m.vk.com" android:scheme="https"/>
+                <data android:host="m.vk.ru" android:scheme="https"/>
+                <data android:host="www.vk.com" android:scheme="https"/>
+                <data android:host="www.vk.ru" android:scheme="https"/>
+                <data android:pathAdvancedPattern="/[A-Za-z][^/]*/{0,1}"/>
+                <data android:pathAdvancedPattern="/im/convo/-{0,1}[1-9][0-9]*/{0,1}"/>
+                <data android:pathAdvancedPattern="/join/.+"/>
+                <data android:pathAdvancedPattern="/music/playlist/-{0,1}[1-9][0-9]*_-{0,1}[1-9][0-9]*/{0,1}"/>
+                <data android:pathAdvancedPattern="/music/playlist/-{0,1}[1-9][0-9]*_-{0,1}[1-9][0-9]*_[^/]+/{0,1}"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:host="vk.me" android:pathPrefix="/join/" android:scheme="https"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:host="vkvideo.ru" android:scheme="https"/>
+                <data android:host="m.vkvideo.ru" android:scheme="https"/>
+                <data android:host="www.vkvideo.ru" android:scheme="https"/>
+                <data android:path="/"/>
+                <data android:pathPrefix="/video"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="*/*"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="*/*"/>
+            </intent-filter>
+        </activity>
+        <activity android:exported="false" android:name="app.vkcat.next.ui.MainActivity" android:windowSoftInputMode="adjustResize"/>
+        <activity android:exported="false" android:hardwareAccelerated="true" android:name="app.vkcat.next.ui.QrScannerActivity"/>
+        <activity android:configChanges="keyboardHidden|orientation|screenSize" android:exported="false" android:name="app.vkcat.next.ui.MediaViewerActivity"/>
+        <activity android:exported="false" android:name="app.vkcat.next.ui.LauncherEntryActivity" android:noHistory="true" android:relinquishTaskIdentity="true" android:theme="@android:style/Theme.NoDisplay"/>
+        <activity-alias android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_blue" android:label="@string/app_name" android:name="app.vkcat.next.BlueLauncher" android:targetActivity="app.vkcat.next.ui.LauncherEntryActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_mono" android:label="@string/app_name" android:name="app.vkcat.next.MonoLauncher" android:targetActivity="app.vkcat.next.ui.LauncherEntryActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:enabled="true" android:exported="true" android:icon="@mipmap/ic_launcher_paw" android:label="@string/app_name" android:name="app.vkcat.next.PawLauncher" android:targetActivity="app.vkcat.next.ui.LauncherEntryActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <provider android:authorities="app.vkcat.next.reports" android:exported="false" android:grantUriPermissions="true" android:name="androidx.core.content.FileProvider">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/report_paths"/>
+        </provider>
+        <activity android:name="com.vk.api.sdk.ui.VKCaptchaActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+        <activity android:name="com.vk.api.sdk.ui.VKConfirmationActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+        <meta-data android:name="VKSdkVersion" android:value="4.1.0"/>
+        <meta-data android:name="VKSdkVersionCode" android:value="33"/>
+        <provider android:authorities="app.vkcat.next.androidx-startup" android:exported="false" android:name="androidx.startup.InitializationProvider">
+            <meta-data android:name="androidx.emoji2.text.EmojiCompatInitializer" android:value="androidx.startup"/>
+            <meta-data android:name="androidx.lifecycle.ProcessLifecycleInitializer" android:value="androidx.startup"/>
+            <meta-data android:name="androidx.profileinstaller.ProfileInstallerInitializer" android:value="androidx.startup"/>
+        </provider>
+        <receiver android:directBootAware="false" android:enabled="true" android:exported="true" android:name="androidx.profileinstaller.ProfileInstallReceiver" android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="androidx.profileinstaller.action.SKIP_FILE"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION"/>
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>
