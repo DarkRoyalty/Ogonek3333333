@@ -3,6 +3,7 @@ package app.vkcat.next.yagodka.voice
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import java.io.File
 import java.lang.reflect.Field
 import java.util.WeakHashMap
@@ -30,6 +31,7 @@ object VoiceStudioRecordingBridge {
         val limitReached: Function0<Unit>,
         val cancelled: AtomicBoolean = AtomicBoolean(false),
         var limitTask: Runnable? = null,
+        var levelTask: Runnable? = null,
     )
 
     @JvmStatic
@@ -94,6 +96,22 @@ object VoiceStudioRecordingBridge {
             }
             capture.limitTask = task
             main.postDelayed(task, MAX_DURATION_MS)
+            val levels = field(adapter, "liveLevels").get(adapter)
+            val waveform = field(adapter, "waveform").get(adapter)
+            val levelTask = object : Runnable {
+                override fun run() {
+                    if (capture.cancelled.get() || currentGeneration.get() != generation) return
+                    val peak = recorder.consumePeakAmplitude()
+                    runCatching {
+                        levels.javaClass.getMethod("add", Integer.TYPE, java.lang.Long.TYPE)
+                            .invoke(levels, peak, SystemClock.elapsedRealtime())
+                        waveform.javaClass.getMethod("add", Integer.TYPE).invoke(waveform, peak)
+                    }
+                    main.postDelayed(this, 50L)
+                }
+            }
+            capture.levelTask = levelTask
+            main.postDelayed(levelTask, 50L)
             main.post {
                 if (!capture.cancelled.get() && currentGeneration.get() == generation) {
                     started.invoke()
@@ -130,6 +148,7 @@ object VoiceStudioRecordingBridge {
             return
         }
         capture.limitTask?.let(main::removeCallbacks)
+        capture.levelTask?.let(main::removeCallbacks)
         Thread({
             var media: Any? = null
             try {
@@ -175,6 +194,7 @@ object VoiceStudioRecordingBridge {
         val capture = synchronized(lock) { active.remove(adapter) } ?: return
         capture.cancelled.set(true)
         capture.limitTask?.let(main::removeCallbacks)
+        capture.levelTask?.let(main::removeCallbacks)
         runCatching { capture.recorder.cancel() }
         capture.file.delete()
         runCatching { field(adapter, "output").set(adapter, null) }
