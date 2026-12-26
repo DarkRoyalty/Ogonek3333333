@@ -24,6 +24,9 @@ lines.append("[Manifest activities and intent filters]")
 for activity in app.findall("activity") if app is not None else []:
     name = activity.get(android + "name", "")
     lines.append(f"activity: {name} exported={activity.get(android + 'exported', '<default>')}")
+    if name.endswith("HostedVkIdReturnActivity"):
+        for meta in activity.findall("meta-data"):
+            lines.append("  meta-data " + " ".join(f"{k.split('}')[-1]}={v}" for k, v in meta.attrib.items()))
     for filt in activity.findall("intent-filter"):
         for node in filt:
             attrs = " ".join(f"{k.split('}')[-1]}={v}" for k, v in node.attrib.items())
@@ -55,7 +58,7 @@ out.parent.mkdir(parents=True, exist_ok=True)
 # Audit workflow trigger: ensure branch-side report is generated.
 
 # Include complete VK ID return classes so callback construction and lifecycle handlers can be traced.
-for class_name in ("HostedVkIdActivitiesKt.smali", "HostedVkIdBrowserActivity.smali", "HostedVkIdReturnActivity.smali", "HostedVkIdFlow.smali", "VkAuthController.smali"):
+for class_name in ("HostedVkIdActivitiesKt.smali", "HostedVkIdBrowserActivity.smali", "HostedVkIdReturnActivity.smali", "HostedVkIdFlow.smali", "HostedVkIdRequest.smali", "VkAuthController.smali"):
     for path in sorted(root.glob("smali*/app/vkcat/next/auth/" + class_name)):
         lines.extend(["", f"[Full class: {path.relative_to(root)}]"])
         lines.extend(path.read_text(encoding="utf-8", errors="replace").splitlines())
