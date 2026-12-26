@@ -12,17 +12,21 @@ android {
 
     buildFeatures { compose = true }
 
-    sourceSets["main"].java.srcDir(
-        file("../../canonical/yagodka-next/app/src/main/java/com/vknofeelings/app/ui/NoFeelingsTheme.kt")
-    )
-    sourceSets["main"].java.srcDir(
-        file("../canonical/yagodka-next/app/src/main/java/com/vknofeelings/app/ui/YagodkaVisualSystem.kt")
-    )
+    sourceSets["main"].java.srcDir(layout.buildDirectory.dir("generated/canonical-visual"))
+}
+
+val syncCanonicalVisualSources by tasks.registering(Copy::class) {
+    from(rootProject.file("../canonical/yagodka-next/app/src/main/java/com/vknofeelings/app/ui/NoFeelingsTheme.kt"))
+    from(rootProject.file("../canonical/yagodka-next/app/src/main/java/com/vknofeelings/app/ui/YagodkaVisualSystem.kt"))
+    into(layout.buildDirectory.dir("generated/canonical-visual"))
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(syncCanonicalVisualSources)
 }
 
 dependencies {
-    // The JAR is generated from the original VK CAT APK DEX by the ABI workflow.
-    // It is compile-only: the classes are already supplied by the base APK at runtime.
+    // Generated from the original VK CAT DEX; compile-only because VK CAT owns these classes at runtime.
     compileOnly(files("libs/vkcat-host-abi.jar"))
 
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
