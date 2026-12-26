@@ -48,6 +48,8 @@ class VoiceStudioActivity : Activity() {
     private lateinit var limiterEnabled: Switch
     private lateinit var compressorThreshold: SeekBar
     private lateinit var compressorRatio: SeekBar
+    private lateinit var compressorAttack: SeekBar
+    private lateinit var compressorRelease: SeekBar
     private lateinit var compressorMakeup: SeekBar
     private lateinit var gateThreshold: SeekBar
     private val eqBars = mutableListOf<SeekBar>()
@@ -147,6 +149,14 @@ class VoiceStudioActivity : Activity() {
         compressorRatio = sliderRow(compCard, "Ratio · степень сжатия", prefs.getInt("dsp_ratio", 20), 70, "dsp_ratio") {
             String.format(Locale.US, "%.1f:1", 1f + it / 10f)
         }
+        compCard.addView(label("Attack — время, за которое компрессор начинает сдерживать громкий звук.", 10.5f, false, C_MUTED))
+        compressorAttack = sliderRow(compCard, "Attack · скорость реакции", prefs.getInt("dsp_attack", 9), 49, "dsp_attack") {
+            "${it + 1} ms"
+        }
+        compCard.addView(label("Release — как быстро компрессор отпускает сигнал после громкой фразы.", 10.5f, false, C_MUTED))
+        compressorRelease = sliderRow(compCard, "Release · восстановление", prefs.getInt("dsp_release", 90), 280, "dsp_release") {
+            "${it + 20} ms"
+        }
         compressorMakeup = sliderRow(compCard, "Makeup · компенсация уровня", prefs.getInt("dsp_makeup", 2), 12, "dsp_makeup") {
             "+$it dB"
         }
@@ -211,6 +221,8 @@ class VoiceStudioActivity : Activity() {
         }
         compressorThreshold.progress = (dsp.compressorThresholdDb + 36f).toInt().coerceIn(0, 30)
         compressorRatio.progress = ((dsp.compressorRatio - 1f) * 10f).toInt().coerceIn(0, 70)
+        compressorAttack.progress = (dsp.compressorAttackMs - 1f).toInt().coerceIn(0, 49)
+        compressorRelease.progress = (dsp.compressorReleaseMs - 20f).toInt().coerceIn(0, 280)
         compressorMakeup.progress = dsp.compressorMakeupDb.toInt().coerceIn(0, 12)
         gateThreshold.progress = (dsp.noiseGateThresholdDb + 72f).toInt().coerceIn(0, 42)
         saveDsp()
@@ -224,6 +236,8 @@ class VoiceStudioActivity : Activity() {
         compressorEnabled = compressorEnabled.isChecked,
         compressorThresholdDb = (-36 + compressorThreshold.progress).toFloat(),
         compressorRatio = 1f + compressorRatio.progress / 10f,
+        compressorAttackMs = (compressorAttack.progress + 1).toFloat(),
+        compressorReleaseMs = (compressorRelease.progress + 20).toFloat(),
         compressorMakeupDb = compressorMakeup.progress.toFloat(),
         noiseGateEnabled = gateEnabled.isChecked,
         noiseGateThresholdDb = (-72 + gateThreshold.progress).toFloat(),
@@ -241,6 +255,8 @@ class VoiceStudioActivity : Activity() {
             compressorEnabled = prefs.getBoolean("dsp_comp_enabled", defaults.compressorEnabled),
             compressorThresholdDb = (-36 + prefs.getInt("dsp_threshold", 18)).toFloat().coerceIn(-36f, -6f),
             compressorRatio = (1f + prefs.getInt("dsp_ratio", 20) / 10f).coerceIn(1f, 8f),
+            compressorAttackMs = (prefs.getInt("dsp_attack", 9) + 1).toFloat().coerceIn(1f, 50f),
+            compressorReleaseMs = (prefs.getInt("dsp_release", 90) + 20).toFloat().coerceIn(20f, 300f),
             compressorMakeupDb = prefs.getInt("dsp_makeup", 2).toFloat().coerceIn(0f, 12f),
             noiseGateEnabled = prefs.getBoolean("dsp_gate", defaults.noiseGateEnabled),
             noiseGateThresholdDb = (-72 + prefs.getInt("dsp_gate_threshold", 18)).toFloat().coerceIn(-72f, -30f),
@@ -257,6 +273,8 @@ class VoiceStudioActivity : Activity() {
             .putBoolean("dsp_comp_enabled", dsp.compressorEnabled)
             .putInt("dsp_threshold", (dsp.compressorThresholdDb + 36f).toInt())
             .putInt("dsp_ratio", ((dsp.compressorRatio - 1f) * 10f).toInt())
+            .putInt("dsp_attack", dsp.compressorAttackMs.toInt() - 1)
+            .putInt("dsp_release", dsp.compressorReleaseMs.toInt() - 20)
             .putInt("dsp_makeup", dsp.compressorMakeupDb.toInt())
             .putBoolean("dsp_gate", dsp.noiseGateEnabled)
             .putInt("dsp_gate_threshold", (dsp.noiseGateThresholdDb + 72f).toInt())
