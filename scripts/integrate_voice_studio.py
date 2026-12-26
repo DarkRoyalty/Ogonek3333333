@@ -34,29 +34,18 @@ if not any(node.get(android + "authorities") == provider_authority for node in a
 
 tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
 
-resource_dir = root_dir / "res" / "xml"
-paths_file = resource_dir / "report_paths.xml"
+paths_file = root_dir / "res" / "xml" / "report_paths.xml"
 if not paths_file.exists():
     raise SystemExit("VK CAT's existing report_paths.xml was not found")
 paths_xml = paths_file.read_text(encoding="utf-8")
 if 'name="voice_studio"' not in paths_xml:
+    if "</paths>" not in paths_xml:
+        raise SystemExit("Malformed VK CAT report_paths.xml")
     paths_xml = paths_xml.replace(
         "</paths>",
-        '    <files-path name="voice_studio" path="voice-studio/" />\\n</paths>',
+        '    <files-path name="voice_studio" path="voice-studio/" />\n</paths>',
     )
     paths_file.write_text(paths_xml, encoding="utf-8")
-
-tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
-
-resource_dir = root_dir / "res" / "xml"
-resource_dir.mkdir(parents=True, exist_ok=True)
-(resource_dir / "yagodka_voice_file_paths.xml").write_text(
-    '<?xml version="1.0" encoding="utf-8"?>\n'
-    '<paths xmlns:android="http://schemas.android.com/apk/res/android">\n'
-    '    <files-path name="voice_studio" path="voice-studio/" />\n'
-    '</paths>\n',
-    encoding="utf-8",
-)
 
 smali_path = root_dir / "smali_classes2" / "app" / "vkcat" / "next" / "ui" / "SettingsScreensKt.smali"
 if not smali_path.exists():
@@ -92,4 +81,5 @@ if "VoiceStudioSettingsAction" not in smali:
 '''
     smali = smali[:end + 1] + insert + smali[end + 1:]
     smali_path.write_text(smali, encoding="utf-8")
-print("Voice Studio manifest, FileProvider paths and Settings entry patched.")
+
+print("Voice Studio Activity, existing FileProvider path and Settings entry patched.")
