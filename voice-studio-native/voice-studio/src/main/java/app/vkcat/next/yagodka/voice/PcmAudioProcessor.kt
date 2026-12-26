@@ -1,49 +1,85 @@
 package app.vkcat.next.yagodka.voice
 
 import kotlin.math.abs
+import kotlin.math.ln
+import kotlin.math.max
+import kotlin.math.pow
 import kotlin.math.sqrt
 
 /**
- * Lightweight mono speech DSP that runs on PCM before Opus encoding.
- * Platform noise/echo/gain effects are attached separately to AudioRecord.
+ * Real-time speech DSP, applied to microphone PCM before Opus encoding.
+ * Filter state is retained between frames to avoid clicks and discontinuities.
  */
 internal class PcmAudioProcessor(
-    private val profile: VoiceRecordingProfile,
+    private val config: VoiceRecordingConfig,
 ) {
-    private var previousInput = 0f
-    private var previousOutput = 0f
-    private var smoothedGain = 1f
+    private val settings = config.dsp
+    private val highPass = if (settings.highPassEnabled) {
+        Biquad.highPass(SAMPLE_RATE, 80f)
+    } else null
+    private val equalizer = if (settings.equalizerEnabled) {
+        VoiceDspSettings.BAND_FREQUENCIES.mapIndexed { index, frequency ->
+            Biquad.peaking(SAMPLE_RATE, frequency.toFloat(), settings.equalizerDb[index])
+        }
+    } else emptyList()
+
+    private var envelope = 0f
+    private var gateGain = 1f
+    private var compressorGain = 1f
+    private val attackCoefficient = coefficient(10f)
+    private val releaseCoefficient = coefficient(110f)
+    private val gateReleaseCoefficient = coefficient(45f)
+    private val compressorReleaseCoefficient = coefficient(80f)
+    private val makeupGain = dbToLinear(settings.compressorMakeupDb)
+    private val threshold = dbToLinear(settings.compressorThresholdDb)
+    private val gateThreshold = dbToLinear(settings.noiseGateThresholdDb)
 
     fun processInPlace(samples: ShortArray) {
-        if (profile == VoiceRecordingProfile.ORIGINAL) return
+        if (config.profile == VoiceRecordingProfile.ORIGINAL) return
 
-        var energy = 0.0
-        for (index in samples.indices) {
-            val input = samples[index] / 32768f
-            val filtered = input - previousInput + 0.995f * previousOutput
-            previousInput = input
-            previousOutput = filtered
-            samples[index] = (filtered * 32768f).toInt().coerceIn(-32768, 32767).toShort()
-            energy += filtered * filtered
-        }
-
-        val rms = sqrt(energy / samples.size.coerceAtLeast(1)).toFloat()
-        val targetGain = if (rms < 0.0008f) 1f else (0.16f / rms).coerceIn(0.72f, 2.2f)
-        smoothedGain = smoothedGain * 0.92f + targetGain * 0.08f
-
-        val threshold = if (profile == VoiceRecordingProfile.STUDIO) 0.48f else 0.58f
-        val ratio = if (profile == VoiceRecordingProfile.STUDIO) 2.2f else 1.6f
         for (index in samples.indices) {
             var value = samples[index] / 32768f
-            value *= smoothedGain
-            val magnitude = abs(value)
-            if (magnitude > threshold) {
-                val compressed = threshold + (magnitude - threshold) / ratio
-                value = if (value < 0f) -compressed else compressed
+            highPass?.let { value = it.process(value) }
+            for (filter in equalizer) value = filter.process(value)
+
+            val level = abs(value)
+            val detectorCoefficient = if (level > envelope) attackCoefficient else releaseCoefficient
+            envelope = detectorCoefficient * envelope + (1f - detectorCoefficient) * level
+
+            if (settings.noiseGateEnabled) {
+                val targetGate = if (envelope < gateThreshold) 0.28f else 1f
+                val coefficient = if (targetGate < gateGain) attackCoefficient else gateReleaseCoefficient
+                gateGain = coefficient * gateGain + (1f - coefficient) * targetGate
+                value *= gateGain
             }
-            // Soft peak limiter leaves headroom and prevents digital clipping.
-            value = (value / (1f + abs(value) * 0.12f)).coerceIn(-0.92f, 0.92f)
+
+            if (settings.compressorEnabled) {
+                val over = max(0f, envelope - threshold)
+                val compressedLevel = threshold + over / settings.compressorRatio
+                val targetGain = if (envelope > 1e-6f) {
+                    (compressedLevel / envelope).coerceIn(0.08f, 1f)
+                } else 1f
+                val coefficient = if (targetGain < compressorGain) {
+                    attackCoefficient
+                } else compressorReleaseCoefficient
+                compressorGain = coefficient * compressorGain + (1f - coefficient) * targetGain
+                value *= compressorGain * makeupGain
+            }
+
+            // Brick-wall safety ceiling at approximately -1 dBFS.
+            if (settings.limiterEnabled) value = value.coerceIn(-0.891f, 0.891f)
+            else value = value.coerceIn(-0.999f, 0.999f)
+
             samples[index] = (value * 32767f).toInt().coerceIn(-32768, 32767).toShort()
         }
+    }
+
+    private fun coefficient(milliseconds: Float): Float =
+        kotlin.math.exp(-1f / (milliseconds * SAMPLE_RATE / 1_000f))
+
+    private fun dbToLinear(db: Float): Float = 10f.pow(db / 20f)
+
+    private companion object {
+        const val SAMPLE_RATE = 48_000f
     }
 }
