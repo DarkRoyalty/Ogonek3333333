@@ -1,4 +1,4 @@
-name: Extract VK CAT APK ABI
+name: Extract VK CAT APK ABI and compile host bridge
 
 on:
   push:
@@ -6,6 +6,7 @@ on:
     paths:
       - "base/YAGODKA-NEXT-base.apk"
       - "scripts/extract_vkcat_abi.py"
+      - "vkcat-compose-host/**"
       - ".github/workflows/extract-vkcat-abi.yml"
   workflow_dispatch:
 
@@ -13,9 +14,9 @@ permissions:
   contents: read
 
 jobs:
-  extract-abi:
+  extract-abi-and-compile:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout VK CAT integration branch
         uses: actions/checkout@v4
@@ -28,6 +29,10 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
       - name: Verify source APK identity
         shell: bash
         run: |
@@ -44,13 +49,44 @@ jobs:
       - name: Extract exact class and method access/signatures
         run: |
           python scripts/extract_vkcat_abi.py work/vkcat-decoded --apk base/YAGODKA-NEXT-base.apk --out work/abi
-      - name: Upload ABI inventory
+      - name: Convert original DEX to a compile-only VK CAT ABI JAR
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/raw-apk work/dex2jar work/abi-classes
+          unzip -oq base/YAGODKA-NEXT-base.apk 'classes*.dex' -d work/raw-apk
+          curl -fsSL --retry 3 https://github.com/pxb1988/dex2jar/releases/download/v2.4/dex-tools-v2.4.zip -o "$RUNNER_TEMP/dex2jar.zip"
+          mkdir -p "$RUNNER_TEMP/dex2jar"
+          unzip -oq "$RUNNER_TEMP/dex2jar.zip" -d "$RUNNER_TEMP/dex2jar"
+          D2J="$(find "$RUNNER_TEMP/dex2jar" -name d2j-dex2jar.sh -type f | head -1)"
+          test -n "$D2J"
+          chmod +x "$D2J"
+          for dex in work/raw-apk/classes*.dex; do
+            name="$(basename "$dex" .dex)"
+            "$D2J" --force -o "work/dex2jar/$name.jar" "$dex"
+          done
+          for jar in work/dex2jar/*.jar; do
+            unzip -oq "$jar" -d work/abi-classes
+          done
+          test -d work/abi-classes/app/vkcat/next
+          find work/abi-classes -mindepth 1 -maxdepth 1 ! -name app -exec rm -rf {} +
+          jar cf work/vkcat-host-abi.jar -C work/abi-classes app/vkcat/next
+          test -s work/vkcat-host-abi.jar
+          mkdir -p vkcat-compose-host/host/libs
+          cp work/vkcat-host-abi.jar vkcat-compose-host/host/libs/vkcat-host-abi.jar
+          sha256sum work/vkcat-host-abi.jar > work/abi/host-abi-jar-sha256.txt
+      - name: Compile typed Kotlin Compose host bridge
+        run: gradle -p vkcat-compose-host :host:assembleRelease --no-daemon
+      - name: Upload ABI, host AAR and compile reports
         uses: actions/upload-artifact@v4
         with:
-          name: vkcat-apk-abi
+          name: vkcat-host-abi-and-bridge
           path: |
             work/abi/vkcat-abi.md
             work/abi/vkcat-abi.json
+            work/abi/host-abi-jar-sha256.txt
+            work/vkcat-host-abi.jar
+            vkcat-compose-host/host/build/outputs/aar/host-release.aar
             apk-sha256.txt
           if-no-files-found: error
           retention-days: 30
