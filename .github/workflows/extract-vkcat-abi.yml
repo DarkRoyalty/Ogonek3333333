@@ -93,6 +93,8 @@ jobs:
             work/abi/vkcat-abi.md
             work/abi/vkcat-abi.json
             work/abi/host-abi-jar-sha256.txt
+            work/abi/host-gradle-build.log
+            work/abi/host-gradle-exit-code.txt
             work/vkcat-host-abi.jar
             vkcat-compose-host/host/build/outputs/aar/host-release.aar
             apk-sha256.txt
