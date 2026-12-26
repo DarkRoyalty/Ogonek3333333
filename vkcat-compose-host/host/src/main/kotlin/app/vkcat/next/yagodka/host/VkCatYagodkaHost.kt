@@ -129,7 +129,7 @@ fun VkCatYagodkaHost(onOpenVoiceStudio: () -> Unit) {
                     HostPage.SETTINGS -> SettingsScreen(bridge)
                     HostPage.COMMUNITIES -> CommunitiesScreen(
                         communities.groups, communities.selected?.getName(),
-                        { group -> bridge.openCommunity(group); bridge.loadCommunityWall(false) },
+                        { group -> bridge.openCommunity(group) },
                         { bridge.loadCommunities(false) }
                     )
                 }
