@@ -3605,249 +3605,11 @@
 .end method
 
 .method private final startVoice(JZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)V
-    .locals 4
-    .annotation system Ldalvik/annotation/Signature;
-        value = {
-            "(JZ",
-            "Lkotlin/jvm/functions/Function0<",
-            "Lkotlin/Unit;",
-            ">;",
-            "Lkotlin/jvm/functions/Function0<",
-            "Lkotlin/Unit;",
-            ">;)V"
-        }
-    .end annotation
+    .locals 0
 
-    .line 141
-    sget-object v0, Lapp/vkcat/next/recording/VoiceProfile;->Companion:Lapp/vkcat/next/recording/VoiceProfile$Companion;
-
-    sget v1, Landroid/os/Build$VERSION;->SDK_INT:I
-
-    new-instance v2, Lapp/vkcat/next/recording/NativeRecordingAdapter$$ExternalSyntheticLambda7;
-
-    invoke-direct {v2, p0}, Lapp/vkcat/next/recording/NativeRecordingAdapter$$ExternalSyntheticLambda7;-><init>(Lapp/vkcat/next/recording/NativeRecordingAdapter;)V
-
-    invoke-virtual {v0, v1, v2}, Lapp/vkcat/next/recording/VoiceProfile$Companion;->choose(ILkotlin/jvm/functions/Function3;)Lapp/vkcat/next/recording/VoiceProfile;
-
-    move-result-object v0
-
-    if-eqz v0, :cond_5
-
-    .line 145
-    iput-object v0, p0, Lapp/vkcat/next/recording/NativeRecordingAdapter;->profile:Lapp/vkcat/next/recording/VoiceProfile;
-
-    .line 146
-    iget-object v1, p0, Lapp/vkcat/next/recording/NativeRecordingAdapter;->files:Lapp/vkcat/next/recording/RecordingFiles;
-
-    invoke-virtual {v0}, Lapp/vkcat/next/recording/VoiceProfile;->getExtension()Ljava/lang/String;
-
-    move-result-object v2
-
-    invoke-virtual {v1, v2}, Lapp/vkcat/next/recording/RecordingFiles;->create(Ljava/lang/String;)Ljava/io/File;
-
-    move-result-object v1
-
-    iput-object v1, p0, Lapp/vkcat/next/recording/NativeRecordingAdapter;->output:Ljava/io/File;
-
-    .line 147
-    invoke-direct {p0, p1, p2, p5}, Lapp/vkcat/next/recording/NativeRecordingAdapter;->newRecorder(JLkotlin/jvm/functions/Function0;)Landroid/media/MediaRecorder;
-
-    move-result-object p5
-
-    const/4 v1, 0x1
-
-    .line 148
-    invoke-virtual {p5, v1}, Landroid/media/MediaRecorder;->setAudioSource(I)V
-
-    .line 149
-    invoke-virtual {v0}, Lapp/vkcat/next/recording/VoiceProfile;->getOpus()Z
-
-    move-result v2
-
-    if-eqz v2, :cond_0
-
-    sget v2, Landroid/os/Build$VERSION;->SDK_INT:I
-
-    const/16 v3, 0x1d
-
-    if-lt v2, v3, :cond_0
-
-    const/16 v2, 0xb
-
-    .line 150
-    invoke-virtual {p5, v2}, Landroid/media/MediaRecorder;->setOutputFormat(I)V
-
-    const/4 v2, 0x7
-
-    .line 151
-    invoke-virtual {p5, v2}, Landroid/media/MediaRecorder;->setAudioEncoder(I)V
-
-    goto :goto_0
-
-    :cond_0
-    const/4 v2, 0x2
-
-    .line 153
-    invoke-virtual {p5, v2}, Landroid/media/MediaRecorder;->setOutputFormat(I)V
-
-    const/4 v2, 0x3
-
-    .line 154
-    invoke-virtual {p5, v2}, Landroid/media/MediaRecorder;->setAudioEncoder(I)V
-
-    .line 156
-    :goto_0
-    invoke-virtual {p5, v1}, Landroid/media/MediaRecorder;->setAudioChannels(I)V
-
-    .line 157
-    invoke-virtual {v0}, Lapp/vkcat/next/recording/VoiceProfile;->getSampleRate()I
-
-    move-result v2
-
-    invoke-virtual {p5, v2}, Landroid/media/MediaRecorder;->setAudioSamplingRate(I)V
-
-    .line 158
-    invoke-virtual {v0}, Lapp/vkcat/next/recording/VoiceProfile;->getBitRate()I
-
-    move-result v2
-
-    invoke-virtual {p5, v2}, Landroid/media/MediaRecorder;->setAudioEncodingBitRate(I)V
-
-    const v2, 0x493e0
-
-    .line 159
-    invoke-virtual {p5, v2}, Landroid/media/MediaRecorder;->setMaxDuration(I)V
-
-    const-wide/32 v2, 0xc00000
-
-    .line 160
-    invoke-virtual {p5, v2, v3}, Landroid/media/MediaRecorder;->setMaxFileSize(J)V
-
-    .line 161
-    iget-object v2, p0, Lapp/vkcat/next/recording/NativeRecordingAdapter;->output:Ljava/io/File;
-
-    if-eqz v2, :cond_4
-
-    invoke-virtual {v2}, Ljava/io/File;->getAbsolutePath()Ljava/lang/String;
-
-    move-result-object v2
-
-    invoke-virtual {p5, v2}, Landroid/media/MediaRecorder;->setOutputFile(Ljava/lang/String;)V
-
-    .line 163
-    :try_start_0
-    invoke-virtual {p5}, Landroid/media/MediaRecorder;->prepare()V
-
-    .line 164
-    iget-object v2, p0, Lapp/vkcat/next/recording/NativeRecordingAdapter;->generation:Ljava/util/concurrent/atomic/AtomicLong;
-
-    invoke-virtual {v2}, Ljava/util/concurrent/atomic/AtomicLong;->get()J
-
-    move-result-wide v2
-
-    cmp-long v2, p1, v2
-
-    if-eqz v2, :cond_1
-
-    invoke-direct {p0, v1}, Lapp/vkcat/next/recording/NativeRecordingAdapter;->release(Z)V
+    invoke-static {p0, p1, p2, p3, p4, p5}, Lapp/vkcat/next/yagodka/voice/VoiceStudioRecordingBridge;->start(Ljava/lang/Object;JZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)V
 
     return-void
-
-    .line 165
-    :cond_1
-    iget-object v2, p0, Lapp/vkcat/next/recording/NativeRecordingAdapter;->kind:Lapp/vkcat/next/domain/recording/RecordingKind;
-
-    invoke-direct {p0, v2}, Lapp/vkcat/next/recording/NativeRecordingAdapter;->requirePermissions(Lapp/vkcat/next/domain/recording/RecordingKind;)V
-
-    .line 166
-    invoke-virtual {p5}, Landroid/media/MediaRecorder;->start()V
-
-    iput-boolean v1, p0, Lapp/vkcat/next/recording/NativeRecordingAdapter;->recording:Z
-    :try_end_0
-    .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_0} :catch_0
-
-    if-eqz p3, :cond_2
-
-    .line 173
-    sget-object p3, Lapp/vkcat/next/recording/AndroidVoiceNoise;->INSTANCE:Lapp/vkcat/next/recording/AndroidVoiceNoise;
-
-    invoke-virtual {p3, p5}, Lapp/vkcat/next/recording/AndroidVoiceNoise;->forRecorder(Landroid/media/MediaRecorder;)Lapp/vkcat/next/recording/VoiceNoiseSuppression;
-
-    move-result-object p3
-
-    iput-object p3, p0, Lapp/vkcat/next/recording/NativeRecordingAdapter;->voiceNoise:Lapp/vkcat/next/recording/VoiceNoiseSuppression;
-
-    .line 174
-    :cond_2
-    invoke-direct {p0, p1, p2}, Lapp/vkcat/next/recording/NativeRecordingAdapter;->sampleAmplitude(J)V
-
-    .line 175
-    iget-object p3, p0, Lapp/vkcat/next/recording/NativeRecordingAdapter;->main:Landroid/os/Handler;
-
-    new-instance p5, Lapp/vkcat/next/recording/NativeRecordingAdapter$$ExternalSyntheticLambda8;
-
-    invoke-direct {p5, p1, p2, p0, p4}, Lapp/vkcat/next/recording/NativeRecordingAdapter$$ExternalSyntheticLambda8;-><init>(JLapp/vkcat/next/recording/NativeRecordingAdapter;Lkotlin/jvm/functions/Function0;)V
-
-    invoke-virtual {p3, p5}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
-
-    return-void
-
-    :catch_0
-    move-exception p1
-
-    .line 170
-    invoke-virtual {v0}, Lapp/vkcat/next/recording/VoiceProfile;->getOpus()Z
-
-    move-result p2
-
-    if-eqz p2, :cond_3
-
-    iget-object p2, p0, Lapp/vkcat/next/recording/NativeRecordingAdapter;->rejectedOpusRates:Ljava/util/Set;
-
-    check-cast p2, Ljava/util/Collection;
-
-    invoke-virtual {v0}, Lapp/vkcat/next/recording/VoiceProfile;->getBitRate()I
-
-    move-result p3
-
-    invoke-static {p3}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
-
-    move-result-object p3
-
-    invoke-interface {p2, p3}, Ljava/util/Collection;->add(Ljava/lang/Object;)Z
-
-    .line 171
-    :cond_3
-    throw p1
-
-    .line 161
-    :cond_4
-    new-instance p1, Ljava/lang/IllegalArgumentException;
-
-    const-string p2, "Required value was null."
-
-    invoke-virtual {p2}, Ljava/lang/Object;->toString()Ljava/lang/String;
-
-    move-result-object p2
-
-    invoke-direct {p1, p2}, Ljava/lang/IllegalArgumentException;-><init>(Ljava/lang/String;)V
-
-    throw p1
-
-    .line 141
-    :cond_5
-    new-instance p1, Ljava/lang/IllegalStateException;
-
-    .line 144
-    const-string p2, "No supported audio encoder"
-
-    invoke-virtual {p2}, Ljava/lang/Object;->toString()Ljava/lang/String;
-
-    move-result-object p2
-
-    invoke-direct {p1, p2}, Ljava/lang/IllegalStateException;-><init>(Ljava/lang/String;)V
-
-    throw p1
 .end method
 
 .method private static final startVoice$lambda$13(Lapp/vkcat/next/recording/NativeRecordingAdapter;Ljava/lang/String;II)Z
@@ -4398,6 +4160,8 @@
 
 # virtual methods
 .method public cancel()V
+    invoke-static {p0}, Lapp/vkcat/next/yagodka/voice/VoiceStudioRecordingBridge;->cancel(Ljava/lang/Object;)V
+
     .locals 2
 
     .line 387
@@ -4421,6 +4185,8 @@
 .end method
 
 .method public close()V
+    invoke-static {p0}, Lapp/vkcat/next/yagodka/voice/VoiceStudioRecordingBridge;->cancel(Ljava/lang/Object;)V
+
     .locals 3
 
     .line 395
@@ -4486,52 +4252,9 @@
 .end method
 
 .method public finish(Lkotlin/jvm/functions/Function1;)V
-    .locals 4
-    .annotation system Ldalvik/annotation/Signature;
-        value = {
-            "(",
-            "Lkotlin/jvm/functions/Function1<",
-            "-",
-            "Lapp/vkcat/next/domain/recording/RecordedMedia;",
-            "Lkotlin/Unit;",
-            ">;)V"
-        }
-    .end annotation
+    .locals 0
 
-    .line 307
-    const-string v0, "receive"
-
-    invoke-static {p1, v0}, Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V
-
-    .line 306
-    iget-object v0, p0, Lapp/vkcat/next/recording/NativeRecordingAdapter;->generation:Ljava/util/concurrent/atomic/AtomicLong;
-
-    invoke-virtual {v0}, Ljava/util/concurrent/atomic/AtomicLong;->incrementAndGet()J
-
-    move-result-wide v0
-
-    .line 307
-    iget-object v2, p0, Lapp/vkcat/next/recording/NativeRecordingAdapter;->worker:Landroid/os/Handler;
-
-    if-nez v2, :cond_0
-
-    move-object v0, p0
-
-    check-cast v0, Lapp/vkcat/next/recording/NativeRecordingAdapter;
-
-    const/4 v0, 0x0
-
-    invoke-interface {p1, v0}, Lkotlin/jvm/functions/Function1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
-
-    return-void
-
-    .line 308
-    :cond_0
-    new-instance v3, Lapp/vkcat/next/recording/NativeRecordingAdapter$$ExternalSyntheticLambda10;
-
-    invoke-direct {v3, v0, v1, p0, p1}, Lapp/vkcat/next/recording/NativeRecordingAdapter$$ExternalSyntheticLambda10;-><init>(JLapp/vkcat/next/recording/NativeRecordingAdapter;Lkotlin/jvm/functions/Function1;)V
-
-    invoke-virtual {v2, v3}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
+    invoke-static {p0, p1}, Lapp/vkcat/next/yagodka/voice/VoiceStudioRecordingBridge;->finish(Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)V
 
     return-void
 .end method
