@@ -53,14 +53,17 @@ jobs:
           mkdir -p work/module work/dex work/report
           unzip -oq voice-studio-native/voice-studio/build/outputs/aar/voice-studio-release.aar classes.jar -d work/module
           OPUS_JAR="$(find voice-studio-native/voice-studio/build/voice-runtime -name 'concentus-*.jar' -type f | head -1)"
-          CORE_JAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/androidx.core/core/1.13.1" -name '*.jar' -type f | head -1)"
+          CORE_AAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/androidx.core/core/1.13.1" -name '*.aar' -type f | head -1)"
           KOTLIN_JAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.0.21" -name '*.jar' -type f | head -1)"
+          mkdir -p work/deps
           test -s "$OPUS_JAR"
-          test -s "$CORE_JAR"
+          test -s "$CORE_AAR"
           test -s "$KOTLIN_JAR"
+          unzip -p "$CORE_AAR" classes.jar > work/deps/androidx-core.jar
+          test -s work/deps/androidx-core.jar
           D8="$ANDROID_HOME/build-tools/35.0.0/d8"
           "$D8" --min-api 28 --lib "$ANDROID_HOME/platforms/android-35/android.jar" \
-            --classpath "$CORE_JAR:$KOTLIN_JAR" \
+            --classpath "work/deps/androidx-core.jar:$KOTLIN_JAR" \
             --output work/dex work/module/classes.jar "$OPUS_JAR"
           test -s work/dex/classes.dex
           cp work/dex/classes.dex work/classes4.dex
