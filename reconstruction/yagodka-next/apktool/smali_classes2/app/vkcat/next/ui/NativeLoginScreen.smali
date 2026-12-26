@@ -1424,7 +1424,7 @@
 
     invoke-direct {v2, v1}, Lapp/vkcat/next/ui/NativeLoginScreen$$ExternalSyntheticLambda11;-><init>(Lapp/vkcat/next/ui/UiKit;)V
 
-    const-string v3, "\\u0414\\u0438\\u0430\\u0433\\u043d\\u043e\\u0441\\u0442\\u0438\\u043a\\u0430 VK ID"
+    const-string v3, "Диагностика VK ID"
 
     const/4 v6, 0x1
 
