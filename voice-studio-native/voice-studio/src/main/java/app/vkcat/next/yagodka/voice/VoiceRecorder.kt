@@ -10,6 +10,7 @@ import io.github.jaredmdobson.concentus.OpusApplication
 import io.github.jaredmdobson.concentus.OpusEncoder
 import io.github.jaredmdobson.concentus.OpusSignal
 import java.io.File
+import java.util.ArrayList
 import kotlin.math.ceil
 
 /**
@@ -37,6 +38,10 @@ class VoiceRecorder {
 
     private val frameBuffer = ShortArray(FRAME_SAMPLES)
     private var frameFill = 0
+    private val waveform = ArrayList<Int>(512)
+
+    val durationMs: Long get() = capturedSamples * 1_000L / SAMPLE_RATE
+    val waveformPeaks: List<Int> get() = synchronized(waveform) { waveform.toList() }
 
     val isRecording: Boolean get() = recording
     val isPaused: Boolean get() = paused
@@ -110,6 +115,7 @@ class VoiceRecorder {
             capturedSamples = 0L
             currentAmplitude = 0
             frameFill = 0
+            synchronized(waveform) { waveform.clear() }
             recordingFailure = null
             paused = false
 
@@ -218,6 +224,11 @@ class VoiceRecorder {
     private fun encodeFrame() {
         val pcm = frameBuffer
         processor?.processInPlace(pcm)
+        var peak = 0
+        for (sample in pcm) peak = maxOf(peak, kotlin.math.abs(sample.toInt()))
+        synchronized(waveform) {
+            if (waveform.size < 512) waveform.add(peak)
+        }
         val packet = ByteArray(MAX_OPUS_PACKET_BYTES)
         val packetSize = checkNotNull(encoder).encode(
             pcm, 0, FRAME_SAMPLES, packet, 0, packet.size,
