@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+from pathlib import Path
+import sys
+import xml.etree.ElementTree as ET
+
+root_dir = Path(sys.argv[1])
+manifest_path = root_dir / "AndroidManifest.xml"
+android_uri = "http://schemas.android.com/apk/res/android"
+android = "{" + android_uri + "}"
+ET.register_namespace("android", android_uri)
+
+tree = ET.parse(manifest_path)
+manifest = tree.getroot()
+app = manifest.find("application")
+if app is None:
+    raise SystemExit("AndroidManifest.xml has no application element")
+
+permissions = {node.get(android + "name") for node in manifest.findall("uses-permission")}
+if "android.permission.RECORD_AUDIO" not in permissions:
+    ET.SubElement(manifest, "uses-permission", {android + "name": "android.permission.RECORD_AUDIO"})
+
+activity_name = "app.vkcat.next.yagodka.voice.VoiceStudioActivity"
+if not any(node.get(android + "name") == activity_name for node in app.findall("activity")):
+    ET.SubElement(app, "activity", {
+        android + "name": activity_name,
+        android + "exported": "false",
+        android + "label": "YAGODKA Voice Studio",
+        android + "theme": "@android:style/Theme.Material.NoActionBar",
+    })
+
+provider_name = "androidx.core.content.FileProvider"
+provider_authority = "app.vkcat.next.yagodka.voice.files"
+if not any(node.get(android + "authorities") == provider_authority for node in app.findall("provider")):
+    provider = ET.SubElement(app, "provider", {
+        android + "name": provider_name,
+        android + "authorities": provider_authority,
+        android + "exported": "false",
+        android + "grantUriPermissions": "true",
+    })
+    ET.SubElement(provider, "meta-data", {
+        android + "name": "android.support.FILE_PROVIDER_PATHS",
+        android + "resource": "@xml/yagodka_voice_file_paths",
+    })
+
+tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
+
+resource_dir = root_dir / "res" / "xml"
+resource_dir.mkdir(parents=True, exist_ok=True)
+(resource_dir / "yagodka_voice_file_paths.xml").write_text(
+    '<?xml version="1.0" encoding="utf-8"?>\n'
+    '<paths xmlns:android="http://schemas.android.com/apk/res/android">\n'
+    '    <files-path name="voice_studio" path="voice-studio/" />\n'
+    '</paths>\n',
+    encoding="utf-8",
+)
+
+smali_path = root_dir / "smali_classes2" / "app" / "vkcat" / "next" / "ui" / "SettingsScreensKt.smali"
+if not smali_path.exists():
+    raise SystemExit(f"Settings screen smali not found: {smali_path}")
+smali = smali_path.read_text(encoding="utf-8")
+if "VoiceStudioSettingsAction" not in smali:
+    row_title = r'const-string v6, "\u0417\u0430\u043f\u0438\u0441\u044c \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0439"'
+    start = smali.find(row_title)
+    if start < 0:
+        raise SystemExit("Could not locate the existing 'Запись сообщений' settings row")
+    call = smali.find("invoke-static/range {v4 .. v15}, Lapp/vkcat/next/ui/SettingsKitKt;->preferenceRow$default", start)
+    if call < 0:
+        raise SystemExit("Could not locate the end of the existing recording settings row")
+    end = smali.find("\n", call)
+    if end < 0:
+        raise SystemExit("Malformed SettingsScreensKt.smali")
+    insert = r'''
+    .line 86
+    invoke-virtual {v0}, Lapp/vkcat/next/ui/MainActivity;->getKit$app_release()Lapp/vkcat/next/ui/UiKit;
+    move-result-object v4
+    sget-object v7, Lapp/vkcat/next/ui/UiSymbol;->MIC:Lapp/vkcat/next/ui/UiSymbol;
+    new-instance v13, Lapp/vkcat/next/yagodka/voice/VoiceStudioSettingsAction;
+    invoke-direct {v13, v0}, Lapp/vkcat/next/yagodka/voice/VoiceStudioSettingsAction;-><init>(Landroid/content/Context;)V
+    const-string v6, "YAGODKA Voice Studio"
+    const-string v8, "\u0417\u0430\u043f\u0438\u0441\u044c, \u043e\u0431\u0440\u0430\u0431\u043e\u0442\u043a\u0430 \u0438 \u043b\u043e\u043a\u0430\u043b\u044c\u043d\u044b\u0435 \u0437\u0430\u043f\u0438\u0441\u0438"
+    const/4 v9, 0x0
+    const/4 v10, 0x0
+    const/4 v11, 0x0
+    const/4 v12, 0x0
+    const/16 v14, 0xf0
+    const/4 v15, 0x0
+    invoke-static/range {v4 .. v15}, Lapp/vkcat/next/ui/SettingsKitKt;->preferenceRow$default(Lapp/vkcat/next/ui/UiKit;Landroid/widget/LinearLayout;Ljava/lang/String;Lapp/vkcat/next/ui/UiSymbol;Ljava/lang/String;ZZZLandroid/view/View;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Landroid/widget/LinearLayout;
+'''
+    smali = smali[:end + 1] + insert + smali[end + 1:]
+    smali_path.write_text(smali, encoding="utf-8")
+print("Voice Studio manifest, FileProvider paths and Settings entry patched.")
