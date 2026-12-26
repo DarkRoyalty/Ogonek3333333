@@ -76,8 +76,16 @@ jobs:
           cp work/vkcat-host-abi.jar vkcat-compose-host/host/libs/vkcat-host-abi.jar
           sha256sum work/vkcat-host-abi.jar > work/abi/host-abi-jar-sha256.txt
       - name: Compile typed Kotlin Compose host bridge
-        run: gradle -p vkcat-compose-host :host:assembleRelease --no-daemon
+        shell: bash
+        run: |
+          set +e
+          mkdir -p work/abi
+          gradle -p vkcat-compose-host :host:assembleRelease --no-daemon 2>&1 | tee work/abi/host-gradle-build.log
+          status=\${PIPESTATUS[0]}
+          echo "$status" > work/abi/host-gradle-exit-code.txt
+          exit "$status"
       - name: Upload ABI, host AAR and compile reports
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: vkcat-host-abi-and-bridge
