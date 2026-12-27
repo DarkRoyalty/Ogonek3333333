@@ -64,6 +64,11 @@ internal class VkCatControllerBridge(private val app: CatApplication) {
     fun refreshHistory() = messages.refreshHistory()
     fun draft(peerId: Long): String = messages.draft(peerId)
     fun userDraftEdited(peerId: Long, text: String) = messages.userDraftEdited(peerId, text)
+    fun canRenameChat(peerId: Long): Boolean = messages.canRename(peerId)
+    fun renameChat(peerId: Long, title: String) = messages.rename(peerId, title)
+    fun pinChat(peerId: Long, pinned: Boolean) = messages.pinChat(peerId, pinned)
+    fun markChatRead(peerId: Long, onComplete: (String?) -> Unit) =
+        messages.markChatReadFromUser(peerId, onComplete)
 
     // null means the existing controller accepted the send; non-null is a synchronous validation error.
     fun sendMessage(text: String): String? = messages.sendFromUser(text, emptyList(), null, null)
