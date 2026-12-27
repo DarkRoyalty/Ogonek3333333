@@ -437,6 +437,7 @@ internal fun ProfileScreen(
     onOpenCommunities: () -> Unit,
     onOpenVoice: () -> Unit
 ) {
+    val context = LocalContext.current
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Профиль", color = YagodkaColors.Text, fontSize = 21.sp, fontWeight = FontWeight.Bold)
@@ -471,7 +472,7 @@ internal fun ProfileScreen(
                             Text(profile?.status.orEmpty(), color = YagodkaColors.Muted, fontSize = 12.sp)
                         }
                         Spacer(Modifier.height(12.dp))
-                        YagodkaPill("Редактировать профиль", active = false) { toast("Редактирование остаётся в штатном экране VK CAT") }
+                        YagodkaPill("Редактировать профиль", active = false) { showToast(context, "Редактирование остаётся в штатном экране VK CAT") }
                         Spacer(Modifier.height(13.dp))
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                             profile?.friends?.let { StatValue(it.toString(), "Друзья") }
@@ -497,8 +498,8 @@ internal fun ProfileScreen(
             item {
                 ProfileMenuRow("♙", "Друзья", onRefresh)
                 ProfileMenuRow("▧", "Фотографии", onOpenFeed)
-                ProfileMenuRow("♫", "Музыка") { toast("Музыка остаётся в штатном модуле VK CAT") }
-                ProfileMenuRow("▣", "Видео") { toast("Видео остаётся в штатном модуле VK CAT") }
+                ProfileMenuRow("♫", "Музыка") { showToast(context, "Музыка остаётся в штатном модуле VK CAT") }
+                ProfileMenuRow("▣", "Видео") { showToast(context, "Видео остаётся в штатном модуле VK CAT") }
                 ProfileMenuRow("♡", "Подписки", onRefresh)
                 ProfileMenuRow("♛", "Voice Studio", onOpenVoice)
             }
@@ -677,6 +678,7 @@ internal fun SettingsScreen(
     onOpenVoiceStudio: () -> Unit,
     onAbout: () -> Unit
 ) {
+    val context = LocalContext.current
     var notifications by remember { mutableStateOf(integrations.notifications) }
     var notificationText by remember { mutableStateOf(integrations.notificationText) }
     var miniApps by remember { mutableStateOf(integrations.miniApps) }
@@ -711,7 +713,7 @@ internal fun SettingsScreen(
                     integrations.notificationText = it
                 }
                 SettingsRow("◈", "Приватность", "Отдельный host-контроллер не подключён") {
-                    toast("Используй штатный раздел приватности VK CAT")
+                    showToast(context, "Используй штатный раздел приватности VK CAT")
                 }
                 SettingsRow("🎙", "Голосовые сообщения", "Настройки обработки и качества") { onOpenVoiceStudio() }
                 SettingsSwitchRow("▣", "Мини-приложения", miniApps) {
@@ -719,7 +721,7 @@ internal fun SettingsScreen(
                     integrations.miniApps = it
                 }
                 SettingsRow("▱", "Память и данные", "Отдельный host-контроллер не подключён") {
-                    toast("Управление данными остаётся в штатных настройках VK CAT")
+                    showToast(context, "Управление данными остаётся в штатных настройках VK CAT")
                 }
                 SettingsRow("ⓘ", "О приложении", versionName, onAbout)
             }
@@ -773,13 +775,14 @@ internal fun CommunitiesScreen(
     onRefresh: () -> Unit,
     onLoadMore: () -> Unit
 ) {
+    val context = LocalContext.current
     var tab by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Сообщества", color = YagodkaColors.Text, fontSize = 21.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
             HeaderAction("⌕", onRefresh)
-            HeaderAction("＋") { toast("Создание сообщества выполняется штатными средствами VK CAT") }
+            HeaderAction("＋") { showToast(context, "Создание сообщества выполняется штатными средствами VK CAT") }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.padding(vertical = 10.dp)) {
             YagodkaPill("Ваши", active = !tab) { tab = false }
@@ -833,13 +836,14 @@ internal fun ServicesScreen(
     onSettings: () -> Unit,
     onProfile: () -> Unit
 ) {
+    val context = LocalContext.current
     Column(Modifier.fillMaxSize()) {
         Text("Сервисы", color = YagodkaColors.Text, fontSize = 21.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
         val rows = listOf(
             listOf("▤" to ("Лента" to onFeed), "♧" to ("Сообщества" to onCommunities)),
             listOf("🎙" to ("Voice Studio" to onVoice), "⚙" to ("Настройки" to onSettings)),
-            listOf("♙" to ("Профиль" to onProfile), "♡" to ("Избранное" to { toast("Избранное открывается в штатном интерфейсе VK CAT") }))
+            listOf("♙" to ("Профиль" to onProfile), "♡" to ("Избранное" to { showToast(context, "Избранное открывается в штатном интерфейсе VK CAT") }))
         )
         rows.forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.padding(bottom = 9.dp)) {
@@ -946,10 +950,6 @@ private fun formatDate(seconds: Long): String =
 private fun formatDuration(seconds: Int): String =
     String.format(Locale.US, "%d:%02d", seconds / 60, seconds % 60)
 
-private fun toast(message: String) {
-    Toast.makeText(CurrentContext.value, message, Toast.LENGTH_SHORT).show()
-}
-
-private object CurrentContext {
-    lateinit var value: Context
+private fun showToast(context: Context, message: String) {
+    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
 }
