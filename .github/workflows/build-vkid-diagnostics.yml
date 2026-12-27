@@ -26,6 +26,7 @@ on:
       - "scripts/validate_performance_lifecycle.py"
       - "scripts/patch_local_repository_idle_worker.py"
       - "scripts/patch_service_client_idle_workers.py"
+      - "scripts/patch_snapshot_theme_merge_by_id.py"
       - ".github/workflows/build-vkid-diagnostics.yml"
   workflow_dispatch:
 
@@ -153,6 +154,7 @@ jobs:
           python scripts/validate_chat_interactions.py "$ROOT"
           python scripts/patch_local_repository_idle_worker.py "$ROOT"
           python scripts/patch_service_client_idle_workers.py "$ROOT"
+          python scripts/patch_snapshot_theme_merge_by_id.py "$ROOT"
           python scripts/validate_performance_lifecycle.py reconstruction/yagodka-next
           python scripts/replace_clips_with_notifications.py "$ROOT"
           python scripts/patch_chat_wallpapers.py "$ROOT"
