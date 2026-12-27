@@ -107,9 +107,8 @@ internal class PcmAudioProcessor(
             val lowDelta = abs(lowBand - previousLowBand)
             previousLowBand = lowBand
             if (settings.plosiveProtectionEnabled &&
-                lowEnvelope > 0.038f &&
-                lowDominance > 0.58f &&
-                lowDelta > 0.008f
+                lowEnvelope > max(0.038f, slowLowEnvelope * 1.65f) &&
+                lowDominance > 0.58f
             ) {
                 plosiveHoldSamples = (SAMPLE_RATE * 0.055f).toInt()
             }
