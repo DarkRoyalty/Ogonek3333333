@@ -335,7 +335,10 @@ class VoiceRecorder {
 
         when {
             processor?.apmEchoCancellationActive == true -> active += "WebRTC AEC3"
-            processor?.apmActive == true && config.echoCancellation -> active += "WebRTC AEC3 waiting for playback"
+            processor?.apmActive == true && config.echoCancellation -> {
+                active += "WebRTC AEC3 waiting for playback"
+                if (echoCanceler?.enabled == true) active += "Android AEC fallback"
+            }
             echoCanceler?.enabled == true -> active += "Android AEC fallback"
             config.echoCancellation -> active += "AEC unavailable"
         }
