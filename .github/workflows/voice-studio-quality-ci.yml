@@ -54,6 +54,17 @@ jobs:
             :voice-studio:copyOpusRuntime \
             --no-daemon --stacktrace
 
+      - name: Verify RNNoise Android AAR and native ABI payload
+        shell: bash
+        run: |
+          set -euo pipefail
+          RNNOISE_AAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/cn.enaium.rnnoise/rnnoise-kmp-android/1.0.2-fixed.0.2.0" -type f -name '*.aar' | head -1)"
+          test -s "$RNNOISE_AAR"
+          unzip -l "$RNNOISE_AAR" | tee voice-studio-native/voice-studio/build/rnnoise-aar-contents.txt
+          for ABI in arm64-v8a armeabi-v7a x86 x86_64; do
+            unzip -Z1 "$RNNOISE_AAR" | grep -q "^jni/$ABI/.*[.]so$"
+          done
+          echo "RNNoise AAR contains Android JNI libraries for all four published ABIs."
       - name: Upload Voice Studio test and build outputs
         uses: actions/upload-artifact@v4
         with:
@@ -63,5 +74,6 @@ jobs:
             voice-studio-native/voice-studio/build/test-results/testReleaseUnitTest/
             voice-studio-native/voice-studio/build/outputs/aar/voice-studio-release.aar
             voice-studio-native/voice-studio/build/voice-runtime/
+            voice-studio-native/voice-studio/build/rnnoise-aar-contents.txt
           if-no-files-found: error
           retention-days: 14

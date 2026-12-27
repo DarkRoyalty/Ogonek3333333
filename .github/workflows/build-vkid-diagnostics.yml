@@ -46,6 +46,13 @@ jobs:
           set -euo pipefail
           sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
 
+      - name: Download Kotlin 2.4-compatible D8/R8
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://storage.googleapis.com/r8-releases/raw/9.1.29/r8lib.jar -o "$RUNNER_TEMP/r8lib.jar"
+          test -s "$RUNNER_TEMP/r8lib.jar"
+          java -cp "$RUNNER_TEMP/r8lib.jar" com.android.tools.r8.D8 --version
       - name: Download Apktool
         run: curl -fsSL --retry 3 https://github.com/iBotPeaches/Apktool/releases/download/v2.10.0/apktool_2.10.0.jar -o "$RUNNER_TEMP/apktool.jar"
 
@@ -59,7 +66,20 @@ jobs:
 
           OPUS_JAR="$(find voice-studio-native/voice-studio/build/voice-runtime -name 'concentus-*.jar' -type f | head -1)"
           CORE_AAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/androidx.core/core/1.13.1" -name '*.aar' -type f | head -1)"
-          KOTLIN_JAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.0.21" -name '*.jar' -type f | head -1)"
+          KOTLIN_JAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21" -name '*.jar' -type f | head -1)"
+          RNNOISE_AAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/cn.enaium.rnnoise/rnnoise-kmp-android/1.0.2-fixed.0.2.0" -name '*.aar' -type f | head -1)"
+          test -s "$RNNOISE_AAR"
+          unzip -p "$RNNOISE_AAR" classes.jar > work/module/rnnoise-kmp.jar
+          test -s work/module/rnnoise-kmp.jar
+          mkdir -p work/rnnoise work/native/lib
+          unzip -oq "$RNNOISE_AAR" 'jni/*' -d work/rnnoise
+          test -d work/rnnoise/jni/arm64-v8a
+          test -d work/rnnoise/jni/armeabi-v7a
+          cp -a work/rnnoise/jni/. work/native/lib/
+          find work/native/lib -type f -name '*.so' -print | sort | tee work/report/rnnoise-native-libraries.txt
+          for ABI in arm64-v8a armeabi-v7a x86 x86_64; do
+            test -n "$(find "work/native/lib/$ABI" -maxdepth 1 -type f -name '*.so' -print -quit)"
+          done
           test -s "$CORE_AAR"
           test -s "$KOTLIN_JAR"
 
@@ -68,17 +88,17 @@ jobs:
           (cd work/deps/classpath && unzip -oq ../androidx-core.jar && unzip -oq "$KOTLIN_JAR")
           (cd work/deps/classpath && jar cf ../voice-studio-classpath.jar .)
 
-          "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 26 \
+          java -cp "$RUNNER_TEMP/r8lib.jar" com.android.tools.r8.D8 --min-api 26 \
             --lib "$ANDROID_HOME/platforms/android-35/android.jar" \
             --classpath work/deps/voice-studio-classpath.jar \
-            --output work/dex work/module/classes.jar "$OPUS_JAR"
+            --output work/dex work/module/classes.jar work/module/rnnoise-kmp.jar "$OPUS_JAR"
           test -s work/dex/classes.dex
           cp work/dex/classes.dex work/classes5.dex
 
           {
             echo "Voice Studio DEX: classes5.dex"
             echo "Minimum Android API: 26"
-            echo "DSP: adaptive multiband noise reduction, Android AEC when available, high-pass, wind/plosive protection, compressor, gate and limiter; EQ disabled"
+            echo "DSP: RNNoise JNI (48 kHz / 480-sample frames), adaptive multiband fallback, Android AEC, high-pass, wind/plosive protection, compressor, gate and limiter; EQ disabled"
             sha256sum work/module/classes.jar "$OPUS_JAR" work/classes5.dex
           } | tee work/report/voice-studio-dsp.txt
 
@@ -134,6 +154,64 @@ jobs:
           set -euo pipefail
           java -jar "$RUNNER_TEMP/apktool.jar" b reconstruction/yagodka-next/apktool -o work/yagodka-unsigned.apk
           (cd work && zip -q yagodka-unsigned.apk classes5.dex)
+          (cd work/native && zip -q -r ../yagodka-unsigned.apk lib)
+          unzip -l work/yagodka-unsigned.apk | grep -E 'lib/(arm64-v8a|armeabi-v7a|x86|x86_64)/.*[.]so
+
+          if unzip -Z1 work/yagodka-unsigned.apk | grep -q '^META-INF/'; then
+            zip -d work/yagodka-unsigned.apk 'META-INF/*' >/dev/null
+          fi
+
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -p 4 \
+            work/yagodka-unsigned.apk work/yagodka-aligned.apk
+
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/yagodka-main.keystore"
+          keytool -list -keystore "$RUNNER_TEMP/yagodka-main.keystore" \
+            -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --verbose \
+            --ks "$RUNNER_TEMP/yagodka-main.keystore" \
+            --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
+            --out work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk \
+            work/yagodka-aligned.apk
+
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs \
+            work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk | tee work/report/signature.txt
+          ACTUAL_CERT_SHA256="$(sed -n 's/.*SHA-256 digest: //p' work/report/signature.txt | head -1 | tr -d ' :' | tr '[:upper:]' '[:lower:]')"
+          test "$ACTUAL_CERT_SHA256" = "72b7f9cecb7d162a29ecb247ca79d05d2ac6d749d4dafd88d388c7fbd9cf87cd"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging \
+            work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk | tee work/report/package.txt
+          grep -Fq "application-label:'YAGODKA NEXT 2.0'" work/report/package.txt
+          grep -Fq "versionName='YAGODKA NEXT 2.0'" work/report/package.txt
+          grep -Fq "versionCode='11'" work/report/package.txt
+          grep -Fq "package: name='app.vkcat.next'" work/report/package.txt
+          unzip -t work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk > work/report/zip-integrity.txt
+          unzip -l work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk | grep -E 'classes[0-9]*[.]dex' | tee work/report/dex-files.txt
+          grep -q 'classes5.dex' work/report/dex-files.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump resources work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk > work/report/resources.txt
+          grep -q 'ic_launcher_yagodka' work/report/resources.txt
+          if strings -a work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk | grep -F 'VK CAT'; then
+            echo "Old VK CAT display string remains in final APK"
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test
+          path: |
+            work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk
+            work/report/
+          if-no-files-found: error
+          retention-days: 14
+# Voice Studio capture/DSP/finalization validation build trigger.
+# Rebuild after voice recording defaults and settings alignment.
+ | tee work/report/rnnoise-apk-native-libraries.txt
+          grep -q 'lib/arm64-v8a/' work/report/rnnoise-apk-native-libraries.txt
+          grep -q 'lib/armeabi-v7a/' work/report/rnnoise-apk-native-libraries.txt
 
           if unzip -Z1 work/yagodka-unsigned.apk | grep -q '^META-INF/'; then
             zip -d work/yagodka-unsigned.apk 'META-INF/*' >/dev/null

@@ -34,10 +34,10 @@ internal object VoicePresetStore {
     }
 
     internal fun encode(dsp: VoiceDspSettings): String = listOf(
-        1, dsp.voiceCharacter.id,
+        2, dsp.voiceCharacter.id,
         dsp.highPassEnabled.bit(), dsp.windReductionEnabled.bit(),
         dsp.plosiveProtectionEnabled.bit(), dsp.deEsserEnabled.bit(),
-        dsp.multibandNoiseReductionEnabled.bit(), dsp.compressorEnabled.bit(),
+        dsp.neuralNoiseReductionEnabled.bit(), dsp.multibandNoiseReductionEnabled.bit(), dsp.compressorEnabled.bit(),
         dsp.compressorThresholdDb, dsp.compressorRatio, dsp.compressorAttackMs,
         dsp.compressorReleaseMs, dsp.compressorMakeupDb,
         dsp.noiseGateEnabled.bit(), dsp.noiseGateThresholdDb, dsp.limiterEnabled.bit(),
@@ -45,24 +45,27 @@ internal object VoicePresetStore {
 
     internal fun decode(payload: String): VoiceDspSettings? = runCatching {
         val p = payload.split('|')
-        require(p.size == 16 && p[0].toInt() == 1)
+        val version = p.first().toInt()
+        require((version == 1 && p.size == 16) || (version == 2 && p.size == 17))
         fun bool(index: Int) = p[index].toInt() == 1
+        val shift = if (version == 2) 1 else 0
         VoiceDspSettings(
             voiceCharacter = VoiceCharacter.fromId(p[1].toInt()),
             highPassEnabled = bool(2),
             windReductionEnabled = bool(3),
             plosiveProtectionEnabled = bool(4),
             deEsserEnabled = bool(5),
-            multibandNoiseReductionEnabled = bool(6),
-            compressorEnabled = bool(7),
-            compressorThresholdDb = p[8].toFloat(),
-            compressorRatio = p[9].toFloat(),
-            compressorAttackMs = p[10].toFloat(),
-            compressorReleaseMs = p[11].toFloat(),
-            compressorMakeupDb = p[12].toFloat(),
-            noiseGateEnabled = bool(13),
-            noiseGateThresholdDb = p[14].toFloat(),
-            limiterEnabled = bool(15),
+            neuralNoiseReductionEnabled = if (version == 2) bool(6) else true,
+            multibandNoiseReductionEnabled = bool(6 + shift),
+            compressorEnabled = bool(7 + shift),
+            compressorThresholdDb = p[8 + shift].toFloat(),
+            compressorRatio = p[9 + shift].toFloat(),
+            compressorAttackMs = p[10 + shift].toFloat(),
+            compressorReleaseMs = p[11 + shift].toFloat(),
+            compressorMakeupDb = p[12 + shift].toFloat(),
+            noiseGateEnabled = bool(13 + shift),
+            noiseGateThresholdDb = p[14 + shift].toFloat(),
+            limiterEnabled = bool(15 + shift),
         )
     }.getOrNull()
 

@@ -21,6 +21,7 @@ val opusRuntime by configurations.creating
 dependencies {
     compileOnly("io.github.jaredmdobson:concentus:1.0.2")
     compileOnly("androidx.core:core:1.13.1")
+    implementation("cn.enaium.rnnoise:rnnoise-kmp-android:1.0.2-fixed.0.2.0")
     add(opusRuntime.name, "io.github.jaredmdobson:concentus:1.0.2")
     testImplementation("junit:junit:4.13.2")
 }

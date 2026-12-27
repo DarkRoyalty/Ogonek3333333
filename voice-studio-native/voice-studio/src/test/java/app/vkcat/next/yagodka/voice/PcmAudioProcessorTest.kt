@@ -2,10 +2,17 @@ package app.vkcat.next.yagodka.voice
 
 import kotlin.math.PI
 import kotlin.math.sin
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PcmAudioProcessorTest {
+
+    @Test
+    fun rnnoiseIsEnabledByDefaultAndBypassedForStudioOriginal() {
+        assertTrue(VoiceDspSettings().neuralNoiseReductionEnabled)
+        assertFalse(VoiceDspSettings.preset("Studio Original").neuralNoiseReductionEnabled)
+    }
 
     @Test
     fun presetCatalogContainsDistinctNamedCharacters() {

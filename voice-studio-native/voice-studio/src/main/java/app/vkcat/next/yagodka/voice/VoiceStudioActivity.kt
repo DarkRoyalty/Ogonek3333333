@@ -56,6 +56,7 @@ class VoiceStudioActivity : Activity() {
     private lateinit var windProtection: Switch
     private lateinit var plosiveProtection: Switch
     private lateinit var deEsser: Switch
+    private lateinit var rnnoiseEnabled: Switch
     private lateinit var multibandNoiseReduction: Switch
     private lateinit var compressorEnabled: Switch
     private lateinit var gateEnabled: Switch
@@ -181,7 +182,8 @@ class VoiceStudioActivity : Activity() {
         windProtection = switchRow(cleanup, "Wind Guard · защита от ветра", "Адаптивно ослабляет порывы и низкочастотные воздушные удары, сохраняя основной тембр голоса.", "dsp_wind_protection", true)
         plosiveProtection = switchRow(cleanup, "Plosive Guard · защита от «п» и «б»", "Смягчает короткие басовые всплески от близкой речи, не вырезая сами согласные.", "dsp_plosive_protection", true)
         deEsser = switchRow(cleanup, "De-Esser · контроль резкости", "Умеренно смягчает избыточные свистящие и шипящие звуки.", "dsp_deesser", true)
-        multibandNoiseReduction = switchRow(cleanup, "Adaptive Multiband NR · широкополосная очистка", "Адаптивно ослабляет фон в пяти частотных полосах, обучаясь на паузах и сохраняя речь.", "dsp_multiband_nr", true)
+        rnnoiseEnabled = switchRow(cleanup, "RNNoise · нейросетевое шумоподавление", "Нейросетевой подавитель фона на 48 kHz. При недоступности native-модуля включается резервная обработка.", "dsp_neural_nr", true)
+        multibandNoiseReduction = switchRow(cleanup, "Adaptive Multiband NR · резервная очистка", "Резервная многополосная обработка используется, если RNNoise выключен или недоступен.", "dsp_multiband_nr", true)
         gateEnabled = switchRow(cleanup, "Noise Gate · шумовой порог", "Мягко уменьшает фон в паузах. Если обрезаются тихие окончания слов — выключи.", "dsp_gate", true)
         gateThreshold = sliderRow(cleanup, "Gate Threshold", prefs.getInt("dsp_gate_threshold", 18), 42, "dsp_gate_threshold") {
             "${-72 + it} dBFS"
@@ -247,6 +249,7 @@ class VoiceStudioActivity : Activity() {
         windProtection.isChecked = dsp.windReductionEnabled
         plosiveProtection.isChecked = dsp.plosiveProtectionEnabled
         deEsser.isChecked = dsp.deEsserEnabled
+        rnnoiseEnabled.isChecked = dsp.neuralNoiseReductionEnabled
         multibandNoiseReduction.isChecked = dsp.multibandNoiseReductionEnabled
         compressorEnabled.isChecked = dsp.compressorEnabled
         gateEnabled.isChecked = dsp.noiseGateEnabled
@@ -269,6 +272,7 @@ class VoiceStudioActivity : Activity() {
         windReductionEnabled = windProtection.isChecked,
         plosiveProtectionEnabled = plosiveProtection.isChecked,
         deEsserEnabled = deEsser.isChecked,
+        neuralNoiseReductionEnabled = rnnoiseEnabled.isChecked,
         multibandNoiseReductionEnabled = multibandNoiseReduction.isChecked,
         compressorEnabled = compressorEnabled.isChecked,
         compressorThresholdDb = (-36 + compressorThreshold.progress).toFloat(),
@@ -291,6 +295,7 @@ class VoiceStudioActivity : Activity() {
             windReductionEnabled = prefs.getBoolean("dsp_wind_protection", defaults.windReductionEnabled),
             plosiveProtectionEnabled = prefs.getBoolean("dsp_plosive_protection", defaults.plosiveProtectionEnabled),
             deEsserEnabled = prefs.getBoolean("dsp_deesser", defaults.deEsserEnabled),
+            neuralNoiseReductionEnabled = prefs.getBoolean("dsp_neural_nr", defaults.neuralNoiseReductionEnabled),
             compressorEnabled = prefs.getBoolean("dsp_comp_enabled", defaults.compressorEnabled),
             compressorThresholdDb = (-36 + prefs.getInt("dsp_threshold", 18)).toFloat().coerceIn(-36f, -6f),
             compressorRatio = (1f + prefs.getInt("dsp_ratio", 20) / 10f).coerceIn(1f, 8f),
@@ -305,7 +310,7 @@ class VoiceStudioActivity : Activity() {
     }
 
     private fun saveDsp() {
-        if (!::highPass.isInitialized || !::windProtection.isInitialized || !::plosiveProtection.isInitialized || !::deEsser.isInitialized || !::compressorEnabled.isInitialized || !::gateEnabled.isInitialized || !::limiterEnabled.isInitialized) return
+        if (!::highPass.isInitialized || !::windProtection.isInitialized || !::plosiveProtection.isInitialized || !::deEsser.isInitialized || !::rnnoiseEnabled.isInitialized || !::compressorEnabled.isInitialized || !::gateEnabled.isInitialized || !::limiterEnabled.isInitialized) return
         val dsp = runCatching { currentDsp() }.getOrNull() ?: return
         val edit = prefs.edit()
             .putInt("voice_character", selectedVoiceCharacter.id)
@@ -313,6 +318,7 @@ class VoiceStudioActivity : Activity() {
             .putBoolean("dsp_wind_protection", dsp.windReductionEnabled)
             .putBoolean("dsp_plosive_protection", dsp.plosiveProtectionEnabled)
             .putBoolean("dsp_deesser", dsp.deEsserEnabled)
+            .putBoolean("dsp_neural_nr", dsp.neuralNoiseReductionEnabled)
             .putBoolean("dsp_comp_enabled", dsp.compressorEnabled)
             .putInt("dsp_threshold", (dsp.compressorThresholdDb + 36f).toInt())
             .putInt("dsp_ratio", ((dsp.compressorRatio - 1f) * 10f).toInt())
@@ -672,6 +678,7 @@ class VoiceStudioActivity : Activity() {
         windProtection.isChecked = dsp.windReductionEnabled
         plosiveProtection.isChecked = dsp.plosiveProtectionEnabled
         deEsser.isChecked = dsp.deEsserEnabled
+        rnnoiseEnabled.isChecked = dsp.neuralNoiseReductionEnabled
         multibandNoiseReduction.isChecked = dsp.multibandNoiseReductionEnabled
         compressorEnabled.isChecked = dsp.compressorEnabled
         gateEnabled.isChecked = dsp.noiseGateEnabled

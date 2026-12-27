@@ -62,6 +62,7 @@ object VoiceStudioRecordingBridge {
             equalizerEnabled = false,
             equalizerDb = List(8) { 0f },
             voiceCharacter = VoiceCharacter.fromId(preferences.getInt("voice_character", 0)),
+            neuralNoiseReductionEnabled = preferences.getBoolean("dsp_neural_nr", defaults.neuralNoiseReductionEnabled),
             highPassEnabled = preferences.getBoolean("dsp_highpass", defaults.highPassEnabled),
             windReductionEnabled = preferences.getBoolean("dsp_wind_protection", defaults.windReductionEnabled),
             plosiveProtectionEnabled = preferences.getBoolean("dsp_plosive_protection", defaults.plosiveProtectionEnabled),

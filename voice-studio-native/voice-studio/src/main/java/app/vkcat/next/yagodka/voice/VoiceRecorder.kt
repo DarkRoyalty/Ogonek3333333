@@ -293,18 +293,27 @@ class VoiceRecorder {
         if (config.dsp.windReductionEnabled) active += "Wind Guard"
         if (config.dsp.plosiveProtectionEnabled) active += "Plosive Guard"
         if (config.dsp.deEsserEnabled) active += "De-Esser"
-        if (config.dsp.multibandNoiseReductionEnabled) active += "Multiband NR"
+        if (processor?.rnnoiseActive == true) {
+            active += "RNNoise"
+        } else {
+            if (config.dsp.neuralNoiseReductionEnabled) active += "RNNoise unavailable · fallback"
+            if (config.dsp.multibandNoiseReductionEnabled) active += "Multiband NR"
+        }
         if (config.dsp.noiseGateEnabled) active += "Adaptive Gate"
         if (config.dsp.compressorEnabled) active += "Compressor"
         if (config.dsp.limiterEnabled) active += "Limiter"
-        active += if (noiseSuppressor?.enabled == true) "Android NS" else "Android NS unavailable"
+        active += when {
+            noiseSuppressor?.enabled == true -> "Android NS"
+            processor?.rnnoiseActive == true -> "Android NS bypassed · RNNoise active"
+            else -> "Android NS unavailable"
+        }
         if (echoCanceler?.enabled == true) active += "AEC"
         if (automaticGainControl?.enabled == true) active += "Android AGC"
         return active.joinToString(" · ")
     }
 
     private fun attachCaptureEffects(audioSessionId: Int, config: VoiceRecordingConfig) {
-        if (config.noiseSuppression && NoiseSuppressor.isAvailable()) {
+        if (config.noiseSuppression && processor?.rnnoiseActive != true && NoiseSuppressor.isAvailable()) {
             noiseSuppressor = runCatching {
                 NoiseSuppressor.create(audioSessionId)?.apply { enabled = true }
             }.getOrNull()
@@ -347,6 +356,7 @@ class VoiceRecorder {
         originalWriter = null
         originalEncoder = null
         encoder = null
+        runCatching { processor?.close() }
         processor = null
         captureThread = null
         frameFill = 0

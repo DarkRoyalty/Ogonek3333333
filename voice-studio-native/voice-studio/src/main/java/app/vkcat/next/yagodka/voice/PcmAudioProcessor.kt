@@ -3,6 +3,7 @@ package app.vkcat.next.yagodka.voice
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.pow
+import cn.enaium.rnnoise.createRnnoise
 
 /**
  * Real-time speech DSP, applied to microphone PCM before Opus encoding.
@@ -13,8 +14,23 @@ import kotlin.math.pow
  */
 internal class PcmAudioProcessor(
     private val config: VoiceRecordingConfig,
-) {
+) : AutoCloseable {
     private val settings = config.dsp
+    private var rnnoise = if (
+        config.profile != VoiceRecordingProfile.ORIGINAL && settings.neuralNoiseReductionEnabled
+    ) {
+        val engine = runCatching { createRnnoise() }.getOrNull()
+        if (engine == null) null else runCatching {
+            engine.processFrame(FloatArray(RNNOISE_FRAME_SAMPLES), FloatArray(RNNOISE_FRAME_SAMPLES))
+            engine
+        }.getOrElse {
+            runCatching { engine.close() }
+            null
+        }
+    } else null
+    private val rnnoiseInput = FloatArray(RNNOISE_FRAME_SAMPLES)
+    private val rnnoiseOutput = FloatArray(RNNOISE_FRAME_SAMPLES)
+    val rnnoiseActive: Boolean get() = rnnoise != null
     private val highPass = if (settings.highPassEnabled) Biquad.highPass(SAMPLE_RATE, 78f) else null
     private val characterHighPass = when (settings.voiceCharacter) {
         VoiceCharacter.WARM -> Biquad.highPass(SAMPLE_RATE, 58f)
@@ -126,6 +142,7 @@ internal class PcmAudioProcessor(
 
     fun processInPlace(samples: ShortArray) {
         if (config.profile == VoiceRecordingProfile.ORIGINAL) return
+        applyRnnoise(samples)
 
         for (index in samples.indices) {
             val raw = samples[index] / 32768f
@@ -144,7 +161,7 @@ internal class PcmAudioProcessor(
             }
             for (filter in equalizer) value = filter.process(value)
 
-            if (settings.multibandNoiseReductionEnabled) {
+            if (settings.multibandNoiseReductionEnabled && rnnoise == null) {
                 val lowCut = nrLow.process(value)
                 val midCut = nrMid.process(value)
                 val presenceCut = nrPresence.process(value)
@@ -280,6 +297,36 @@ internal class PcmAudioProcessor(
             else value.coerceIn(-0.999f, 0.999f)
             samples[index] = (value * 32767f).toInt().coerceIn(-32768, 32767).toShort()
         }
+    }
+
+    private fun applyRnnoise(samples: ShortArray) {
+        val denoiser = rnnoise ?: return
+        try {
+            check(denoiser.frameSize == RNNOISE_FRAME_SAMPLES) {
+                "RNNoise frame size changed; expected $RNNOISE_FRAME_SAMPLES samples."
+            }
+            var offset = 0
+            while (offset + RNNOISE_FRAME_SAMPLES <= samples.size) {
+                for (index in 0 until RNNOISE_FRAME_SAMPLES) {
+                    rnnoiseInput[index] = samples[offset + index] / 32768f
+                }
+                denoiser.processFrame(rnnoiseInput, rnnoiseOutput)
+                for (index in 0 until RNNOISE_FRAME_SAMPLES) {
+                    samples[offset + index] = (rnnoiseOutput[index] * 32767f)
+                        .toInt().coerceIn(-32768, 32767).toShort()
+                }
+                offset += RNNOISE_FRAME_SAMPLES
+            }
+        } catch (_: Throwable) {
+            rnnoise = null
+            runCatching { denoiser.close() }
+        }
+    }
+
+    override fun close() {
+        val active = rnnoise
+        rnnoise = null
+        runCatching { active?.close() }
     }
 
     private fun coefficient(milliseconds: Float): Float =
