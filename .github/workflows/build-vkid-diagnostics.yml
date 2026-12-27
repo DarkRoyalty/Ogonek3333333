@@ -8,6 +8,7 @@ on:
       - "voice-studio-native/**"
       - "scripts/integrate_voice_studio.py"
       - "scripts/patch_visibility_settings.py"
+      - "scripts/patch_forwarded_message_lookup.py"
       - ".github/workflows/build-vkid-diagnostics.yml"
   workflow_dispatch:
 
@@ -93,11 +94,14 @@ jobs:
           # The classic phone/email-password and QR login smali is not modified.
           python scripts/integrate_voice_studio.py "$ROOT"
           python scripts/patch_visibility_settings.py "$ROOT"
+          python scripts/patch_forwarded_message_lookup.py "$ROOT"
 
           test -s "$ROOT/smali_classes4/app/vkcat/next/ui/SettingsScreensKt.smali"
           grep -q "VoiceStudioSettingsAction" "$ROOT/smali_classes4/app/vkcat/next/ui/SettingsScreensKt.smali"
           grep -q "VisibilitySettings" "$ROOT/smali_classes4/app/vkcat/next/ui/SettingsScreensKt.smali"
           grep -q "getVideoShortcut" "$ROOT/smali_classes2/app/vkcat/next/ui/LiveConversationPage.smali"
+          grep -q "getOpenHistory" "$ROOT/smali_classes2/app/vkcat/next/ui/ForwardedMessageView.smali"
+          grep -q "unloaded_forward_original" "$ROOT/smali_classes2/app/vkcat/next/ui/ForwardedMessageView.smali"
           grep -q "hide_round_video" "$ROOT/smali_classes4/app/vkcat/next/ui/VisibilitySettings.smali"
           if grep -q "YagodkaMainEntry;->redirectIfAuthenticated" "$ROOT/smali_classes2/app/vkcat/next/ui/MainActivity.smali"; then
             echo "Custom YAGODKA shell redirect must not be present"
