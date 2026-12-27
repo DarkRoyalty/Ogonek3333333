@@ -588,7 +588,7 @@ public final class VkSettingsKt {
         boolean z3 = z;
         page.addView(appearanceChoices);
         if (appearance.getBase() == Theme.AMOLED || !Intrinsics.areEqual(appearance.getColors(), ThemeColors.INSTANCE.preset(appearance.getBase()))) {
-            SettingsKitKt.preferenceNote(mainActivity.getKit$app_release(), page, "Сейчас выбрана тема VKCat. Выбор стандартной темы заменит её цвета.");
+            SettingsKitKt.preferenceNote(mainActivity.getKit$app_release(), page, "Сейчас выбрана тема YAGODKA NEXT. Выбор стандартной темы заменит её цвета.");
         }
         AppearanceTilesKt.settingsSection(mainActivity.getKit$app_release(), page, LocalSettingLabels.TEXT_SIZE);
         LinearLayout linearLayoutPreferenceGroup$default = SettingsKitKt.preferenceGroup$default(mainActivity.getKit$app_release(), page, null, 2, null);
