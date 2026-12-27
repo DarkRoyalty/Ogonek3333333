@@ -31,8 +31,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import androidx.compose.ui.layout.ContentScale
+import android.widget.ImageView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
+import app.vkcat.next.CatApplication
 import androidx.compose.material3.Text
 
 internal object YagodkaColors {
@@ -175,11 +177,10 @@ internal fun YagodkaAvatar(
             contentAlignment = Alignment.Center
         ) {
             if (!url.isNullOrBlank()) {
-                AsyncImage(
-                    model = url,
-                    contentDescription = null,
+                YagodkaRemoteImage(
+                    url = url,
                     modifier = Modifier.fillMaxSize().clip(CircleShape),
-                    contentScale = ContentScale.Crop
+                    sidePx = size.value.toInt()
                 )
             } else {
                 Text(fallback, color = YagodkaColors.Pink, fontSize = (size.value * 0.42f).sp, fontWeight = FontWeight.Bold)
@@ -215,4 +216,29 @@ internal fun YagodkaSectionTitle(
 @Composable
 internal fun YagodkaDivider() {
     Box(Modifier.fillMaxWidth().height(1.dp).background(YagodkaColors.Divider))
+}
+
+@Composable
+internal fun YagodkaRemoteImage(
+    url: String?,
+    modifier: Modifier = Modifier,
+    sidePx: Int = 640
+) {
+    val context = LocalContext.current
+    val images = remember(context.applicationContext) {
+        (context.applicationContext as? CatApplication)?.images
+    }
+    AndroidView(
+        modifier = modifier,
+        factory = { viewContext ->
+            ImageView(viewContext).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
+        },
+        update = { imageView ->
+            if (url.isNullOrBlank()) {
+                imageView.setImageDrawable(null)
+            } else {
+                images?.load(imageView, url, sidePx.coerceIn(1, 2048))
+            }
+        }
+    )
 }
