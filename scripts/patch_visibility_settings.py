@@ -115,6 +115,15 @@ s = s.replace(
 settings.write_text(s, encoding="utf-8")
 
 c = conversation.read_text(encoding="utf-8")
+# Reserve fresh local registers: v1 remains the null sentinel used later.
+method = c.find(".method private final updateRecorder()V")
+if method < 0:
+    raise SystemExit("Could not locate updateRecorder method")
+locals_at = c.find("    .locals 10", method)
+if locals_at < 0 or locals_at > c.find(".end method", method):
+    raise SystemExit("Could not locate updateRecorder local-register declaration")
+c = c[:locals_at] + c[locals_at:].replace("    .locals 10", "    .locals 12", 1)
+
 anchor = r'    invoke-virtual {v2, v0}, Landroid/view/View;->setEnabled(Z)V'
 if "VisibilitySettings;->hideRoundVideo" not in c:
     at = c.find(anchor)
@@ -122,19 +131,19 @@ if "VisibilitySettings;->hideRoundVideo" not in c:
         raise SystemExit("Could not locate recorder enabled-state update")
     end = c.find("\n", at)
     patch = r'''
-    iget-object v0, p0, Lapp/vkcat/next/ui/LiveConversationPage;->host:Lapp/vkcat/next/ui/MainActivity;
-    invoke-static {v0}, Lapp/vkcat/next/ui/VisibilitySettings;->hideRoundVideo(Landroid/content/Context;)Z
-    move-result v0
-    iget-object v1, p0, Lapp/vkcat/next/ui/LiveConversationPage;->recorder:Lapp/vkcat/next/recording/InlineRecorder;
-    invoke-virtual {v1}, Lapp/vkcat/next/recording/InlineRecorder;->getVideoShortcut()Landroid/view/View;
-    move-result-object v1
-    if-eqz v0, :visibility_round_video_show
-    const/16 v0, 0x8
+    iget-object v10, p0, Lapp/vkcat/next/ui/LiveConversationPage;->host:Lapp/vkcat/next/ui/MainActivity;
+    invoke-static {v10}, Lapp/vkcat/next/ui/VisibilitySettings;->hideRoundVideo(Landroid/content/Context;)Z
+    move-result v10
+    iget-object v11, p0, Lapp/vkcat/next/ui/LiveConversationPage;->recorder:Lapp/vkcat/next/recording/InlineRecorder;
+    invoke-virtual {v11}, Lapp/vkcat/next/recording/InlineRecorder;->getVideoShortcut()Landroid/view/View;
+    move-result-object v11
+    if-eqz v10, :visibility_round_video_show
+    const/16 v10, 0x8
     goto :visibility_round_video_apply
     :visibility_round_video_show
-    const/4 v0, 0x0
+    const/4 v10, 0x0
     :visibility_round_video_apply
-    invoke-virtual {v1, v0}, Landroid/view/View;->setVisibility(I)V
+    invoke-virtual {v11, v10}, Landroid/view/View;->setVisibility(I)V
 '''
     c = c[:end + 1] + patch + c[end + 1:]
 conversation.write_text(c, encoding="utf-8")
