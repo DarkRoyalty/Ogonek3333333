@@ -179,7 +179,7 @@ public final class NativeLoginScreen implements AutoCloseable {
         boolean z6 = state.getStatus() == VkAuthStatus.CHALLENGE_REQUIRED || state.getChallenge() != null;
         EditText editText2 = editText;
         if (z && state.getStatus() == VkAuthStatus.AUTHORIZING) {
-            strNativeLoginError = "Завершите вход в браузере. После подтверждения вы вернётесь в VK CAT.";
+            strNativeLoginError = "Завершите вход в браузере. После подтверждения вы вернётесь в YAGODKA NEXT.";
         } else if (state.getBusy()) {
             strNativeLoginError = state.getStatus() == VkAuthStatus.SAVING ? "Завершаем вход…" : "Выполняем вход…";
         } else if (vkAuthChallenge != null) {
