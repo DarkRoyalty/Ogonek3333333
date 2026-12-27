@@ -1,245 +1,197 @@
 package app.vkcat.next.yagodka.host
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RadialGradient
+import android.graphics.Shader
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
+import android.view.View
+import android.widget.FrameLayout
 import android.widget.ImageView
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.viewinterop.AndroidView
+import android.widget.LinearLayout
+import android.widget.TextView
 import app.vkcat.next.CatApplication
-import androidx.compose.material3.Text
 
 internal object YagodkaColors {
-    val Background = Color(0xFF0E0810)
-    val Surface = Color(0xFF1A101D)
-    val Glass = Color.White.copy(alpha = 0.035f)
-    val GlassStrong = Color.White.copy(alpha = 0.075f)
-    val Border = Color(0x29FF8CDC)
-    val Divider = Color.White.copy(alpha = 0.06f)
-    val Pink = Color(0xFFFF4DB8)
-    val Violet = Color(0xFFB03AE0)
-    val Purple = Color(0xFF7A2BD9)
-    val Text = Color(0xFFF9F2FA)
-    val Muted = Color(0xFFB8AABF)
-    val Green = Color(0xFF3DDC84)
-    val Blue = Color(0xFF55A7FF)
-    val Gradient = Brush.linearGradient(listOf(Pink, Violet, Purple))
+    const val BACKGROUND = 0xFF0E0810.toInt()
+    const val SURFACE = 0xFF1A101D.toInt()
+    const val GLASS = 0x09FFFFFF
+    const val GLASS_STRONG = 0x14FFFFFF
+    const val BORDER = 0x29FF8CDC
+    const val DIVIDER = 0x0FFFFFFF
+    const val PINK = 0xFFFF4DB8.toInt()
+    const val VIOLET = 0xFFB03AE0.toInt()
+    const val PURPLE = 0xFF7A2BD9.toInt()
+    const val TEXT = 0xFFF9F2FA.toInt()
+    const val MUTED = 0xFFB8AABF.toInt()
+    const val GREEN = 0xFF3DDC84.toInt()
+    const val BLUE = 0xFF55A7FF.toInt()
 }
 
-@Composable
-internal fun YagodkaTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = darkColorScheme(
-            primary = YagodkaColors.Pink,
-            secondary = YagodkaColors.Violet,
-            background = YagodkaColors.Background,
-            surface = YagodkaColors.Surface,
-            onPrimary = Color.White,
-            onBackground = YagodkaColors.Text,
-            onSurface = YagodkaColors.Text,
-            onSurfaceVariant = YagodkaColors.Muted,
-            error = Color(0xFFFF6B88)
-        ),
-        typography = Typography(),
-        content = content
-    )
+internal fun dp(context: Context, value: Float): Int =
+    (value * context.resources.displayMetrics.density + 0.5f).toInt()
+
+internal fun roundedDrawable(
+    fill: Int,
+    stroke: Int = YagodkaColors.BORDER,
+    radiusDp: Float = 18f,
+    context: Context
+): GradientDrawable = GradientDrawable().apply {
+    setColor(fill)
+    cornerRadius = dp(context, radiusDp).toFloat()
+    setStroke(dp(context, 1f), stroke)
 }
 
-@Composable
-internal fun YagodkaScreenBackground(content: @Composable BoxScope.() -> Unit) {
-    Box(
-        Modifier.fillMaxSize().background(YagodkaColors.Background)
-    ) {
-        Box(
-            Modifier.align(Alignment.TopCenter).size(420.dp)
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(Color(0x59BE288C), Color(0x24700F60), Color.Transparent)
-                    ),
-                    CircleShape
-                )
-        )
-        Box(
-            Modifier.align(Alignment.BottomCenter).size(340.dp)
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(Color(0x26FF3CB4), Color.Transparent)
-                    ),
-                    CircleShape
-                )
-        )
-        content()
+internal fun gradientDrawable(context: Context, radiusDp: Float = 20f): GradientDrawable =
+    GradientDrawable(
+        GradientDrawable.Orientation.TL_BR,
+        intArrayOf(YagodkaColors.PINK, YagodkaColors.VIOLET, YagodkaColors.PURPLE)
+    ).apply {
+        cornerRadius = dp(context, radiusDp).toFloat()
+        setStroke(dp(context, 1f), 0x33FFFFFF)
     }
+
+internal fun label(
+    context: Context,
+    value: CharSequence,
+    sizeSp: Float = 14f,
+    color: Int = YagodkaColors.TEXT,
+    bold: Boolean = false
+): TextView = TextView(context).apply {
+    text = value
+    textSize = sizeSp
+    setTextColor(color)
+    if (bold) typeface = Typeface.create("sans-serif", Typeface.BOLD)
+    includeFontPadding = false
+    gravity = Gravity.CENTER_VERTICAL
 }
 
-@Composable
-internal fun YagodkaGlassCard(
-    modifier: Modifier = Modifier,
-    radius: Dp = 20.dp,
-    content: @Composable () -> Unit
-) {
-    Surface(
-        modifier = modifier.shadow(12.dp, RoundedCornerShape(radius), ambientColor = YagodkaColors.Pink.copy(alpha = 0.08f)),
-        shape = RoundedCornerShape(radius),
-        color = YagodkaColors.Glass,
-        border = BorderStroke(1.dp, YagodkaColors.Border),
-        content = content
-    )
-}
+internal fun vertical(context: Context, paddingDp: Float = 0f): LinearLayout =
+    LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        if (paddingDp > 0f) setPadding(dp(context, paddingDp), dp(context, paddingDp), dp(context, paddingDp), dp(context, paddingDp))
+    }
 
-@Composable
-internal fun YagodkaGradientCard(
-    modifier: Modifier = Modifier,
-    radius: Dp = 24.dp,
-    content: @Composable () -> Unit
-) {
-    Surface(
-        modifier = modifier.shadow(18.dp, RoundedCornerShape(radius), ambientColor = YagodkaColors.Pink.copy(alpha = 0.2f)),
-        shape = RoundedCornerShape(radius),
-        color = Color.Transparent,
-        contentColor = Color.White,
-        content = {
-            Box(
-                Modifier.background(YagodkaColors.Gradient).border(
-                    1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(radius)
-                )
-            ) { content() }
-        }
-    )
-}
+internal fun horizontal(context: Context): LinearLayout =
+    LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+    }
 
-@Composable
-internal fun YagodkaPill(
-    text: String,
-    modifier: Modifier = Modifier,
+internal fun glassCard(context: Context, radiusDp: Float = 20f, paddingDp: Float = 12f): LinearLayout =
+    vertical(context, paddingDp).apply {
+        background = roundedDrawable(YagodkaColors.GLASS, YagodkaColors.BORDER, radiusDp, context)
+        elevation = dp(context, 7f).toFloat()
+    }
+
+internal fun pillText(
+    context: Context,
+    value: String,
     active: Boolean = false,
     onClick: (() -> Unit)? = null
-) {
-    val shape = RoundedCornerShape(999.dp)
-    Box(
-        modifier
-            .clip(shape)
-            .then(if (active) Modifier.background(YagodkaColors.Gradient, shape) else Modifier.background(YagodkaColors.GlassStrong, shape))
-            .border(1.dp, if (active) Color.White.copy(alpha = 0.18f) else YagodkaColors.Border, shape)
-            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
-            .padding(horizontal = 16.dp, vertical = 9.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(text, color = YagodkaColors.Text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-    }
+): TextView = label(context, value, 12f, YagodkaColors.TEXT, true).apply {
+    gravity = Gravity.CENTER
+    setPadding(dp(context, 16f), dp(context, 9f), dp(context, 16f), dp(context, 9f))
+    background = if (active) gradientDrawable(context, 999f) else roundedDrawable(YagodkaColors.GLASS_STRONG, YagodkaColors.BORDER, 999f, context)
+    if (onClick != null) setOnClickListener { onClick() }
 }
 
-@Composable
-internal fun YagodkaAvatar(
+internal fun avatarView(
+    context: Context,
     url: String?,
-    size: Dp,
-    modifier: Modifier = Modifier,
-    ring: Boolean = false,
-    fallback: String = "♡"
-) {
-    Box(
-        modifier.size(size).then(
-            if (ring) Modifier.background(YagodkaColors.Gradient, CircleShape).padding(2.dp)
-            else Modifier
-        ),
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            Modifier.fillMaxSize().clip(CircleShape).background(YagodkaColors.Surface),
-            contentAlignment = Alignment.Center
-        ) {
-            if (!url.isNullOrBlank()) {
-                YagodkaRemoteImage(
-                    url = url,
-                    modifier = Modifier.fillMaxSize().clip(CircleShape),
-                    sidePx = size.value.toInt()
-                )
-            } else {
-                Text(fallback, color = YagodkaColors.Pink, fontSize = (size.value * 0.42f).sp, fontWeight = FontWeight.Bold)
-            }
+    sizeDp: Float,
+    images: CatApplication.Images? = null,
+    ring: Boolean = false
+): FrameLayout {
+    val size = dp(context, sizeDp)
+    val outer = FrameLayout(context).apply {
+        layoutParams = LinearLayout.LayoutParams(size, size)
+        if (ring) {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(YagodkaColors.PINK, YagodkaColors.VIOLET, YagodkaColors.PURPLE)
+            ).apply { shape = GradientDrawable.OVAL }
+            setPadding(dp(context, 2f), dp(context, 2f), dp(context, 2f), dp(context, 2f))
         }
+    }
+    val image = ImageView(context).apply {
+        scaleType = ImageView.ScaleType.CENTER_CROP
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(YagodkaColors.SURFACE)
+        }
+        clipToOutline = true
+    }
+    outer.addView(image, FrameLayout.LayoutParams(-1, -1))
+    if (!url.isNullOrBlank()) {
+        runCatching { images?.load(image, url, dp(context, sizeDp * 2f).coerceIn(1, 2048)) }
+    } else {
+        image.setImageDrawable(null)
+    }
+    return outer
+}
+
+internal class YagodkaGlowBackgroundView(context: Context) : View(context) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        canvas.drawColor(YagodkaColors.BACKGROUND)
+        val top = RadialGradient(
+            width * 0.5f, 0f, width * 0.95f,
+            intArrayOf(0x59BE288C, 0x24700F60, 0x000E0810),
+            null, Shader.TileMode.CLAMP
+        )
+        paint.shader = top
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+        val bottom = RadialGradient(
+            width * 0.55f, height.toFloat(), width * 0.8f,
+            intArrayOf(0x26FF3CB4, 0x000E0810),
+            null, Shader.TileMode.CLAMP
+        )
+        paint.shader = bottom
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+        paint.shader = null
     }
 }
 
-@Composable
-internal fun YagodkaSectionTitle(
-    title: String,
-    action: String? = null,
-    onAction: (() -> Unit)? = null
-) {
-    Row(
-        Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 9.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(title, color = YagodkaColors.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.weight(1f))
-        if (action != null) {
-            Text(
-                action,
-                color = YagodkaColors.Pink,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = if (onAction != null) Modifier.clickable { onAction() } else Modifier
-            )
+internal class YagodkaAnimeArtView(context: Context) : View(context) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val w = width.toFloat()
+        val h = height.toFloat()
+        val cx = w * 0.5f
+        val cy = h * 0.53f
+        paint.color = 0x55320A39
+        canvas.drawCircle(cx, cy, w * 0.48f, paint)
+        paint.color = 0x66FF8CDC
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = dp(context, 2f).toFloat()
+        canvas.drawCircle(cx, cy, w * 0.43f, paint)
+        paint.style = Paint.Style.FILL
+        paint.color = 0xFF541B65.toInt()
+        canvas.drawOval(w * 0.18f, h * 0.08f, w * 0.82f, h * 0.8f, paint)
+        paint.color = 0xFFFFD8ED.toInt()
+        canvas.drawOval(w * 0.23f, h * 0.27f, w * 0.77f, h * 0.84f, paint)
+        val hair = Path().apply {
+            moveTo(w * 0.2f, h * 0.56f)
+            cubicTo(w * 0.08f, h * 0.08f, w * 0.88f, h * 0.02f, w * 0.82f, h * 0.58f)
+            cubicTo(w * 0.67f, h * 0.36f, w * 0.57f, h * 0.28f, w * 0.5f, h * 0.3f)
+            cubicTo(w * 0.4f, h * 0.48f, w * 0.3f, h * 0.48f, w * 0.2f, h * 0.56f)
+            close()
         }
+        paint.color = 0xFF3B1746.toInt()
+        canvas.drawPath(hair, paint)
+        paint.color = 0xFF55204C.toInt()
+        canvas.drawCircle(w * 0.4f, h * 0.58f, w * 0.025f, paint)
+        canvas.drawCircle(w * 0.6f, h * 0.58f, w * 0.025f, paint)
+        paint.color = YagodkaColors.PINK
+        canvas.drawCircle(w * 0.77f, h * 0.22f, w * 0.08f, paint)
+        paint.color = 0xFFFFD5EA.toInt()
+        canvas.drawCircle(w * 0.77f, h * 0.22f, w * 0.04f, paint)
     }
-}
-
-@Composable
-internal fun YagodkaDivider() {
-    Box(Modifier.fillMaxWidth().height(1.dp).background(YagodkaColors.Divider))
-}
-
-@Composable
-internal fun YagodkaRemoteImage(
-    url: String?,
-    modifier: Modifier = Modifier,
-    sidePx: Int = 640
-) {
-    val context = LocalContext.current
-    val images = remember(context.applicationContext) {
-        (context.applicationContext as? CatApplication)?.images
-    }
-    AndroidView(
-        modifier = modifier,
-        factory = { viewContext ->
-            ImageView(viewContext).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
-        },
-        update = { imageView ->
-            if (url.isNullOrBlank()) {
-                imageView.setImageDrawable(null)
-            } else {
-                images?.load(imageView, url, sidePx.coerceIn(1, 2048))
-            }
-        }
-    )
 }
