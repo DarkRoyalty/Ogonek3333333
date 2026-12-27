@@ -7,8 +7,8 @@ import kotlin.math.pow
  * before Opus encoding; these controls are not playback-only decorations.
  */
 data class VoiceDspSettings(
-    val equalizerEnabled: Boolean = true,
-    val equalizerDb: List<Float> = listOf(-1f, 0f, 0f, 1f, 2f, 2f, 1f, 0f),
+    val equalizerEnabled: Boolean = false,
+    val equalizerDb: List<Float> = List(8) { 0f },
     val highPassEnabled: Boolean = true,
     val compressorEnabled: Boolean = true,
     val compressorThresholdDb: Float = -18f,
@@ -36,26 +36,21 @@ data class VoiceDspSettings(
 
         fun preset(name: String): VoiceDspSettings = when (name) {
             "Тёплый" -> VoiceDspSettings(
-                equalizerDb = listOf(-1f, 1f, 2f, 1f, 0f, 1f, 0f, -1f),
                 compressorThresholdDb = -20f, compressorRatio = 2.5f,
                 compressorAttackMs = 16f, compressorReleaseMs = 140f,
                 compressorMakeupDb = 2f, noiseGateEnabled = true,
             )
             "Эфир" -> VoiceDspSettings(
-                equalizerDb = listOf(-3f, -1f, 0f, 1f, 2f, 3f, 2f, 1f),
                 compressorThresholdDb = -22f, compressorRatio = 3.5f,
                 compressorAttackMs = 6f, compressorReleaseMs = 85f,
                 compressorMakeupDb = 3f, noiseGateEnabled = true,
             )
             "Мягкая речь" -> VoiceDspSettings(
-                equalizerDb = listOf(-2f, -1f, 0f, 1f, 2f, 2f, 1f, 0f),
                 compressorThresholdDb = -19f, compressorRatio = 2.2f,
                 compressorAttackMs = 22f, compressorReleaseMs = 180f,
                 compressorMakeupDb = 2f, noiseGateEnabled = false,
             )
             else -> VoiceDspSettings(
-                equalizerEnabled = false,
-                equalizerDb = List(8) { 0f },
                 highPassEnabled = false,
                 compressorEnabled = false,
                 compressorThresholdDb = -18f,
