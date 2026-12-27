@@ -107,8 +107,8 @@ for group, rows in groups:
             out += [
                 "    invoke-static {v0}, Lapp/vkcat/next/ui/VisibilitySettings;->hideRoundVideo(Landroid/content/Context;)Z",
                 "    move-result v10",
-                "    new-instance v14, Lapp/vkcat/next/ui/VisibilitySettings$ExternalSyntheticLambda0;",
-                "    invoke-direct {v14, v0}, Lapp/vkcat/next/ui/VisibilitySettings$ExternalSyntheticLambda0;-><init>(Lapp/vkcat/next/ui/MainActivity;)V",
+                "    new-instance v14, Lapp/vkcat/next/ui/VisibilitySettings$$ExternalSyntheticLambda0;",
+                "    invoke-direct {v14, v0}, Lapp/vkcat/next/ui/VisibilitySettings$$ExternalSyntheticLambda0;-><init>(Lapp/vkcat/next/ui/MainActivity;)V",
                 '    const-string v7, "Скрыть запись видеокружков"',
                 "    invoke-static {v0, v3, v7, v10, v14}, Lapp/vkcat/next/ui/SettingsScreensKt;->toggle(Lapp/vkcat/next/ui/MainActivity;Landroid/widget/LinearLayout;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V",
             ]
