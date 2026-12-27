@@ -282,12 +282,12 @@ screen_patch = """    invoke-static/range {v18 .. v29}, Lapp/vkcat/next/ui/Setti
     invoke-virtual {v0}, Lapp/vkcat/next/ui/MainActivity;->getKit$app_release()Lapp/vkcat/next/ui/UiKit;
     move-result-object v18
     const-string v20, "\\u0414\\u043b\\u044f \\u0434\\u043d\\u0435\\u0432\\u043d\\u043e\\u0439 \\u0442\\u0435\\u043c\\u044b"
-    const/4 v21, 0x0
+    const/16 v21, 0x0
     const-string v22, "\\u0410\\u0432\\u0442\\u043e\\u043c\\u0430\\u0442\\u0438\\u0447\\u0435\\u0441\\u043a\\u0438 \\u0432\\u043a\\u043b\\u044e\\u0447\\u0430\\u0442\\u044c \\u0432 \\u0441\\u0432\\u0435\\u0442\\u043b\\u043e\\u043c \\u0440\\u0435\\u0436\\u0438\\u043c\\u0435"
-    const/4 v23, 0x0
-    const/4 v24, 0x0
-    const/4 v25, 0x0
-    const/4 v26, 0x0
+    const/16 v23, 0x0
+    const/16 v24, 0x0
+    const/16 v25, 0x0
+    const/16 v26, 0x0
     move-object/from16 v27, v5
     const/16 v28, 0xf0
     const/16 v29, 0x0
@@ -300,12 +300,12 @@ screen_patch = """    invoke-static/range {v18 .. v29}, Lapp/vkcat/next/ui/Setti
     invoke-virtual {v0}, Lapp/vkcat/next/ui/MainActivity;->getKit$app_release()Lapp/vkcat/next/ui/UiKit;
     move-result-object v18
     const-string v20, "\\u0414\\u043b\\u044f \\u043d\\u043e\\u0447\\u043d\\u043e\\u0439 \\u0442\\u0435\\u043c\\u044b"
-    const/4 v21, 0x0
+    const/16 v21, 0x0
     const-string v22, "\\u0410\\u0432\\u0442\\u043e\\u043c\\u0430\\u0442\\u0438\\u0447\\u0435\\u0441\\u043a\\u0438 \\u0432\\u043a\\u043b\\u044e\\u0447\\u0430\\u0442\\u044c \\u0432 \\u0442\\u0451\\u043c\\u043d\\u043e\\u043c \\u0440\\u0435\\u0436\\u0438\\u043c\\u0435"
-    const/4 v23, 0x0
-    const/4 v24, 0x0
-    const/4 v25, 0x0
-    const/4 v26, 0x0
+    const/16 v23, 0x0
+    const/16 v24, 0x0
+    const/16 v25, 0x0
+    const/16 v26, 0x0
     move-object/from16 v27, v5
     const/16 v28, 0xf0
     const/16 v29, 0x0
