@@ -887,7 +887,7 @@
 .method private final chooseDocument(Lapp/vkcat/next/ui/PhotoExportCancellation;)V
     .locals 6
 
-    const-string v0, "VKCAT-"
+    const-string v0, "YAGODKA-"
 
     const-string v1, "chat-video-"
 
