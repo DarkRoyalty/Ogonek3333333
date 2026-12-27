@@ -46,7 +46,8 @@ lambda_source = r""".class public final Lapp/vkcat/next/ui/ChatFoldersMenuLambda
 .method public final invoke()Ljava/lang/Object;
     .locals 3
     iget-object v0, p0, Lapp/vkcat/next/ui/ChatFoldersMenuLambda;->page:Lapp/vkcat/next/ui/LiveChatsPage;
-    iget-object v1, v0, Lapp/vkcat/next/ui/LiveChatsPage;->host:Lapp/vkcat/next/ui/MainActivity;
+    invoke-static {v0}, Lapp/vkcat/next/ui/LiveChatsPage;->access$getHost$p(Lapp/vkcat/next/ui/LiveChatsPage;)Lapp/vkcat/next/ui/MainActivity;
+    move-result-object v1
     iget-object v0, p0, Lapp/vkcat/next/ui/ChatFoldersMenuLambda;->conversation:Lapp/vkcat/next/domain/service/VkConversation;
     invoke-virtual {v0}, Lapp/vkcat/next/domain/service/VkConversation;->getPeerId()J
     move-result-wide v2
