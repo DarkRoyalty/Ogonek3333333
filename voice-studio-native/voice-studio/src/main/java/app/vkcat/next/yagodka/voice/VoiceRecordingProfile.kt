@@ -16,13 +16,13 @@ enum class VoiceRecordingProfile(val id: Int, val usesSpeechAudioSource: Boolean
 
     companion object {
         fun fromId(id: Int): VoiceRecordingProfile =
-            values().firstOrNull { it.id == id } ?: CLEAN
+            values().firstOrNull { it.id == id } ?: STUDIO
     }
 }
 
 data class VoiceRecordingConfig(
-    val profile: VoiceRecordingProfile = VoiceRecordingProfile.CLEAN,
-    val bitrateKbps: Int = 96,
+    val profile: VoiceRecordingProfile = VoiceRecordingProfile.STUDIO,
+    val bitrateKbps: Int = 48,
     val noiseSuppression: Boolean = true,
     val echoCancellation: Boolean = true,
     val automaticGainControl: Boolean = false,
