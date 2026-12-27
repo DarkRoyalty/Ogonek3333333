@@ -5119,7 +5119,7 @@
 
     check-cast v1, Landroid/content/Context;
 
-    const-string v3, "VK CAT music"
+    const-string v3, "YAGODKA NEXT music"
 
     invoke-direct {v0, v1, v3}, Landroid/media/session/MediaSession;-><init>(Landroid/content/Context;Ljava/lang/String;)V
 
