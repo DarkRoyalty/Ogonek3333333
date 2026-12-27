@@ -42,6 +42,8 @@ if(NOT _clockdrift_header_content MATCHES "#include <cstddef>")
     string(REPLACE "#include <array>" "#include <array>\n#include <cstddef>"
         _clockdrift_header_content "${_clockdrift_header_content}")
     file(WRITE "${_clockdrift_header}" "${_clockdrift_header_content}")
+endif()
+
 # The extracted task-queue header uses uint32_t without including <cstdint>.
 set(_task_queue_header "${webrtc_apm_source_SOURCE_DIR}/api/task_queue/task_queue_base.h")
 file(READ "${_task_queue_header}" _task_queue_header_content)
@@ -51,7 +53,6 @@ if(NOT _task_queue_header_content MATCHES "#include <cstdint>")
     file(WRITE "${_task_queue_header}" "${_task_queue_header_content}")
 endif()
 
-endif()
 if(ANDROID)
     add_library(yagodka_webrtc_apm SHARED ApmEngine.cpp apm_jni.cpp)
     target_include_directories(yagodka_webrtc_apm PRIVATE
