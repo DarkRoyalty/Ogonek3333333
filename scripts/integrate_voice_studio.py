@@ -12,6 +12,7 @@ ET.register_namespace("android", android_uri)
 tree = ET.parse(manifest_path)
 manifest = tree.getroot()
 # Keep the application compatible with the project's Android 8.0+ baseline.
+# Packaging CI also verifies v1/v2/v3 signatures and Android API 26 minimum.
 # The APK signing schemes are configured separately in the packaging workflow.
 uses_sdk = manifest.find("uses-sdk")
 if uses_sdk is None:
