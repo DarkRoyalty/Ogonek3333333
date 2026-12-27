@@ -94,6 +94,20 @@ if(NOT _task_queue_header_content MATCHES "#include <cstdint>")
     file(WRITE "${_task_queue_header}" "${_task_queue_header_content}")
 endif()
 
+# Android NDK exposes sysconf/_SC_NPROCESSORS_ONLN through unistd.h.
+# The pinned extraction guards this include for WEBRTC_LINUX, not WEBRTC_ANDROID.
+if(ANDROID)
+    set(_cpu_info_file "${webrtc_apm_source_SOURCE_DIR}/system_wrappers/source/cpu_info.cc")
+    file(READ "${_cpu_info_file}" _cpu_info_content)
+    if(NOT _cpu_info_content MATCHES "#include <unistd[.]h>")
+        string(REPLACE
+            "#include \"system_wrappers/include/cpu_info.h\""
+            "#include \"system_wrappers/include/cpu_info.h\"\n#include <unistd.h>"
+            _cpu_info_content "${_cpu_info_content}")
+        file(WRITE "${_cpu_info_file}" "${_cpu_info_content}")
+    endif()
+endif()
+
 # Upstream uses prctl() for Android thread names but only includes its header
 # under WEBRTC_LINUX. Android has the same sys/prctl.h API.
 if(ANDROID)
