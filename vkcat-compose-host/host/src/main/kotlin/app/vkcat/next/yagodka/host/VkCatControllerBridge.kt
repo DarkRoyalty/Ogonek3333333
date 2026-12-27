@@ -82,7 +82,7 @@ internal class VkCatControllerBridge(private val app: CatApplication) {
         fun uploadAt(index: Int) {
             if (index >= uris.size) {
                 val error = messages.sendFromUser("", references, null, null)
-                if (error == null) messages.refreshAfterSend(peerId)
+                if (error == null) messages.refreshHistory()
                 onComplete(error)
                 return
             }
