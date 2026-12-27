@@ -122,9 +122,17 @@ jobs:
             work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk | tee work/report/signature.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging \
             work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk | tee work/report/package.txt
+          grep -Fq "application-label:'YAGODKA NEXT 2.0'" work/report/package.txt
+          grep -Fq "versionName='YAGODKA NEXT 2.0'" work/report/package.txt
           unzip -t work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk > work/report/zip-integrity.txt
           unzip -l work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk | grep -E 'classes[0-9]*[.]dex' | tee work/report/dex-files.txt
           grep -q 'classes5.dex' work/report/dex-files.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump resources work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk > work/report/resources.txt
+          grep -q 'ic_launcher_yagodka' work/report/resources.txt
+          if strings -a work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk | grep -F 'VK CAT'; then
+            echo "Old VK CAT display string remains in final APK"
+            exit 1
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
