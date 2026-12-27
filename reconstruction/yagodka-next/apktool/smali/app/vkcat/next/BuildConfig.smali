@@ -16,7 +16,7 @@
 
 .field public static final VERSION_CODE:I = 0xa
 
-.field public static final VERSION_NAME:Ljava/lang/String; = "VK CAT 2.2.4-test"
+.field public static final VERSION_NAME:Ljava/lang/String; = "YAGODKA NEXT 2.0"
 
 
 # direct methods
