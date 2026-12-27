@@ -66,6 +66,12 @@ class VkCatYagodkaHostActivity : Activity() {
     }
 
     internal fun navigate(next: HostPage) {
+        // Voice recording and DSP already live in the original VK CAT Voice Studio Activity.
+        // Never show a second, decorative recorder page in the host.
+        if (next == HostPage.VOICE) {
+            openVoiceStudio()
+            return
+        }
         if (page == HostPage.CHAT && selectedPeer != 0L) {
             bridge.closeConversation(selectedPeer)
             bridge.setMessagesVisible(false, false)
