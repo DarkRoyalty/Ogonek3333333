@@ -10,6 +10,14 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(webrtc_apm_source)
 
+# The pinned source collector includes the Windows-only rtc_base/win32.cc on
+# non-Windows platforms. Remove that translation unit for Android and host builds.
+if(NOT WIN32)
+    get_target_property(_webrtc_apm_platform_sources webrtc_apm SOURCES)
+    list(FILTER _webrtc_apm_platform_sources EXCLUDE REGEX "win32[.]cc$")
+    set_property(TARGET webrtc_apm PROPERTY SOURCES "${_webrtc_apm_platform_sources}")
+endif()
+
 # The extraction's UNIX source filter accidentally retains Apple/libevent task queues.
 # Linux uses the stdlib task queue; remove only those two unrelated translation units.
 if(UNIX AND NOT APPLE AND NOT ANDROID)
