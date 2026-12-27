@@ -37,6 +37,7 @@ class VkCatYagodkaHostActivity : Activity() {
     internal var pendingSentDraft: String? = null
     internal var chatScrollY = 0
     internal var messagesSearch = ""
+    internal var communitiesSearch = ""
     internal var feedSection = NewsfeedSection.HOME
     internal var communitiesRecommendations = false
 
