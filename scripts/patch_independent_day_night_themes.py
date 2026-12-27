@@ -1,0 +1,264 @@
+#!/usr/bin/env python3
+"""Add independent day/night assignments for built-in and saved custom themes."""
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1])
+ui = root / "smali_classes2/app/vkcat/next/ui"
+main = ui / "MainActivity.smali"
+screens = ui / "CustomizationScreensKt.smali"
+store = ui / "ThemeModeStore.smali"
+click = ui / "ThemeModeStore$AssignClick.smali"
+apply_lambda = ui / "ThemeModeStore$Apply.smali"
+
+main_text = main.read_text(encoding="utf-8")
+screens_text = screens.read_text(encoding="utf-8")
+
+store_text = r""".class public final Lapp/vkcat/next/ui/ThemeModeStore;
+.super Ljava/lang/Object;
+
+.method public static assign(Landroid/content/Context;Ljava/lang/String;Z)V
+    .locals 3
+
+    const-string v0, "yagodka_theme_modes"
+    const/4 v1, 0x0
+    invoke-interface {p0, v0, v1}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
+    move-result-object v0
+
+    invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
+    move-result-object v0
+
+    if-eqz p2, :day_key
+    const-string v1, "night_theme_id"
+    goto :put_key
+
+    :day_key
+    const-string v1, "day_theme_id"
+
+    :put_key
+    invoke-interface {v0, v1, p1}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+    move-result-object v0
+    invoke-interface {v0}, Landroid/content/SharedPreferences$Editor;->apply()V
+    return-void
+.end method
+
+.method public static applyForCurrentMode(Lapp/vkcat/next/ui/MainActivity;)V
+    .locals 10
+
+    invoke-virtual {p0}, Lapp/vkcat/next/ui/MainActivity;->getStorageReady$app_release()Z
+    move-result v0
+    if-eqz v0, :done
+
+    invoke-virtual {p0}, Lapp/vkcat/next/ui/MainActivity;->getResources()Landroid/content/res/Resources;
+    move-result-object v0
+    invoke-virtual {v0}, Landroid/content/res/Resources;->getConfiguration()Landroid/content/res/Configuration;
+    move-result-object v0
+    iget v0, v0, Landroid/content/res/Configuration;->uiMode:I
+    and-int/lit8 v0, v0, 0x30
+
+    const/16 v1, 0x20
+    if-ne v0, v1, :day_mode
+
+    const-string v1, "night_theme_id"
+    goto :read_key
+
+    :day_mode
+    const-string v1, "day_theme_id"
+
+    :read_key
+    const-string v2, "yagodka_theme_modes"
+    const/4 v3, 0x0
+    invoke-virtual {p0, v2, v3}, Lapp/vkcat/next/ui/MainActivity;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
+    move-result-object v2
+    invoke-interface {v2, v1, v3}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v1
+    if-eqz v1, :done
+
+    invoke-virtual {p0}, Lapp/vkcat/next/ui/MainActivity;->getState$app_release()Lapp/vkcat/next/domain/Snapshot;
+    move-result-object v2
+    if-eqz v2, :done
+
+    invoke-virtual {v2}, Lapp/vkcat/next/domain/Snapshot;->getPreferences()Lapp/vkcat/next/domain/Preferences;
+    move-result-object v3
+    invoke-virtual {v3}, Lapp/vkcat/next/domain/Preferences;->getSavedThemes()Ljava/util/List;
+    move-result-object v4
+    invoke-interface {v4}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+    move-result-object v4
+
+    :find_theme
+    invoke-interface {v4}, Ljava/util/Iterator;->hasNext()Z
+    move-result v5
+    if-eqz v5, :done
+
+    invoke-interface {v4}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+    move-result-object v5
+    check-cast v5, Lapp/vkcat/next/domain/SavedTheme;
+    invoke-virtual {v5}, Lapp/vkcat/next/domain/SavedTheme;->getId()Ljava/lang/String;
+    move-result-object v6
+    invoke-static {v6, v1}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
+    move-result v6
+    if-nez v6, :theme_found
+    goto :find_theme
+
+    :theme_found
+    invoke-virtual {v3}, Lapp/vkcat/next/domain/Preferences;->getAppearance()Lapp/vkcat/next/domain/Appearance;
+    move-result-object v6
+    invoke-virtual {v5}, Lapp/vkcat/next/domain/SavedTheme;->getAppearance()Lapp/vkcat/next/domain/Appearance;
+    move-result-object v7
+    invoke-static {v6, v7}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
+    move-result v6
+    if-eqz v6, :apply_theme
+
+    invoke-virtual {v3}, Lapp/vkcat/next/domain/Preferences;->getWallpaperId()Ljava/lang/String;
+    move-result-object v6
+    invoke-virtual {v5}, Lapp/vkcat/next/domain/SavedTheme;->getWallpaperId()Ljava/lang/String;
+    move-result-object v7
+    invoke-static {v6, v7}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
+    move-result v6
+    if-nez v6, :done
+
+    :apply_theme
+    new-instance v6, Lapp/vkcat/next/ui/ThemeModeStore$Apply;
+    invoke-direct {v6, v1}, Lapp/vkcat/next/ui/ThemeModeStore$Apply;-><init>(Ljava/lang/String;)V
+
+    const/4 v7, 0x0
+    const/4 v8, 0x0
+    invoke-virtual {p0, v7, v8, v8, v6}, Lapp/vkcat/next/ui/MainActivity;->change$app_release(ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
+
+    :done
+    return-void
+.end method
+"""
+
+click_text = r""".class public final Lapp/vkcat/next/ui/ThemeModeStore$AssignClick;
+.super Lkotlin/jvm/internal/Lambda;
+.implements Lkotlin/jvm/functions/Function0;
+
+.field private final activity:Lapp/vkcat/next/ui/MainActivity;
+.field private final id:Ljava/lang/String;
+.field private final night:Z
+
+.method public constructor <init>(Lapp/vkcat/next/ui/MainActivity;Ljava/lang/String;Z)V
+    .locals 1
+    invoke-direct {p0, 0x0}, Lkotlin/jvm/internal/Lambda;-><init>(I)V
+    iput-object p1, p0, Lapp/vkcat/next/ui/ThemeModeStore$AssignClick;->activity:Lapp/vkcat/next/ui/MainActivity;
+    iput-object p2, p0, Lapp/vkcat/next/ui/ThemeModeStore$AssignClick;->id:Ljava/lang/String;
+    iput-boolean p3, p0, Lapp/vkcat/next/ui/ThemeModeStore$AssignClick;->night:Z
+    return-void
+.end method
+
+.method public invoke()Ljava/lang/Object;
+    .locals 4
+
+    iget-object v0, p0, Lapp/vkcat/next/ui/ThemeModeStore$AssignClick;->activity:Lapp/vkcat/next/ui/MainActivity;
+    iget-object v1, p0, Lapp/vkcat/next/ui/ThemeModeStore$AssignClick;->id:Ljava/lang/String;
+    iget-boolean v2, p0, Lapp/vkcat/next/ui/ThemeModeStore$AssignClick;->night:Z
+    move-object v3, v0
+    check-cast v3, Landroid/content/Context;
+    invoke-static {v3, v1, v2}, Lapp/vkcat/next/ui/ThemeModeStore;->assign(Landroid/content/Context;Ljava/lang/String;Z)V
+    invoke-static {v0}, Lapp/vkcat/next/ui/ThemeModeStore;->applyForCurrentMode(Lapp/vkcat/next/ui/MainActivity;)V
+    sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+    return-object v0
+.end method
+"""
+
+apply_text = r""".class public final Lapp/vkcat/next/ui/ThemeModeStore$Apply;
+.super Lkotlin/jvm/internal/Lambda;
+.implements Lkotlin/jvm/functions/Function1;
+
+.field private final id:Ljava/lang/String;
+
+.method public constructor <init>(Ljava/lang/String;)V
+    .locals 1
+    invoke-direct {p0, 0x1}, Lkotlin/jvm/internal/Lambda;-><init>(I)V
+    iput-object p1, p0, Lapp/vkcat/next/ui/ThemeModeStore$Apply;->id:Ljava/lang/String;
+    return-void
+.end method
+
+.method public invoke(Ljava/lang/Object;)Ljava/lang/Object;
+    .locals 2
+
+    check-cast p1, Lapp/vkcat/next/domain/Snapshot;
+    sget-object v0, Lapp/vkcat/next/domain/Customization;->INSTANCE:Lapp/vkcat/next/domain/Customization;
+    iget-object v1, p0, Lapp/vkcat/next/ui/ThemeModeStore$Apply;->id:Ljava/lang/String;
+    invoke-virtual {v0, p1, v1}, Lapp/vkcat/next/domain/Customization;->applySaved(Lapp/vkcat/next/domain/Snapshot;Ljava/lang/String;)Lapp/vkcat/next/domain/Snapshot;
+    move-result-object v0
+    return-object v0
+.end method
+"""
+
+if not store.exists():
+    store.write_text(store_text, encoding="utf-8")
+if not click.exists():
+    click.write_text(click_text, encoding="utf-8")
+if not apply_lambda.exists():
+    apply_lambda.write_text(apply_text, encoding="utf-8")
+
+resume_anchor = """    invoke-super {p0}, Landroidx/activity/ComponentActivity;->onResume()V
+
+    .line 754
+"""
+resume_patch = """    invoke-super {p0}, Landroidx/activity/ComponentActivity;->onResume()V
+
+    invoke-static {p0}, Lapp/vkcat/next/ui/ThemeModeStore;->applyForCurrentMode(Lapp/vkcat/next/ui/MainActivity;)V
+
+    .line 754
+"""
+if "ThemeModeStore;->applyForCurrentMode" not in main_text:
+    if resume_anchor not in main_text:
+        raise SystemExit("MainActivity onResume anchor missing; refusing partial theme mode patch.")
+    main_text = main_text.replace(resume_anchor, resume_patch, 1)
+    main.write_text(main_text, encoding="utf-8")
+
+screen_anchor = """    invoke-static/range {v18 .. v29}, Lapp/vkcat/next/ui/SettingsKitKt;->preferenceRow$default(Lapp/vkcat/next/ui/UiKit;Landroid/widget/LinearLayout;Ljava/lang/String;Lapp/vkcat/next/ui/UiSymbol;Ljava/lang/String;ZZZLandroid/view/View;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Landroid/widget/LinearLayout;
+
+    move-object/from16 v26, v19
+
+    .line 378
+"""
+screen_patch = """    invoke-static/range {v18 .. v29}, Lapp/vkcat/next/ui/SettingsKitKt;->preferenceRow$default(Lapp/vkcat/next/ui/UiKit;Landroid/widget/LinearLayout;Ljava/lang/String;Lapp/vkcat/next/ui/UiSymbol;Ljava/lang/String;ZZZLandroid/view/View;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Landroid/widget/LinearLayout;
+
+    move-object/from16 v26, v19
+
+    # Assign this saved theme independently to light and dark system modes.
+    invoke-virtual {v4}, Lapp/vkcat/next/domain/SavedTheme;->getId()Ljava/lang/String;
+    move-result-object v6
+
+    new-instance v5, Lapp/vkcat/next/ui/ThemeModeStore$AssignClick;
+    const/4 v7, 0x0
+    invoke-direct {v5, v0, v6, v7}, Lapp/vkcat/next/ui/ThemeModeStore$AssignClick;-><init>(Lapp/vkcat/next/ui/MainActivity;Ljava/lang/String;Z)V
+
+    invoke-virtual {v0}, Lapp/vkcat/next/ui/MainActivity;->getKit$app_release()Lapp/vkcat/next/ui/UiKit;
+    move-result-object v25
+    const-string v27, "Для дневной темы"
+    const/4 v28, 0x0
+    const-string v29, "Автоматически включать в светлом режиме"
+    const/4 v30, 0x0
+    const/4 v31, 0x0
+    const/4 v32, 0x0
+    const/4 v33, 0x0
+    move-object/from16 v34, v5
+    const/16 v35, 0xf8
+    const/16 v36, 0x0
+    invoke-static/range {v25 .. v36}, Lapp/vkcat/next/ui/SettingsKitKt;->preferenceRow$default(Lapp/vkcat/next/ui/UiKit;Landroid/widget/LinearLayout;Ljava/lang/String;Lapp/vkcat/next/ui/UiSymbol;Ljava/lang/String;ZZZLandroid/view/View;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Landroid/widget/LinearLayout;
+
+    new-instance v5, Lapp/vkcat/next/ui/ThemeModeStore$AssignClick;
+    const/4 v7, 0x1
+    invoke-direct {v5, v0, v6, v7}, Lapp/vkcat/next/ui/ThemeModeStore$AssignClick;-><init>(Lapp/vkcat/next/ui/MainActivity;Ljava/lang/String;Z)V
+
+    invoke-virtual {v0}, Lapp/vkcat/next/ui/MainActivity;->getKit$app_release()Lapp/vkcat/next/ui/UiKit;
+    move-result-object v25
+    const-string v27, "Для ночной темы"
+    const-string v29, "Автоматически включать в тёмном режиме"
+    move-object/from16 v34, v5
+    invoke-static/range {v25 .. v36}, Lapp/vkcat/next/ui/SettingsKitKt;->preferenceRow$default(Lapp/vkcat/next/ui/UiKit;Landroid/widget/LinearLayout;Ljava/lang/String;Lapp/vkcat/next/ui/UiSymbol;Ljava/lang/String;ZZZLandroid/view/View;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Landroid/widget/LinearLayout;
+
+    .line 378
+"""
+if "Для дневной темы" not in screens_text:
+    if screen_anchor not in screens_text:
+        raise SystemExit("Saved-theme row anchor missing; refusing incomplete UI patch.")
+    screens_text = screens_text.replace(screen_anchor, screen_patch, 1)
+    screens.write_text(screens_text, encoding="utf-8")
+
+print("Installed independent saved-theme assignments for day and night modes.")
