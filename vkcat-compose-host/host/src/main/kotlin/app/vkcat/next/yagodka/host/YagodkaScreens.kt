@@ -450,6 +450,15 @@ internal class YagodkaScreenRenderer(
         val snapshot = bridge.profileSnapshot()
         val profile = snapshot.profile
         val body = vertical(context)
+        if (profile == null) {
+            val message = when {
+                snapshot.profileBusy -> "Загружаем профиль…"
+                snapshot.failure != null -> "Не удалось загрузить профиль: ${snapshot.failure}"
+                else -> "Данные профиля пока недоступны."
+            }
+            val retry: (() -> Unit)? = if (snapshot.failure != null) bridge::retryProfile else null
+            body.addView(empty(message, retry))
+        }
         val card = glassCard(context, 22f, 14f).apply { gravity = Gravity.CENTER_HORIZONTAL }
         card.addView(label(context, "♛", 29f, YagodkaColors.PINK, true).apply { gravity = Gravity.CENTER })
         if (!profile?.coverUrl.isNullOrBlank()) {
@@ -520,7 +529,7 @@ internal class YagodkaScreenRenderer(
                     body.addView(feedPost(post, snapshot.profiles, snapshot.groups),
                         LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(context, 8f) })
                 }
-                if (bridge.profileSnapshot().posts.isNotEmpty()) {
+                if (snapshot.wallCanLoadMore) {
                     body.addView(pillText(context, "Показать ещё ⌄", false) {
                         bridge.loadMoreProfile(true)
                     }, LinearLayout.LayoutParams(-1, -2))
