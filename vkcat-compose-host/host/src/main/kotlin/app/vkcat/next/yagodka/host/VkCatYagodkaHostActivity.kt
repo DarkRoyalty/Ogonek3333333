@@ -99,13 +99,19 @@ class VkCatYagodkaHostActivity : Activity() {
         render()
     }
 
-    internal fun openVoiceStudio() {
-        startActivity(
-            Intent().setClassName(
-                packageName,
-                "app.vkcat.next.yagodka.voice.VoiceStudioActivity"
-            )
+    internal fun openVoiceStudio(targetPeerId: Long? = null) {
+        val intent = Intent().setClassName(
+            packageName,
+            "app.vkcat.next.yagodka.voice.VoiceStudioActivity"
         )
+        targetPeerId?.takeIf { it != 0L }?.let {
+            intent.putExtra(EXTRA_VOICE_TARGET_PEER, it)
+        }
+        startActivity(intent)
+    }
+
+    internal companion object {
+        const val EXTRA_VOICE_TARGET_PEER = "app.vkcat.next.yagodka.extra.VOICE_TARGET_PEER"
     }
 
     internal fun currentPeerId(): Long = selectedPeer
