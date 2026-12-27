@@ -350,14 +350,18 @@ internal class YagodkaScreenRenderer(
         root.addView(top, LinearLayout.LayoutParams(-1, dp(context, 45f)).apply { bottomMargin = dp(context, 6f) })
 
         val messages = vertical(context)
-        if (snapshot.messages.isEmpty() && snapshot.historyLoaded && !snapshot.historyBusy) {
+        if (snapshot.messages.isEmpty() && snapshot.historyLoaded && !snapshot.historyBusy && snapshot.historyFailure == null) {
             messages.addView(empty("В этой переписке пока нет сообщений."))
         } else {
             snapshot.messages.forEach { message ->
                 messages.addView(messageBubble(message), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(context, 7f) })
             }
-            if (snapshot.historyBusy) messages.addView(label(context, "Загружаем историю…", 10f, YagodkaColors.MUTED))
-            if (snapshot.historyFailure != null) messages.addView(label(context, "Ошибка истории: ${snapshot.historyFailure}", 10f, YagodkaColors.MUTED))
+            if (snapshot.historyBusy || (!snapshot.historyLoaded && snapshot.historyFailure == null)) {
+                messages.addView(label(context, "Загружаем историю…", 10f, YagodkaColors.MUTED))
+            }
+            if (snapshot.historyFailure != null) {
+                messages.addView(empty("Не удалось загрузить историю: ${snapshot.historyFailure}", bridge::refreshHistory))
+            }
         }
         val history = ScrollView(context).apply {
             isFillViewport = true
@@ -523,7 +527,7 @@ internal class YagodkaScreenRenderer(
         if (profile?.friends != null) stats.addView(stat(profile.friends.toString(), "Друзья"), LinearLayout.LayoutParams(0, -2, 1f))
         if (profile?.followers != null) stats.addView(stat(profile.followers.toString(), "Подписчики"), LinearLayout.LayoutParams(0, -2, 1f))
         if (stats.childCount > 0) card.addView(stats)
-        body.addView(card)
+        if (profile != null) body.addView(card)
 
         if (!profile?.status.isNullOrBlank()) {
             body.addView(section("Статус"))
