@@ -6,7 +6,7 @@ plugins {
 android {
     namespace = "app.vkcat.next.yagodka.voice"
     compileSdk = 35
-    ndkVersion = "27.2.12479018"
+    ndkVersion = "28.2.13676358"
 
     defaultConfig {
         minSdk = 26
