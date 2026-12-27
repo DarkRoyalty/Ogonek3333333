@@ -10,6 +10,7 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
@@ -330,7 +331,24 @@ internal class YagodkaScreenRenderer(
         })
         titleColumn.addView(label(context, "Чат VK", 10f, YagodkaColors.MUTED))
         top.addView(titleColumn, LinearLayout.LayoutParams(0, -2, 1f))
-        top.addView(actionButton("↻") { bridge.refreshHistory() }, LinearLayout.LayoutParams(dp(context, 38f), dp(context, 38f)).apply { leftMargin = dp(context, 5f) })
+        top.addView(actionButton("⋮") {
+            val anchor = top.getChildAt(top.childCount - 1)
+            PopupMenu(context, anchor).apply {
+                menu.add("Обновить переписку").setOnMenuItemClickListener {
+                    bridge.refreshHistory()
+                    true
+                }
+                menu.add("Voice Studio").setOnMenuItemClickListener {
+                    activity.openVoiceStudio()
+                    true
+                }
+                menu.add("Список диалогов").setOnMenuItemClickListener {
+                    activity.navigate(HostPage.MESSAGES)
+                    true
+                }
+                show()
+            }
+        }, LinearLayout.LayoutParams(dp(context, 38f), dp(context, 38f)).apply { leftMargin = dp(context, 5f) })
         root.addView(top, LinearLayout.LayoutParams(-1, dp(context, 45f)).apply { bottomMargin = dp(context, 6f) })
 
         val messages = vertical(context)
@@ -685,7 +703,7 @@ internal class YagodkaScreenRenderer(
         center.addView(label(context, "Voice Studio", 20f, YagodkaColors.TEXT, true).apply { gravity = Gravity.CENTER })
         center.addView(label(
             context,
-            "Голосовая сессия: ${if (bridge.voice != null) "доступна" else "не найдена"} · composer: ${if (bridge.recordedComposer != null) "подключён" else "не найден"}",
+            "Запись и отправка выполняются штатным Voice Studio VK CAT. Этот экран — быстрый вход в него.",
             10f, YagodkaColors.MUTED
         ).apply {
             gravity = Gravity.CENTER
