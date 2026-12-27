@@ -3,13 +3,16 @@ package app.vkcat.next.yagodka.voice
 import kotlin.math.pow
 
 /**
- * User-controlled speech processing. Every parameter is applied to captured PCM
- * before Opus encoding; these controls are not playback-only decorations.
+ * User-controlled speech processing. Every enabled parameter is applied to
+ * captured PCM before Opus encoding, never as a playback-only decoration.
  */
 data class VoiceDspSettings(
     val equalizerEnabled: Boolean = false,
     val equalizerDb: List<Float> = List(8) { 0f },
     val highPassEnabled: Boolean = true,
+    val windReductionEnabled: Boolean = true,
+    val plosiveProtectionEnabled: Boolean = true,
+    val deEsserEnabled: Boolean = true,
     val compressorEnabled: Boolean = true,
     val compressorThresholdDb: Float = -18f,
     val compressorRatio: Float = 3f,
@@ -52,6 +55,9 @@ data class VoiceDspSettings(
             )
             else -> VoiceDspSettings(
                 highPassEnabled = false,
+                windReductionEnabled = false,
+                plosiveProtectionEnabled = false,
+                deEsserEnabled = false,
                 compressorEnabled = false,
                 compressorThresholdDb = -18f,
                 compressorRatio = 1f,
@@ -65,7 +71,7 @@ data class VoiceDspSettings(
     }
 }
 
-/** Stable biquad filter used for the high-pass and parametric EQ. */
+/** Stable biquad filter used for the high-pass, low-pass and parametric EQ. */
 internal class Biquad private constructor(
     private val b0: Float,
     private val b1: Float,
@@ -97,6 +103,20 @@ internal class Biquad private constructor(
                 ((1f + c) / 2f) / a0,
                 (-(1f + c)) / a0,
                 ((1f + c) / 2f) / a0,
+                (-2f * c) / a0,
+                (1f - alpha) / a0,
+            )
+        }
+
+        fun lowPass(sampleRate: Float, frequency: Float, q: Float = 0.707f): Biquad {
+            val w0 = (2.0 * Math.PI * frequency / sampleRate).toFloat()
+            val c = kotlin.math.cos(w0)
+            val alpha = kotlin.math.sin(w0) / (2f * q)
+            val a0 = 1f + alpha
+            return Biquad(
+                ((1f - c) / 2f) / a0,
+                (1f - c) / a0,
+                ((1f - c) / 2f) / a0,
                 (-2f * c) / a0,
                 (1f - alpha) / a0,
             )
