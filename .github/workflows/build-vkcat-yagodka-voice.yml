@@ -158,15 +158,15 @@ jobs:
           grep -qi "72:b7:f9:ce:cb:7d:16:2a:29:ec:b2:47:ca:79:d0:5d:2a:c6:d7:49:d4:da:fd:88:d3:88:c7:fb:d9:cf:87:cd" work/report/signature-verification.txt
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c 4 work/YAGODKA-NEXT-test-signed.apk
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging work/YAGODKA-NEXT-test-signed.apk > work/report/final-badging.txt
-          unzip -t work/YAGODKA-NEXT-test-debug.apk > work/report/zip-integrity.txt
-          unzip -l work/YAGODKA-NEXT-test-debug.apk | grep -E 'classes[0-9]*\\.dex|report_paths' > work/report/injected-files.txt
+          unzip -t work/YAGODKA-NEXT-test-signed.apk > work/report/zip-integrity.txt
+          unzip -l work/YAGODKA-NEXT-test-signed.apk | grep -E 'classes[0-9]*\\.dex|report_paths' > work/report/injected-files.txt
 
       - name: Upload signed test APK and reports
         uses: actions/upload-artifact@v4
         with:
           name: yagodka-next-test-signed
           path: |
-            work/YAGODKA-NEXT-test-debug.apk
+            work/YAGODKA-NEXT-test-signed.apk
             work/report/
           if-no-files-found: error
           retention-days: 14
