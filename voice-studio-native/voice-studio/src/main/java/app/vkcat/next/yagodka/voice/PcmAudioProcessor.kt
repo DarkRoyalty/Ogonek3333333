@@ -144,11 +144,15 @@ internal class PcmAudioProcessor(
             for (filter in equalizer) value = filter.process(value)
 
             if (settings.multibandNoiseReductionEnabled) {
-                val low = nrLow.process(raw)
-                val mid = nrMid.process(raw) - low
-                val presence = nrPresence.process(raw) - nrMid.process(raw)
-                val high = nrHigh.process(raw) - nrPresence.process(raw)
-                val air = raw - nrHigh.process(raw)
+                val lowCut = nrLow.process(raw)
+                val midCut = nrMid.process(raw)
+                val presenceCut = nrPresence.process(raw)
+                val highCut = nrHigh.process(raw)
+                val low = lowCut
+                val mid = midCut - lowCut
+                val presence = presenceCut - midCut
+                val high = highCut - presenceCut
+                val air = raw - highCut
                 val bands = floatArrayOf(low, mid, presence, high, air)
                 for (bandIndex in bands.indices) {
                     val bandLevel = abs(bands[bandIndex])
