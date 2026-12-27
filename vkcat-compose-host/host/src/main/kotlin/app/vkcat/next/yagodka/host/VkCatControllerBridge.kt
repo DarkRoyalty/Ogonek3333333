@@ -43,7 +43,12 @@ internal class VkCatControllerBridge(private val app: CatApplication) {
 
     fun observeAll(changed: () -> Unit): AutoCloseable {
         val handles = listOf(
-            messages.observe(changed),
+            messages.observe {
+                // Keep the native recorded composer synchronized with the authoritative
+                // message list so SENT/UNCERTAIN delivery states can be reconciled.
+                recordedComposer.observed(messages.messages)
+                changed()
+            },
             feed.observe(changed),
             profile.observe(changed),
             communities.observe(changed)
@@ -78,6 +83,11 @@ internal class VkCatControllerBridge(private val app: CatApplication) {
             onComplete("Не выбраны файлы.")
             return
         }
+        val account = messages.account
+        if (account == null) {
+            onComplete("Нет активного аккаунта для загрузки вложений.")
+            return
+        }
         val references = mutableListOf<String>()
         fun uploadAt(index: Int) {
             if (index >= uris.size) {
@@ -88,7 +98,7 @@ internal class VkCatControllerBridge(private val app: CatApplication) {
             }
             app.transfers.uploadSelected(
                 uris[index],
-                AttachmentScope(messages.account, peerId),
+                AttachmentScope(account, peerId),
                 SelectedFileKind.AUTO
             ) { result ->
                 when (result) {
@@ -140,7 +150,7 @@ internal class VkCatControllerBridge(private val app: CatApplication) {
             null
         ) { delivery ->
             if (delivery == RecordedDelivery.SENT) {
-                messages.refreshAfterSend(peerId)
+                messages.refreshHistory()
             }
             onComplete(delivery.name)
         }
