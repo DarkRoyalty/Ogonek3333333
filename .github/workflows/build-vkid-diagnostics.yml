@@ -2,7 +2,7 @@ name: Build YAGODKA NEXT classic auth + Voice Studio DSP APK
 
 on:
   push:
-    branches: [ui/yagodka-next-eight-screens]
+    branches: [main]
     paths:
       - "reconstruction/yagodka-next/apktool/**"
       - "voice-studio-native/**"
