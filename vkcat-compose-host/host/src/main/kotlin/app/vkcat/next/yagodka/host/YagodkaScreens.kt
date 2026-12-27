@@ -1075,6 +1075,9 @@ internal class YagodkaScreenRenderer(
                 body.addView(section("Сообщество"))
                 val detailsCard = glassCard(context, 17f, 12f)
                 detailsCard.addView(label(context, selected.name, 15f, YagodkaColors.TEXT, true))
+                if (membership == null) {
+                    detailsCard.addView(label(context, "Проверяем участие…", 11f, YagodkaColors.MUTED))
+                } else {
                 val relationMatches = membership.scope.groupId == selected.id
                 val detail = membership.detail.takeIf { relationMatches }
                 val memberLabel = when (detail?.memberStatus?.name) {
@@ -1142,6 +1145,7 @@ internal class YagodkaScreenRenderer(
                     detailsCard.addView(actions, LinearLayout.LayoutParams(-1, -2).apply {
                         topMargin = dp(context, 8f)
                     })
+                }
                 }
                 body.addView(detailsCard, LinearLayout.LayoutParams(-1, -2).apply {
                     bottomMargin = dp(context, 8f)
