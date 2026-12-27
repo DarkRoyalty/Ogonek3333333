@@ -390,7 +390,7 @@ public final class MusicPlaybackService extends Service {
                 MusicPlaybackService.onCreate$lambda$11(this.f$0, i);
             }
         }, this.main).build();
-        MediaSession mediaSession = new MediaSession(this, "VK CAT music");
+        MediaSession mediaSession = new MediaSession(this, "YAGODKA NEXT music");
         mediaSession.setCallback(new MediaSession.Callback() { // from class: app.vkcat.next.music.MusicPlaybackService$onCreate$3$1
             @Override // android.media.session.MediaSession.Callback
             public void onPlay() {
