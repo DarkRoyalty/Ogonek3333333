@@ -50,7 +50,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p work/report
-          java -jar "$RUNNER_TEMP/apktool.jar" b reconstruction/yagodka-next/apktool -o work/YAGODKA-NEXT-2.0-unsigned.apk
+          ROOT="reconstruction/yagodka-next/apktool"
+          # Match the production test build's DEX split: Lottie is moved out of the near-limit DEX2.
+          mkdir -p "$ROOT/smali_classes4/com/airbnb"
+          mv "$ROOT/smali_classes2/com/airbnb/lottie" "$ROOT/smali_classes4/com/airbnb/lottie"
+          java -jar "$RUNNER_TEMP/apktool.jar" b "$ROOT" -o work/YAGODKA-NEXT-2.0-unsigned.apk
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging work/YAGODKA-NEXT-2.0-unsigned.apk | tee work/report/badging.txt
           grep -Fq "application-label:'YAGODKA NEXT 2.0'" work/report/badging.txt
           unzip -t work/YAGODKA-NEXT-2.0-unsigned.apk > work/report/zip-integrity.txt
