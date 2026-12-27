@@ -1,50 +1,18 @@
 package app.vkcat.next.yagodka.host
 
-import android.content.Context
-import android.content.pm.PackageManager
-import android.widget.Toast
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import app.vkcat.next.domain.profile.UserProfile
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.Gravity
+import android.view.View
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Switch
+import android.widget.TextView
 import app.vkcat.next.domain.service.FeedEntry
 import app.vkcat.next.domain.service.NewsfeedSection
 import app.vkcat.next.domain.service.VkAttachment
@@ -53,898 +21,868 @@ import app.vkcat.next.domain.service.VkGroup
 import app.vkcat.next.domain.service.VkMessage
 import app.vkcat.next.domain.service.VkPost
 import app.vkcat.next.domain.service.VkUser
-import app.vkcat.next.storage.IntegrationPreferences
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@Composable
-internal fun HomeScreen(
-    profile: UserProfile?,
-    recent: VkConversation?,
-    onMessages: () -> Unit,
-    onFeed: () -> Unit,
-    onFriends: () -> Unit,
-    onCommunities: () -> Unit,
-    onMusic: () -> Unit,
-    onMedia: () -> Unit,
-    onProfile: () -> Unit
+internal class YagodkaScreenRenderer(
+    private val activity: VkCatYagodkaHostActivity,
+    private val bridge: VkCatControllerBridge
 ) {
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("YAGODKA NEXT ♡", color = YagodkaColors.Text, fontSize = 19.sp, fontWeight = FontWeight.Black)
-            Spacer(Modifier.weight(1f))
-            HeaderAction("⌕", onMessages)
-            HeaderAction("♧", onProfile)
+    private val context get() = activity
+    private val images get() = activity.app.images
+
+    fun build(page: HostPage): View = when (page) {
+        HostPage.HOME -> home()
+        HostPage.SERVICES -> services()
+        HostPage.MESSAGES -> messages()
+        HostPage.CHAT -> chat()
+        HostPage.PROFILE -> profile()
+        HostPage.FEED -> feed()
+        HostPage.VOICE -> voice()
+        HostPage.SETTINGS -> settings()
+        HostPage.COMMUNITIES -> communities()
+        HostPage.ABOUT -> about()
+    }
+
+    private fun pageRoot(): LinearLayout = vertical(context).apply {
+        setPadding(dp(context, 1f), dp(context, 1f), dp(context, 1f), dp(context, 4f))
+    }
+
+    private fun scroll(body: LinearLayout): ScrollView = ScrollView(context).apply {
+        isFillViewport = true
+        clipToPadding = false
+        addView(body, ScrollView.LayoutParams(-1, -2))
+    }
+
+    private fun header(title: String, vararg actions: Pair<String, () -> Unit>): LinearLayout {
+        val row = horizontal(context)
+        row.addView(label(context, title, 20f, YagodkaColors.TEXT, true), LinearLayout.LayoutParams(0, dp(context, 42f), 1f))
+        actions.forEach { (glyph, action) ->
+            row.addView(actionButton(glyph, action), LinearLayout.LayoutParams(dp(context, 38f), dp(context, 38f)).apply {
+                leftMargin = dp(context, 6f)
+            })
         }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            item {
-                YagodkaGradientCard(Modifier.fillMaxWidth()) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text("ДОБРО ПОЖАЛОВАТЬ", color = Color.White.copy(alpha = 0.72f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.height(6.dp))
-                            Text("в YAGODKA NEXT ♡", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
-                            Spacer(Modifier.height(5.dp))
-                            Text(
-                                profile?.user?.displayName?.takeIf { it.isNotBlank() }?.let { "Рады видеть, $it ♡" }
-                                    ?: "Твоя новая VK. Тут красиво. ♡",
-                                color = Color.White.copy(alpha = 0.92f),
-                                fontSize = 12.sp
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                YagodkaAvatar(profile?.user?.photo, 30.dp, ring = true)
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    profile?.user?.displayName?.takeIf { it.isNotBlank() } ?: "Профиль не загружен",
-                                    color = Color.White,
-                                    fontSize = 11.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                        HomeAnimeArt()
-                    }
-                }
+        row.setPadding(0, 0, 0, dp(context, 7f))
+        return row
+    }
+
+    private fun actionButton(glyph: String, action: () -> Unit): TextView =
+        label(context, glyph, 21f, YagodkaColors.PINK, true).apply {
+            gravity = Gravity.CENTER
+            background = roundedDrawable(YagodkaColors.GLASS_STRONG, YagodkaColors.BORDER, 13f, context)
+            setOnClickListener { action() }
+        }
+
+    private fun section(title: String, action: String? = null, onAction: (() -> Unit)? = null): LinearLayout {
+        val row = horizontal(context)
+        row.addView(label(context, title, 15f, YagodkaColors.TEXT, true), LinearLayout.LayoutParams(0, -2, 1f))
+        if (action != null) {
+            row.addView(label(context, action, 12f, YagodkaColors.PINK, true).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                if (onAction != null) setOnClickListener { onAction() }
+            })
+        }
+        row.setPadding(dp(context, 2f), dp(context, 17f), dp(context, 2f), dp(context, 8f))
+        return row
+    }
+
+    private fun divider(): View = View(context).apply {
+        setBackgroundColor(YagodkaColors.DIVIDER)
+        layoutParams = LinearLayout.LayoutParams(-1, dp(context, 1f))
+    }
+
+    private fun empty(message: String, retry: (() -> Unit)? = null): LinearLayout {
+        val card = glassCard(context, 18f, 15f).apply { gravity = Gravity.CENTER }
+        card.addView(label(context, "♡", 24f, YagodkaColors.PINK, true).apply { gravity = Gravity.CENTER })
+        card.addView(label(context, message, 12f, YagodkaColors.MUTED).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(context, 5f), 0, 0)
+        })
+        if (retry != null) {
+            card.addView(pillText(context, "Повторить", true, retry), LinearLayout.LayoutParams(-2, -2).apply {
+                gravity = Gravity.CENTER
+                topMargin = dp(context, 9f)
+            })
+        }
+        return card
+    }
+
+    private fun home(): View {
+        val root = pageRoot()
+        root.addView(header("YAGODKA NEXT ♡", "⌕" to { activity.navigate(HostPage.MESSAGES) }, "♧" to { activity.navigate(HostPage.SETTINGS) }))
+        val body = vertical(context)
+        val profile = bridge.profileSnapshot().profile
+        val recent = bridge.messagesSnapshot().conversations.firstOrNull()
+
+        val banner = horizontal(context).apply {
+            background = gradientDrawable(context, 24f)
+            elevation = dp(context, 15f).toFloat()
+            setPadding(dp(context, 15f), dp(context, 15f), dp(context, 12f), dp(context, 15f))
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val bannerText = vertical(context)
+        bannerText.addView(label(context, "ДОБРО ПОЖАЛОВАТЬ", 10f, 0xCCFFFFFF.toInt(), true))
+        bannerText.addView(label(context, "в YAGODKA NEXT ♡", 20f, Color.WHITE, true).apply {
+            setPadding(0, dp(context, 5f), 0, dp(context, 4f))
+        })
+        bannerText.addView(label(
+            context,
+            profile?.user?.displayName?.takeIf { it.isNotBlank() }?.let { "Рады видеть, $it ♡" } ?: "Твоя новая VK. Тут красиво. ♡",
+            12f, 0xFFF9EAF6.toInt()
+        ))
+        val userRow = horizontal(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(context, 11f), 0, 0)
+        }
+        userRow.addView(avatarView(context, profile?.user?.photo, 29f, images, true))
+        userRow.addView(label(context, profile?.user?.displayName.orEmpty().ifBlank { "Профиль не загружен" }, 10f, Color.WHITE, true).apply {
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(dp(context, 7f), 0, 0, 0)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        bannerText.addView(userRow)
+        banner.addView(bannerText, LinearLayout.LayoutParams(0, -2, 1f))
+        banner.addView(YagodkaAnimeArtView(context), LinearLayout.LayoutParams(dp(context, 110f), dp(context, 112f)))
+        body.addView(banner, LinearLayout.LayoutParams(-1, -2))
+
+        body.addView(section("Быстрый доступ", "Все ›") { activity.navigate(HostPage.SERVICES) })
+        val tiles = listOf(
+            QuickTile("✉", "Сообщения") { activity.navigate(HostPage.MESSAGES) },
+            QuickTile("▤", "Лента") { activity.navigate(HostPage.FEED) },
+            QuickTile("♙", "Друзья") { activity.navigate(HostPage.PROFILE) },
+            QuickTile("♧", "Сообщества") { activity.navigate(HostPage.COMMUNITIES) },
+            QuickTile("♫", "Музыка") { activity.showMessage("Музыка остаётся в штатном модуле VK CAT") },
+            QuickTile("▧", "Медиа") {
+                activity.feedSection = NewsfeedSection.PHOTOS
+                bridge.selectFeedSection(NewsfeedSection.PHOTOS)
+                activity.navigate(HostPage.FEED)
             }
-            item {
-                YagodkaSectionTitle("Быстрый доступ", "Все ›", onMessages)
-                val tiles = listOf(
-                    QuickTile("✉", "Сообщения", onMessages),
-                    QuickTile("▤", "Лента", onFeed),
-                    QuickTile("♙", "Друзья", onFriends),
-                    QuickTile("♧", "Сообщества", onCommunities),
-                    QuickTile("♫", "Музыка", onMusic),
-                    QuickTile("▧", "Медиа", onMedia)
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    tiles.chunked(3).forEach { line ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            line.forEach { tile ->
-                                YagodkaGlassCard(
-                                    Modifier.weight(1f).height(82.dp).clickable { tile.action() },
-                                    radius = 18.dp
-                                ) {
-                                    Column(
-                                        Modifier.fillMaxSize().padding(10.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.Center
-                                    ) {
-                                        Text(tile.icon, color = YagodkaColors.Pink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                                        Spacer(Modifier.height(4.dp))
-                                        Text(tile.label, color = YagodkaColors.Text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                                    }
-                                }
-                            }
-                            if (line.size < 3) repeat(3 - line.size) { Spacer(Modifier.weight(1f)) }
-                        }
-                    }
+        )
+        tiles.chunked(3).forEach { group ->
+            val row = horizontal(context)
+            group.forEachIndexed { index, tile ->
+                val card = glassCard(context, 18f, 9f).apply {
+                    gravity = Gravity.CENTER
+                    setOnClickListener { tile.action() }
+                    addView(label(context, tile.icon, 22f, YagodkaColors.PINK, true).apply { gravity = Gravity.CENTER })
+                    addView(label(context, tile.title, 11f, YagodkaColors.TEXT, true).apply {
+                        gravity = Gravity.CENTER
+                        setPadding(0, dp(context, 4f), 0, 0)
+                    })
                 }
+                row.addView(card, LinearLayout.LayoutParams(0, dp(context, 82f), 1f).apply {
+                    if (index > 0) leftMargin = dp(context, 7f)
+                })
             }
-            item {
-                YagodkaSectionTitle("Недавняя активность", "Все ›", onMessages)
-                if (recent == null) {
-                    EmptyStateCard("Недавних диалогов пока нет.")
-                } else {
-                    YagodkaGlassCard(Modifier.fillMaxWidth().clickable { onMessages() }, radius = 18.dp) {
-                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            YagodkaAvatar(recent.photo, 42.dp)
-                            Spacer(Modifier.width(11.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(recent.title.orEmpty().ifBlank { "Диалог" }, color = YagodkaColors.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(messagePreview(recent.lastMessage), color = YagodkaColors.Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                            Text(recent.lastMessage?.dateSeconds?.let(::formatTime).orEmpty(), color = YagodkaColors.Muted, fontSize = 10.sp)
-                        }
-                    }
-                }
+            if (group.size < 3) repeat(3 - group.size) {
+                row.addView(View(context), LinearLayout.LayoutParams(0, dp(context, 82f), 1f))
             }
+            body.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(context, 7f) })
         }
-    }
-}
 
-private data class QuickTile(val icon: String, val label: String, val action: () -> Unit)
-
-@Composable
-private fun HeaderAction(glyph: String, onClick: () -> Unit) {
-    Box(
-        Modifier.padding(start = 7.dp).size(38.dp).clip(CircleShape)
-            .background(YagodkaColors.GlassStrong).clickable { onClick() },
-        contentAlignment = Alignment.Center
-    ) {
-        Text(glyph, color = YagodkaColors.Pink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        body.addView(section("Недавняя активность", "Все ›") { activity.navigate(HostPage.MESSAGES) })
+        if (recent == null) {
+            body.addView(empty("Недавних диалогов пока нет."))
+        } else {
+            val row = horizontal(context).apply {
+                background = roundedDrawable(YagodkaColors.GLASS, YagodkaColors.BORDER, 18f, context)
+                setPadding(dp(context, 11f), dp(context, 10f), dp(context, 11f), dp(context, 10f))
+                setOnClickListener { activity.openChat(recent.peerId) }
+            }
+            row.addView(avatarView(context, recent.photo, 42f, images))
+            val textColumn = vertical(context).apply {
+                setPadding(dp(context, 10f), 0, dp(context, 5f), 0)
+                addView(label(context, recent.title.orEmpty().ifBlank { "Диалог" }, 13f, YagodkaColors.TEXT, true).apply {
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                })
+                addView(label(context, messagePreview(recent.lastMessage), 11f, YagodkaColors.MUTED).apply {
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                })
+            }
+            row.addView(textColumn, LinearLayout.LayoutParams(0, -2, 1f))
+            row.addView(label(context, recent.lastMessage?.dateSeconds?.let(::formatTime).orEmpty(), 10f, YagodkaColors.MUTED))
+            body.addView(row)
+        }
+        root.addView(scroll(body), LinearLayout.LayoutParams(-1, 0, 1f))
+        return root
     }
-}
 
-@Composable
-private fun HomeAnimeArt() {
-    Canvas(Modifier.size(112.dp)) {
-        val w = size.width
-        val h = size.height
-        drawCircle(Color(0x55320A39), radius = w * 0.49f)
-        drawCircle(Color(0x66FF8CDC), radius = w * 0.43f, style = Stroke(width = 2.dp.toPx()))
-        drawCircle(Color(0xFFFFD8ED), radius = w * 0.31f, center = androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.53f))
-        drawCircle(Color(0xFF3B1746), radius = w * 0.36f, center = androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.38f))
-        drawCircle(Color(0xFFFFD8ED), radius = w * 0.27f, center = androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.57f))
-        val hair = Path().apply {
-            moveTo(w * 0.22f, h * 0.52f)
-            quadraticTo(w * 0.12f, h * 0.08f, w * 0.49f, h * 0.10f)
-            quadraticTo(w * 0.90f, h * 0.09f, w * 0.80f, h * 0.57f)
-            quadraticTo(w * 0.68f, h * 0.35f, w * 0.56f, h * 0.29f)
-            quadraticTo(w * 0.43f, h * 0.46f, w * 0.22f, h * 0.52f)
-            close()
-        }
-        drawPath(hair, Color(0xFF541B65))
-        drawCircle(Color(0xFF55204C), radius = w * 0.025f, center = androidx.compose.ui.geometry.Offset(w * 0.40f, h * 0.58f))
-        drawCircle(Color(0xFF55204C), radius = w * 0.025f, center = androidx.compose.ui.geometry.Offset(w * 0.60f, h * 0.58f))
-        drawCircle(Color(0xFFFF4DB8), radius = w * 0.08f, center = androidx.compose.ui.geometry.Offset(w * 0.76f, h * 0.22f))
-        drawCircle(Color(0xFFFFD5EA), radius = w * 0.04f, center = androidx.compose.ui.geometry.Offset(w * 0.76f, h * 0.22f))
-    }
-}
+    private data class QuickTile(val icon: String, val title: String, val action: () -> Unit)
 
-@Composable
-internal fun MessagesScreen(
-    conversations: List<VkConversation>,
-    loaded: Boolean,
-    busy: Boolean,
-    failure: String?,
-    onRefresh: () -> Unit,
-    onOpen: (Long) -> Unit
-) {
-    var query by remember { mutableStateOf("") }
-    val filtered = remember(conversations, query) {
-        if (query.isBlank()) conversations else conversations.filter {
-            it.title.orEmpty().contains(query.trim(), ignoreCase = true)
+    private fun messages(): View {
+        val root = pageRoot()
+        root.addView(header("Сообщения", "⌕" to { activity.showMessage("Введите имя в поле поиска") }, "✎" to {
+            activity.showMessage("Создание диалога выполняется штатным поиском VK CAT")
+        }))
+        val search = EditText(context).apply {
+            setSingleLine(true)
+            textSize = 12f
+            setTextColor(YagodkaColors.TEXT)
+            setHintTextColor(YagodkaColors.MUTED)
+            hint = "Поиск по диалогам…"
+            background = roundedDrawable(YagodkaColors.GLASS_STRONG, YagodkaColors.BORDER, 999f, context)
+            setPadding(dp(context, 14f), 0, dp(context, 14f), 0)
+            setText(activity.messagesSearch)
         }
-    }
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Сообщения", color = YagodkaColors.Text, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.weight(1f))
-            HeaderAction("⌕", onRefresh)
-            HeaderAction("＋", onRefresh)
-        }
-        SearchPill(query, { query = it }, "Поиск по диалогам…")
-        if (failure != null) {
-            Text("Не удалось обновить диалоги: $failure", color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
-            Text("Повторить", color = YagodkaColors.Pink, modifier = Modifier.clickable { onRefresh() }.padding(vertical = 5.dp))
-        }
-        if (filtered.isEmpty()) {
-            EmptyStateCard(
-                when {
-                    busy || !loaded -> "Загружаем диалоги…"
+        root.addView(search, LinearLayout.LayoutParams(-1, dp(context, 43f)).apply { bottomMargin = dp(context, 7f) })
+        val rows = vertical(context)
+        val snapshot = bridge.messagesSnapshot()
+        fun fillRows(query: String) {
+            rows.removeAllViews()
+            val filtered = snapshot.conversations.filter { conversation ->
+                query.isBlank() ||
+                    conversation.title.orEmpty().contains(query, true) ||
+                    messagePreview(conversation.lastMessage).contains(query, true)
+            }
+            if (filtered.isEmpty()) {
+                val message = when {
+                    snapshot.listBusy || !snapshot.listLoaded -> "Загружаем диалоги…"
                     query.isNotBlank() -> "По запросу ничего не найдено."
+                    snapshot.listFailure != null -> "Не удалось загрузить диалоги: ${snapshot.listFailure}"
                     else -> "Диалогов пока нет."
-                },
-                if (failure != null) onRefresh else null
-            )
-        } else {
-            LazyColumn {
-                items(filtered, key = { it.peerId }) { conversation ->
-                    ConversationRow(conversation) { onOpen(conversation.peerId) }
-                    YagodkaDivider()
                 }
+                rows.addView(empty(message, if (snapshot.listFailure != null) bridge::refreshMessages else null))
+                return
+            }
+            filtered.forEachIndexed { index, conversation ->
+                rows.addView(conversationRow(conversation), LinearLayout.LayoutParams(-1, dp(context, 69f)))
+                if (index != filtered.lastIndex) rows.addView(divider())
             }
         }
+        fillRows(activity.messagesSearch)
+        search.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                activity.messagesSearch = s?.toString().orEmpty()
+                fillRows(activity.messagesSearch)
+            }
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+        root.addView(scroll(rows), LinearLayout.LayoutParams(-1, 0, 1f))
+        return root
     }
-}
 
-@Composable
-private fun ConversationRow(conversation: VkConversation, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().height(72.dp).clickable { onClick() }.padding(horizontal = 3.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        YagodkaAvatar(conversation.photo, 48.dp)
-        Spacer(Modifier.width(11.dp))
-        Column(Modifier.weight(1f)) {
-            Text(conversation.title.orEmpty().ifBlank { "Диалог" }, color = YagodkaColors.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(3.dp))
-            Text(messagePreview(conversation.lastMessage), color = YagodkaColors.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    private fun conversationRow(conversation: VkConversation): View {
+        val row = horizontal(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(context, 3f), dp(context, 5f), dp(context, 3f), dp(context, 5f))
+            setOnClickListener { activity.openChat(conversation.peerId) }
         }
-        Spacer(Modifier.width(8.dp))
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.Center) {
-            Text(conversation.lastMessage?.dateSeconds?.let(::formatTime).orEmpty(), color = YagodkaColors.Muted, fontSize = 10.sp)
+        row.addView(avatarView(context, conversation.photo, 48f, images))
+        val textColumn = vertical(context).apply {
+            setPadding(dp(context, 10f), 0, dp(context, 5f), 0)
+            addView(label(context, conversation.title.orEmpty().ifBlank { "Диалог" }, 14f, YagodkaColors.TEXT, true).apply {
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            })
+            addView(label(context, messagePreview(conversation.lastMessage), 11f, YagodkaColors.MUTED).apply {
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            })
+        }
+        row.addView(textColumn, LinearLayout.LayoutParams(0, -2, 1f))
+        val meta = vertical(context).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            addView(label(context, conversation.lastMessage?.dateSeconds?.let(::formatTime).orEmpty(), 10f, YagodkaColors.MUTED))
             if (conversation.unreadCount > 0) {
-                Spacer(Modifier.height(5.dp))
-                Box(
-                    Modifier.clip(CircleShape).background(YagodkaColors.Gradient).padding(horizontal = 7.dp, vertical = 2.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(conversation.unreadCount.toString(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                }
+                addView(label(context, conversation.unreadCount.toString(), 10f, Color.WHITE, true).apply {
+                    gravity = Gravity.CENTER
+                    background = gradientDrawable(context, 999f)
+                    setPadding(dp(context, 7f), dp(context, 3f), dp(context, 7f), dp(context, 3f))
+                })
             }
         }
+        row.addView(meta)
+        return row
     }
-}
 
-@Composable
-internal fun ChatScreen(
-    conversation: VkConversation?,
-    messages: List<VkMessage>,
-    loaded: Boolean,
-    busy: Boolean,
-    sendFailure: String?,
-    onSend: (String) -> String,
-    onOpenVoice: () -> Unit,
-    onViewport: (Boolean) -> Unit,
-    onBack: () -> Unit
-) {
-    var draft by remember { mutableStateOf("") }
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            HeaderAction("‹", onBack)
-            Spacer(Modifier.width(8.dp))
-            YagodkaAvatar(conversation?.photo, 38.dp)
-            Spacer(Modifier.width(9.dp))
-            Column(Modifier.weight(1f)) {
-                Text(conversation?.title.orEmpty().ifBlank { "Чат" }, color = YagodkaColors.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("Переписка VK", color = YagodkaColors.Muted, fontSize = 10.sp)
-            }
-            HeaderAction("⋮") { }
-        }
-        if (sendFailure != null) {
-            Text("Не удалось отправить сообщение: $sendFailure", color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
-        }
-        if (messages.isEmpty() && !busy && loaded) {
-            EmptyStateCard("В этой переписке пока нет сообщений.")
+    private fun chat(): View {
+        val root = pageRoot()
+        val snapshot = bridge.messagesSnapshot()
+        val conversation = snapshot.conversations.firstOrNull { it.peerId == activity.currentPeerId() }
+        val top = horizontal(context).apply { gravity = Gravity.CENTER_VERTICAL }
+        top.addView(actionButton("‹") { activity.navigate(HostPage.MESSAGES) }, LinearLayout.LayoutParams(dp(context, 38f), dp(context, 38f)))
+        top.addView(avatarView(context, conversation?.photo, 37f, images), LinearLayout.LayoutParams(dp(context, 37f), dp(context, 37f)).apply {
+            leftMargin = dp(context, 8f)
+            rightMargin = dp(context, 8f)
+        })
+        val titleColumn = vertical(context)
+        titleColumn.addView(label(context, conversation?.title.orEmpty().ifBlank { "Чат" }, 14f, YagodkaColors.TEXT, true).apply {
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        })
+        titleColumn.addView(label(context, "Переписка VK", 10f, YagodkaColors.MUTED))
+        top.addView(titleColumn, LinearLayout.LayoutParams(0, -2, 1f))
+        top.addView(actionButton("☎") { activity.showMessage("Звонки остаются в штатном VK CAT") }, LinearLayout.LayoutParams(dp(context, 38f), dp(context, 38f)))
+        top.addView(actionButton("⋮") { activity.showMessage("Меню чата доступно в штатном интерфейсе VK CAT") }, LinearLayout.LayoutParams(dp(context, 38f), dp(context, 38f)).apply { leftMargin = dp(context, 5f) })
+        root.addView(top, LinearLayout.LayoutParams(-1, dp(context, 45f)).apply { bottomMargin = dp(context, 6f) })
+
+        val messages = vertical(context)
+        if (snapshot.messages.isEmpty() && snapshot.historyLoaded && !snapshot.historyBusy) {
+            messages.addView(empty("В этой переписке пока нет сообщений."))
         } else {
-            LazyColumn(
-                Modifier.weight(1f).fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(7.dp)
-            ) {
-                items(messages, key = { it.id }) { message ->
-                    MessageBubble(message)
-                }
-                if (busy) item { Text("Загружаем историю…", color = YagodkaColors.Muted, fontSize = 11.sp) }
+            snapshot.messages.forEach { message ->
+                messages.addView(messageBubble(message), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(context, 7f) })
             }
+            if (snapshot.historyBusy) messages.addView(label(context, "Загружаем историю…", 10f, YagodkaColors.MUTED))
+            if (snapshot.historyFailure != null) messages.addView(label(context, "Ошибка истории: ${snapshot.historyFailure}", 10f, YagodkaColors.MUTED))
         }
-        Row(
-            Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(999.dp))
-                .background(YagodkaColors.GlassStrong).padding(horizontal = 9.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("＋", color = YagodkaColors.Pink, fontSize = 21.sp, modifier = Modifier.padding(horizontal = 5.dp))
-            BasicTextField(
-                value = draft,
-                onValueChange = { draft = it },
-                modifier = Modifier.weight(1f).padding(horizontal = 6.dp, vertical = 9.dp),
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = YagodkaColors.Text),
-                decorationBox = { inner ->
-                    Box {
-                        if (draft.isEmpty()) Text("Сообщение…", color = YagodkaColors.Muted, fontSize = 13.sp)
-                        inner()
-                    }
-                }
-            )
-            Text("☺", color = YagodkaColors.Pink, fontSize = 19.sp, modifier = Modifier.clickable { draft += "☺" }.padding(horizontal = 5.dp))
-            Box(
-                Modifier.size(38.dp).clip(CircleShape).background(YagodkaColors.Gradient)
-                    .clickable { onOpenVoice() },
-                contentAlignment = Alignment.Center
-            ) { Text("●", color = Color.White, fontSize = 15.sp) }
-            Spacer(Modifier.width(5.dp))
-            Box(
-                Modifier.size(38.dp).clip(CircleShape).background(YagodkaColors.Gradient)
-                    .clickable {
-                        if (draft.isNotBlank()) {
-                            val accepted = onSend(draft)
-                            if (accepted.isNotBlank()) draft = ""
-                        }
-                    },
-                contentAlignment = Alignment.Center
-            ) { Text("➤", color = Color.White, fontSize = 16.sp) }
+        val history = ScrollView(context).apply {
+            isFillViewport = true
+            addView(messages, ScrollView.LayoutParams(-1, -2))
+            setOnScrollChangeListener { _, _, y, _, _ -> activity.chatScrollY = y }
         }
-    }
-}
+        root.addView(history, LinearLayout.LayoutParams(-1, 0, 1f))
+        history.post { history.scrollTo(0, activity.chatScrollY.coerceAtLeast(0)) }
 
-@Composable
-private fun MessageBubble(message: VkMessage) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (message.outgoing) Arrangement.End else Arrangement.Start) {
-        Column(
-            Modifier.clip(
-                RoundedCornerShape(
-                    topStart = 18.dp, topEnd = 18.dp,
-                    bottomStart = if (message.outgoing) 18.dp else 4.dp,
-                    bottomEnd = if (message.outgoing) 4.dp else 18.dp
-                )
-            ).then(if (message.outgoing) Modifier.background(YagodkaColors.Gradient) else Modifier.background(YagodkaColors.GlassStrong))
-                .padding(horizontal = 12.dp, vertical = 9.dp)
-                .fillMaxWidth(0.84f)
-        ) {
-            if (message.text.isNotBlank()) {
-                Text(message.text, color = Color.White, fontSize = 13.sp)
-            }
-            message.attachments.forEach { attachment ->
-                MessageAttachment(attachment)
-            }
-            Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-                Text(formatTime(message.dateSeconds), color = Color.White.copy(alpha = 0.66f), fontSize = 9.sp)
-                if (message.outgoing) Text("  ✓", color = Color(0xFFFFD6EE), fontSize = 10.sp)
-            }
+        if (snapshot.sendFailure != null) {
+            root.addView(label(context, "Не удалось отправить: ${snapshot.sendFailure}", 10f, 0xFFFF829C.toInt()))
         }
+        val composer = horizontal(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            background = roundedDrawable(YagodkaColors.GLASS_STRONG, YagodkaColors.BORDER, 999f, context)
+            setPadding(dp(context, 7f), dp(context, 5f), dp(context, 7f), dp(context, 5f))
+        }
+        composer.addView(actionButton("＋") { activity.showMessage("Вложения открываются через штатную панель VK CAT") }, LinearLayout.LayoutParams(dp(context, 34f), dp(context, 34f)))
+        val input = EditText(context).apply {
+            setSingleLine(true)
+            textSize = 13f
+            setTextColor(YagodkaColors.TEXT)
+            setHintTextColor(YagodkaColors.MUTED)
+            hint = "Сообщение…"
+            background = null
+            setPadding(dp(context, 7f), dp(context, 6f), dp(context, 4f), dp(context, 6f))
+            setText(activity.chatDraft)
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { activity.chatDraft = s?.toString().orEmpty() }
+                override fun afterTextChanged(s: Editable?) = Unit
+            })
+        }
+        composer.addView(input, LinearLayout.LayoutParams(0, dp(context, 38f), 1f))
+        composer.addView(actionButton("☺") { input.append("☺") }, LinearLayout.LayoutParams(dp(context, 34f), dp(context, 34f)))
+        composer.addView(actionButton("●") { activity.openVoiceStudio() }, LinearLayout.LayoutParams(dp(context, 34f), dp(context, 34f)).apply { leftMargin = dp(context, 3f) })
+        composer.addView(actionButton("➤") {
+            val value = input.text?.toString().orEmpty()
+            if (value.isNotBlank()) {
+                val accepted = bridge.sendMessage(value)
+                if (accepted.isNotBlank()) {
+                    input.setText("")
+                    activity.chatDraft = ""
+                    bridge.refreshHistory()
+                }
+            }
+        }, LinearLayout.LayoutParams(dp(context, 36f), dp(context, 36f)).apply { leftMargin = dp(context, 3f) })
+        root.addView(composer, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 8f) })
+        return root
     }
-}
 
-@Composable
-private fun MessageAttachment(attachment: VkAttachment) {
-    val type = attachment.type.lowercase(Locale.ROOT)
-    when {
-        type.contains("photo") && !attachment.url.isNullOrBlank() -> {
-            Spacer(Modifier.height(5.dp))
-            YagodkaRemoteImage(
-                url = attachment.url,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).aspectRatio(1.25f),
-                sidePx = 720
-            )
+    private fun messageBubble(message: VkMessage): View {
+        val outer = horizontal(context).apply { gravity = if (message.outgoing) Gravity.END else Gravity.START }
+        val bubble = vertical(context, 10f).apply {
+            background = if (message.outgoing) gradientDrawable(context, 18f)
+            else roundedDrawable(YagodkaColors.GLASS_STRONG, YagodkaColors.BORDER, 18f, context)
         }
-        type.contains("audio_message") || type.contains("voice") -> {
-            YagodkaGlassCard(Modifier.fillMaxWidth().padding(top = 5.dp), radius = 15.dp) {
-                Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("▶", color = YagodkaColors.Pink, fontSize = 17.sp)
-                    Spacer(Modifier.width(9.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Голосовое сообщение", color = YagodkaColors.Text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        Text(if (attachment.duration > 0) formatDuration(attachment.duration) else "Длительность не указана", color = YagodkaColors.Muted, fontSize = 10.sp)
-                    }
-                }
-            }
-        }
-        type.contains("sticker") -> Text("Стикер", color = Color.White, fontSize = 12.sp)
-        else -> Text(attachment.title.ifBlank { attachment.type }, color = Color.White.copy(alpha = 0.82f), fontSize = 11.sp)
+        if (message.text.isNotBlank()) bubble.addView(label(context, message.text, 13f, Color.WHITE))
+        message.attachments.forEach { attachment -> addAttachment(bubble, attachment) }
+        bubble.addView(label(context, formatTime(message.dateSeconds), 9f, 0xCCFFFFFF.toInt()).apply {
+            gravity = Gravity.END
+            setPadding(0, dp(context, 4f), 0, 0)
+        })
+        outer.addView(bubble, LinearLayout.LayoutParams(0, -2, 0.84f))
+        return outer
     }
-}
 
-@Composable
-internal fun ProfileScreen(
-    profile: UserProfile?,
-    posts: List<FeedEntry>,
-    onRefresh: () -> Unit,
-    onSettings: () -> Unit,
-    onOpenFeed: () -> Unit,
-    onOpenCommunities: () -> Unit,
-    onOpenVoice: () -> Unit
-) {
-    val context = LocalContext.current
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Профиль", color = YagodkaColors.Text, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.weight(1f))
-            HeaderAction("▦") { }
-            HeaderAction("⚙", onSettings)
-        }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            item {
-                YagodkaGlassCard(Modifier.fillMaxWidth(), radius = 22.dp) {
-                    Column(Modifier.fillMaxWidth().padding(15.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("♛", color = YagodkaColors.Pink, fontSize = 29.sp, fontWeight = FontWeight.Bold)
-                        if (!profile?.coverUrl.isNullOrBlank()) {
-                            YagodkaRemoteImage(
-                                url = profile?.coverUrl,
-                                modifier = Modifier.fillMaxWidth().height(94.dp).clip(RoundedCornerShape(15.dp)),
-                                sidePx = 960
-                            )
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        YagodkaAvatar(profile?.user?.photo, 102.dp, ring = true)
-                        Spacer(Modifier.height(10.dp))
-                        Text(profile?.user?.displayName.orEmpty().ifBlank { "Профиль не загружен" }, color = YagodkaColors.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                        Text(
-                            profile?.screenName?.takeIf { it.isNotBlank() }?.let { "@$it" } ?: "",
-                            color = YagodkaColors.Muted,
-                            fontSize = 11.sp
-                        )
-                        if (!profile?.status.isNullOrBlank()) {
-                            Spacer(Modifier.height(7.dp))
-                            Text(profile?.status.orEmpty(), color = YagodkaColors.Muted, fontSize = 12.sp)
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        YagodkaPill("Редактировать профиль", active = false) { showToast(context, "Редактирование остаётся в штатном экране VK CAT") }
-                        Spacer(Modifier.height(13.dp))
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            profile?.friends?.let { StatValue(it.toString(), "Друзья") }
-                            profile?.followers?.let { StatValue(it.toString(), "Подписчики") }
-                        }
-                    }
-                }
-            }
-            if (!profile?.status.isNullOrBlank()) {
-                item {
-                    YagodkaGlassCard(Modifier.fillMaxWidth()) {
-                        Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("♛", color = YagodkaColors.Pink, fontSize = 22.sp)
-                            Spacer(Modifier.width(10.dp))
-                            Column {
-                                Text("Статус", color = YagodkaColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                Text(profile?.status.orEmpty(), color = YagodkaColors.Muted, fontSize = 11.sp)
-                            }
-                        }
-                    }
-                }
-            }
-            item {
-                ProfileMenuRow("♙", "Друзья", onRefresh)
-                ProfileMenuRow("▧", "Фотографии", onOpenFeed)
-                ProfileMenuRow("♫", "Музыка") { showToast(context, "Музыка остаётся в штатном модуле VK CAT") }
-                ProfileMenuRow("▣", "Видео") { showToast(context, "Видео остаётся в штатном модуле VK CAT") }
-                ProfileMenuRow("♡", "Подписки", onRefresh)
-                ProfileMenuRow("♛", "Voice Studio", onOpenVoice)
-            }
-            if (posts.isNotEmpty()) {
-                item { YagodkaSectionTitle("Записи профиля") }
-                items(posts, key = { it.key }) { post ->
-                    FeedPostCard(post, emptyMap(), emptyMap())
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun StatValue(value: String, label: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, color = YagodkaColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        Text(label, color = YagodkaColors.Muted, fontSize = 10.sp)
-    }
-}
-
-@Composable
-private fun ProfileMenuRow(icon: String, title: String, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable { onClick() }.padding(horizontal = 12.dp, vertical = 13.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(icon, color = YagodkaColors.Pink, fontSize = 19.sp)
-        Spacer(Modifier.width(12.dp))
-        Text(title, color = YagodkaColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.weight(1f))
-        Text("›", color = YagodkaColors.Muted, fontSize = 20.sp)
-    }
-    YagodkaDivider()
-}
-
-@Composable
-internal fun FeedScreen(
-    items: List<FeedEntry>,
-    profiles: Map<Long, VkUser>,
-    groups: Map<Long, VkGroup>,
-    canLoadMore: Boolean,
-    selectedSection: NewsfeedSection,
-    onRefresh: () -> Unit,
-    onLoadMore: () -> Unit,
-    onSelectSection: (NewsfeedSection) -> Unit,
-    title: String = "Лента"
-) {
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, color = YagodkaColors.Text, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.weight(1f))
-            HeaderAction("⌕", onRefresh)
-            HeaderAction("♧", onRefresh)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.padding(vertical = 10.dp)) {
-            YagodkaPill("Для вас", active = selectedSection == NewsfeedSection.HOME) { onSelectSection(NewsfeedSection.HOME) }
-            YagodkaPill("Подписки", active = selectedSection == NewsfeedSection.FRIENDS) { onSelectSection(NewsfeedSection.FRIENDS) }
-        }
-        YagodkaSectionTitle("Истории")
-        YagodkaGlassCard(Modifier.fillMaxWidth()) {
-            Text("Историй пока нет.", color = YagodkaColors.Muted, fontSize = 11.sp, modifier = Modifier.padding(12.dp))
-        }
-        Spacer(Modifier.height(8.dp))
-        if (items.isEmpty()) {
-            EmptyStateCard("Публикаций пока нет. Здесь появятся реальные записи из ленты.", onRefresh)
-        } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                items(items, key = { it.key }) { post ->
-                    FeedPostCard(post, profiles, groups)
-                }
-                if (canLoadMore) item {
-                    YagodkaPill("Показать ещё ⌄", Modifier.fillMaxWidth(), onClick = onLoadMore)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun FeedPostCard(post: FeedEntry, profiles: Map<Long, VkUser>, groups: Map<Long, VkGroup>) {
-    val author = if (post.sourceId < 0L) groups[-post.sourceId]?.name else profiles[post.sourceId]?.displayName
-    val authorPhoto = if (post.sourceId < 0L) groups[-post.sourceId]?.photo else profiles[post.sourceId]?.photo
-    YagodkaGlassCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(13.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                YagodkaAvatar(authorPhoto, 38.dp)
-                Spacer(Modifier.width(9.dp))
-                Column(Modifier.weight(1f)) {
-                    if (!author.isNullOrBlank()) Text(author, color = YagodkaColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(formatDate(post.dateSeconds), color = YagodkaColors.Muted, fontSize = 10.sp)
-                }
-                Text("⋮", color = YagodkaColors.Muted, fontSize = 18.sp)
-            }
-            if (post.text.isNotBlank()) {
-                Spacer(Modifier.height(9.dp))
-                Text(post.text, color = YagodkaColors.Text, fontSize = 13.sp)
-            }
-            post.attachments.filter { it.type.contains("photo", true) }.take(4).forEach { attachment ->
+    private fun addAttachment(parent: LinearLayout, attachment: VkAttachment) {
+        val type = attachment.type.lowercase(Locale.ROOT)
+        when {
+            type.contains("photo") -> {
                 val url = attachment.url ?: attachment.preview
                 if (!url.isNullOrBlank()) {
-                    Spacer(Modifier.height(7.dp))
-                    YagodkaRemoteImage(
-                        url = url,
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).aspectRatio(1.45f),
-                        sidePx = 960
-                    )
-                }
-            }
-            if (post.attachments.isNotEmpty() && post.attachments.none { it.type.contains("photo", true) }) {
-                Text(
-                    post.attachments.joinToString(" · ") { attachmentLabel(it) },
-                    color = YagodkaColors.Muted,
-                    fontSize = 10.sp,
-                    modifier = Modifier.padding(top = 7.dp)
-                )
-            }
-            Spacer(Modifier.height(9.dp))
-            Text(
-                "♡ ${post.likes}     Комментарии ${post.comments}     Репосты ${post.reposts}" +
-                    (post.views?.let { "     Просмотры $it" } ?: ""),
-                color = YagodkaColors.Muted,
-                fontSize = 10.sp
-            )
-        }
-    }
-}
-
-@Composable
-internal fun VoiceScreen(
-    hasVoiceSession: Boolean,
-    hasRecordedComposer: Boolean,
-    onOpenVoiceStudio: () -> Unit
-) {
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Голосовое сообщение", color = YagodkaColors.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        }
-        Spacer(Modifier.height(34.dp))
-        Box(Modifier.size(220.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) {
-                listOf(0.98f, 0.78f, 0.58f).forEachIndexed { index, scale ->
-                    drawCircle(
-                        color = YagodkaColors.Pink.copy(alpha = 0.13f + index * 0.06f),
-                        radius = size.minDimension * scale / 2f,
-                        style = Stroke(width = (1.2f + index).dp.toPx())
-                    )
-                }
-            }
-            Box(
-                Modifier.size(142.dp).clip(CircleShape).background(YagodkaColors.Gradient),
-                contentAlignment = Alignment.Center
-            ) { Text("🎙", color = Color.White, fontSize = 55.sp) }
-        }
-        Spacer(Modifier.height(24.dp))
-        Text("Voice Studio", color = YagodkaColors.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Text(
-            if (hasVoiceSession && hasRecordedComposer) "Подключены штатная голосовая сессия и composer"
-            else "Проверка голосовых компонентов: сессия ${if (hasVoiceSession) "доступна" else "не найдена"}, composer ${if (hasRecordedComposer) "доступен" else "не найден"}",
-            color = YagodkaColors.Muted,
-            fontSize = 11.sp
-        )
-        Spacer(Modifier.height(20.dp))
-        YagodkaPill("Открыть Voice Studio", active = true, onClick = onOpenVoiceStudio)
-        Spacer(Modifier.height(14.dp))
-        Text("Запись, обработка и отправка остаются в существующем механизме VK CAT / YAGODKA.", color = YagodkaColors.Muted, fontSize = 10.sp)
-    }
-}
-
-@Composable
-internal fun SettingsScreen(
-    profile: UserProfile?,
-    integrations: IntegrationPreferences,
-    versionName: String,
-    onOpenVoiceStudio: () -> Unit,
-    onAbout: () -> Unit
-) {
-    val context = LocalContext.current
-    var notifications by remember { mutableStateOf(integrations.notifications) }
-    var notificationText by remember { mutableStateOf(integrations.notificationText) }
-    var miniApps by remember { mutableStateOf(integrations.miniApps) }
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Настройки", color = YagodkaColors.Text, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.weight(1f))
-            HeaderAction("⌕") { }
-        }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item {
-                YagodkaGlassCard(Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        YagodkaAvatar(profile?.user?.photo, 48.dp)
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(profile?.user?.displayName.orEmpty().ifBlank { "Профиль VK" }, color = YagodkaColors.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                            Text("Профиль VK", color = YagodkaColors.Muted, fontSize = 10.sp)
-                        }
-                        Text("›", color = YagodkaColors.Muted, fontSize = 20.sp)
+                    val image = ImageView(context).apply {
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        background = roundedDrawable(YagodkaColors.SURFACE, YagodkaColors.BORDER, 14f, context)
+                        clipToOutline = true
                     }
-                }
+                    parent.addView(image, LinearLayout.LayoutParams(-1, dp(context, 190f)).apply { topMargin = dp(context, 6f) })
+                    runCatching { images.load(image, url, dp(context, 720f).coerceIn(1, 2048)) }
+                } else parent.addView(label(context, "Фото", 11f, Color.WHITE))
             }
-            item {
-                SettingsRow("✧", "Оформление", "Тёмная тема YAGODKA NEXT") { }
-                SettingsSwitchRow("♧", "Уведомления", notifications) {
-                    notifications = it
-                    integrations.notifications = it
+            type.contains("audio_message") || type.contains("voice") -> {
+                val card = horizontal(context).apply {
+                    background = roundedDrawable(YagodkaColors.GLASS_STRONG, YagodkaColors.BORDER, 14f, context)
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(context, 10f), dp(context, 9f), dp(context, 10f), dp(context, 9f))
                 }
-                SettingsSwitchRow("▤", "Текст уведомлений", notificationText) {
-                    notificationText = it
-                    integrations.notificationText = it
-                }
-                SettingsRow("◈", "Приватность", "Отдельный host-контроллер не подключён") {
-                    showToast(context, "Используй штатный раздел приватности VK CAT")
-                }
-                SettingsRow("🎙", "Голосовые сообщения", "Настройки обработки и качества") { onOpenVoiceStudio() }
-                SettingsSwitchRow("▣", "Мини-приложения", miniApps) {
-                    miniApps = it
-                    integrations.miniApps = it
-                }
-                SettingsRow("▱", "Память и данные", "Отдельный host-контроллер не подключён") {
-                    showToast(context, "Управление данными остаётся в штатных настройках VK CAT")
-                }
-                SettingsRow("ⓘ", "О приложении", versionName, onAbout)
+                card.addView(label(context, "🎙", 18f, YagodkaColors.PINK, true))
+                card.addView(label(context, "Голосовое сообщение • ${if (attachment.duration > 0) formatDuration(attachment.duration) else "длительность не указана"}", 11f, Color.WHITE).apply {
+                    setPadding(dp(context, 8f), 0, 0, 0)
+                })
+                parent.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 6f) })
             }
-            item {
-                YagodkaGlassCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("♛  YAGODKA NEXT", color = YagodkaColors.Pink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                        Text(versionName, color = YagodkaColors.Muted, fontSize = 10.sp)
-                    }
-                }
-            }
+            type.contains("sticker") -> parent.addView(label(context, "Стикер", 12f, Color.WHITE))
+            else -> parent.addView(label(context, attachment.title.ifBlank { attachment.type }, 11f, Color.WHITE))
         }
     }
-}
 
-@Composable
-private fun SettingsRow(icon: String, title: String, subtitle: String, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable { onClick() }.padding(horizontal = 12.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(icon, color = YagodkaColors.Pink, fontSize = 19.sp)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, color = YagodkaColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            if (subtitle.isNotBlank()) Text(subtitle, color = YagodkaColors.Muted, fontSize = 10.sp)
+    private fun profile(): View {
+        val root = pageRoot()
+        root.addView(header("Профиль", "▦" to { activity.showMessage("QR остаётся в штатном VK CAT") }, "⚙" to { activity.navigate(HostPage.SETTINGS) }))
+        val snapshot = bridge.profileSnapshot()
+        val profile = snapshot.profile
+        val body = vertical(context)
+        val card = glassCard(context, 22f, 14f).apply { gravity = Gravity.CENTER_HORIZONTAL }
+        card.addView(label(context, "♛", 29f, YagodkaColors.PINK, true).apply { gravity = Gravity.CENTER })
+        if (!profile?.coverUrl.isNullOrBlank()) {
+            val cover = ImageView(context).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                background = roundedDrawable(YagodkaColors.SURFACE, YagodkaColors.BORDER, 15f, context)
+                clipToOutline = true
+            }
+            card.addView(cover, LinearLayout.LayoutParams(-1, dp(context, 92f)).apply { topMargin = dp(context, 7f) })
+            profile?.coverUrl?.let { url -> runCatching { images.load(cover, url, dp(context, 900f)) } }
         }
-        Text("›", color = YagodkaColors.Muted, fontSize = 20.sp)
+        card.addView(avatarView(context, profile?.user?.photo, 100f, images, true), LinearLayout.LayoutParams(dp(context, 100f), dp(context, 100f)).apply {
+            topMargin = dp(context, 8f)
+        })
+        card.addView(label(context, profile?.user?.displayName.orEmpty().ifBlank { "Профиль не загружен" }, 20f, YagodkaColors.TEXT, true).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(context, 8f), 0, 0)
+        })
+        card.addView(label(context, profile?.screenName?.takeIf { it.isNotBlank() }?.let { "@$it" }.orEmpty(), 11f, YagodkaColors.MUTED).apply { gravity = Gravity.CENTER })
+        if (!profile?.status.isNullOrBlank()) {
+            card.addView(label(context, profile?.status.orEmpty(), 12f, YagodkaColors.MUTED).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(context, 6f), 0, 0)
+            })
+        }
+        card.addView(pillText(context, "Редактировать профиль", false) {
+            activity.showMessage("Редактирование профиля остаётся в штатном экране VK CAT")
+        }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(context, 11f) })
+        val stats = horizontal(context).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(context, 12f), 0, 0)
+        }
+        if (profile?.friends != null) stats.addView(stat(profile.friends.toString(), "Друзья"), LinearLayout.LayoutParams(0, -2, 1f))
+        if (profile?.followers != null) stats.addView(stat(profile.followers.toString(), "Подписчики"), LinearLayout.LayoutParams(0, -2, 1f))
+        if (stats.childCount > 0) card.addView(stats)
+        body.addView(card)
+
+        if (!profile?.status.isNullOrBlank()) {
+            body.addView(section("Статус"))
+            val status = horizontal(context).apply {
+                background = roundedDrawable(YagodkaColors.GLASS, YagodkaColors.BORDER, 18f, context)
+                setPadding(dp(context, 13f), dp(context, 12f), dp(context, 13f), dp(context, 12f))
+            }
+            status.addView(label(context, "♛", 22f, YagodkaColors.PINK, true))
+            status.addView(vertical(context).apply {
+                setPadding(dp(context, 9f), 0, 0, 0)
+                addView(label(context, "Статус", 13f, YagodkaColors.TEXT, true))
+                addView(label(context, profile?.status.orEmpty(), 11f, YagodkaColors.MUTED))
+            })
+            body.addView(status)
+        }
+        body.addView(section("Разделы"))
+        addProfileMenu(body, "♙", "Друзья") { activity.showMessage("Список друзей открывается штатным экраном VK CAT") }
+        addProfileMenu(body, "▧", "Фотографии") {
+            activity.feedSection = NewsfeedSection.PHOTOS
+            bridge.selectFeedSection(NewsfeedSection.PHOTOS)
+            activity.navigate(HostPage.FEED)
+        }
+        addProfileMenu(body, "♫", "Музыка") { activity.showMessage("Музыка остаётся в штатном модуле VK CAT") }
+        addProfileMenu(body, "▣", "Видео") { activity.showMessage("Видео остаётся в штатном модуле VK CAT") }
+        addProfileMenu(body, "♡", "Подписки") { activity.showMessage("Подписки доступны через штатный профиль VK CAT") }
+        addProfileMenu(body, "🎙", "Voice Studio") { activity.navigate(HostPage.VOICE) }
+        root.addView(scroll(body), LinearLayout.LayoutParams(-1, 0, 1f))
+        return root
     }
-    YagodkaDivider()
-}
 
-@Composable
-private fun SettingsSwitchRow(icon: String, title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(icon, color = YagodkaColors.Pink, fontSize = 19.sp)
-        Spacer(Modifier.width(12.dp))
-        Text(title, color = YagodkaColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onChange)
+    private fun stat(value: String, title: String): View = vertical(context).apply {
+        gravity = Gravity.CENTER
+        addView(label(context, value, 17f, YagodkaColors.TEXT, true).apply { gravity = Gravity.CENTER })
+        addView(label(context, title, 10f, YagodkaColors.MUTED).apply { gravity = Gravity.CENTER })
     }
-    YagodkaDivider()
-}
 
-@Composable
-internal fun CommunitiesScreen(
-    groups: List<VkGroup>,
-    posts: List<VkPost>,
-    selectedName: String?,
-    canLoadMore: Boolean,
-    onOpen: (VkGroup) -> Unit,
-    onRefresh: () -> Unit,
-    onLoadMore: () -> Unit
-) {
-    val context = LocalContext.current
-    var tab by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Сообщества", color = YagodkaColors.Text, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.weight(1f))
-            HeaderAction("⌕", onRefresh)
-            HeaderAction("＋") { showToast(context, "Создание сообщества выполняется штатными средствами VK CAT") }
+    private fun addProfileMenu(parent: LinearLayout, icon: String, title: String, action: () -> Unit) {
+        val row = horizontal(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(context, 12f), dp(context, 12f), dp(context, 10f), dp(context, 12f))
+            setOnClickListener { action() }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.padding(vertical = 10.dp)) {
-            YagodkaPill("Ваши", active = !tab) { tab = false }
-            YagodkaPill("Рекомендации", active = tab) { tab = true }
-        }
-        if (tab) {
-            EmptyStateCard("Рекомендации не предоставляются подключённым LiveCommunitiesController. Ничего не подставляем вместо реальных данных.")
-        } else if (groups.isEmpty()) {
-            EmptyStateCard("Сообщества пока не загружены.", onRefresh)
+        row.addView(label(context, icon, 19f, YagodkaColors.PINK, true))
+        row.addView(label(context, title, 13f, YagodkaColors.TEXT, true), LinearLayout.LayoutParams(0, -2, 1f).apply {
+            leftMargin = dp(context, 12f)
+        })
+        row.addView(label(context, "›", 20f, YagodkaColors.MUTED))
+        parent.addView(row)
+        parent.addView(divider())
+    }
+
+    private fun feed(): View {
+        val root = pageRoot()
+        root.addView(header("Лента", "⌕" to { activity.showMessage("Поиск по ленте доступен в штатном VK CAT") }, "♧" to { activity.navigate(HostPage.SETTINGS) }))
+        val tabs = horizontal(context)
+        tabs.addView(pillText(context, "Для вас", activity.feedSection == NewsfeedSection.HOME) {
+            activity.feedSection = NewsfeedSection.HOME
+            bridge.selectFeedSection(NewsfeedSection.HOME)
+            bridge.refreshFeed()
+            activity.invalidateHost()
+        })
+        tabs.addView(pillText(context, "Подписки", activity.feedSection == NewsfeedSection.FRIENDS) {
+            activity.feedSection = NewsfeedSection.FRIENDS
+            bridge.selectFeedSection(NewsfeedSection.FRIENDS)
+            bridge.refreshFeed()
+            activity.invalidateHost()
+        }, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(context, 7f) })
+        root.addView(tabs, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(context, 7f) })
+        root.addView(section("Истории"))
+        root.addView(empty("Историй пока нет. Здесь не показываются вымышленные профили."))
+        val snapshot = bridge.feedSnapshot()
+        val body = vertical(context)
+        if (snapshot.items.isEmpty()) {
+            body.addView(empty("Публикаций пока нет. Здесь появятся реальные записи из ленты.", bridge::refreshFeed))
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                items(groups, key = { it.id }) { group ->
-                    Row(
-                        Modifier.fillMaxWidth().clickable { onOpen(group) }.padding(vertical = 8.dp, horizontal = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        YagodkaAvatar(group.photo, 48.dp)
-                        Spacer(Modifier.width(11.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(group.name, color = YagodkaColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${group.members} участников", color = YagodkaColors.Muted, fontSize = 11.sp)
-                        }
-                        Text("›", color = YagodkaColors.Muted, fontSize = 20.sp)
-                    }
-                    YagodkaDivider()
+            snapshot.items.forEach { post ->
+                body.addView(feedPost(post, snapshot.profiles, snapshot.groups), LinearLayout.LayoutParams(-1, -2).apply {
+                    bottomMargin = dp(context, 9f)
+                })
+            }
+            if (snapshot.canLoadMore) body.addView(pillText(context, "Показать ещё ⌄", false) {
+                bridge.loadMoreFeed(true)
+            }, LinearLayout.LayoutParams(-1, -2))
+        }
+        root.addView(scroll(body), LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(context, 8f) })
+        return root
+    }
+
+    private fun feedPost(post: FeedEntry, profiles: Map<Long, VkUser>, groups: Map<Long, VkGroup>): View {
+        val author = if (post.sourceId < 0L) groups[-post.sourceId]?.name else profiles[post.sourceId]?.displayName
+        val photo = if (post.sourceId < 0L) groups[-post.sourceId]?.photo else profiles[post.sourceId]?.photo
+        val card = glassCard(context, 18f, 12f)
+        val head = horizontal(context)
+        head.addView(avatarView(context, photo, 38f, images))
+        val meta = vertical(context).apply {
+            setPadding(dp(context, 9f), 0, 0, 0)
+            if (!author.isNullOrBlank()) addView(label(context, author, 13f, YagodkaColors.TEXT, true).apply {
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            })
+            addView(label(context, formatDate(post.dateSeconds), 10f, YagodkaColors.MUTED))
+        }
+        head.addView(meta, LinearLayout.LayoutParams(0, -2, 1f))
+        head.addView(label(context, "⋮", 18f, YagodkaColors.MUTED))
+        card.addView(head)
+        if (post.text.isNotBlank()) card.addView(label(context, post.text, 13f, YagodkaColors.TEXT).apply {
+            setPadding(0, dp(context, 9f), 0, dp(context, 2f))
+        })
+        post.attachments.filter { it.type.contains("photo", true) }.take(4).forEach { attachment ->
+            val url = attachment.url ?: attachment.preview
+            if (!url.isNullOrBlank()) {
+                val image = ImageView(context).apply {
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    background = roundedDrawable(YagodkaColors.SURFACE, YagodkaColors.BORDER, 16f, context)
+                    clipToOutline = true
                 }
-                if (canLoadMore) item {
-                    YagodkaPill("Показать ещё ⌄", Modifier.fillMaxWidth(), onClick = onLoadMore)
-                }
-                if (selectedName != null) {
-                    item { YagodkaSectionTitle("Стена: $selectedName") }
-                    items(posts, key = { "${it.owner}_${it.id}" }) { post ->
-                        YagodkaGlassCard(Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(12.dp)) {
-                                Text(post.text, color = YagodkaColors.Text, fontSize = 12.sp)
-                                Text("♡ ${post.likes}   Комментарии ${post.comments}", color = YagodkaColors.Muted, fontSize = 10.sp)
-                            }
-                        }
-                    }
-                }
+                card.addView(image, LinearLayout.LayoutParams(-1, dp(context, 210f)).apply { topMargin = dp(context, 7f) })
+                runCatching { images.load(image, url, dp(context, 960f).coerceIn(1, 2048)) }
             }
         }
+        if (post.attachments.isNotEmpty() && post.attachments.none { it.type.contains("photo", true) }) {
+            card.addView(label(context, post.attachments.joinToString(" · ") { attachmentLabel(it) }, 10f, YagodkaColors.MUTED))
+        }
+        card.addView(label(
+            context,
+            "♡ ${post.likes}     Комментарии ${post.comments}     Репосты ${post.reposts}" + (post.views?.let { "     Просмотры $it" } ?: ""),
+            10f, YagodkaColors.MUTED
+        ).apply { setPadding(0, dp(context, 9f), 0, 0) })
+        return card
     }
-}
 
-@Composable
-internal fun ServicesScreen(
-    onFeed: () -> Unit,
-    onCommunities: () -> Unit,
-    onVoice: () -> Unit,
-    onSettings: () -> Unit,
-    onProfile: () -> Unit
-) {
-    val context = LocalContext.current
-    Column(Modifier.fillMaxSize()) {
-        Text("Сервисы", color = YagodkaColors.Text, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(12.dp))
-        val rows = listOf(
-            listOf("▤" to ("Лента" to onFeed), "♧" to ("Сообщества" to onCommunities)),
-            listOf("🎙" to ("Voice Studio" to onVoice), "⚙" to ("Настройки" to onSettings)),
-            listOf("♙" to ("Профиль" to onProfile), "♡" to ("Избранное" to { showToast(context, "Избранное открывается в штатном интерфейсе VK CAT") }))
+    private fun voice(): View {
+        val root = pageRoot()
+        root.addView(header("Голосовое сообщение", "×" to { activity.navigate(HostPage.MESSAGES) }))
+        val center = vertical(context).apply { gravity = Gravity.CENTER }
+        val rings = FrameLayout(context).apply {
+            val size = dp(context, 214f)
+            layoutParams = LinearLayout.LayoutParams(size, size).apply {
+                gravity = Gravity.CENTER
+                topMargin = dp(context, 18f)
+                bottomMargin = dp(context, 20f)
+            }
+        }
+        listOf(214, 176, 140).forEachIndexed { index, value ->
+            val circle = View(context).apply {
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(0x00000000)
+                    setStroke(dp(context, (1 + index).toFloat()), 0x55FF8CDC)
+                }
+            }
+            rings.addView(circle, FrameLayout.LayoutParams(dp(context, value.toFloat()), dp(context, value.toFloat()), Gravity.CENTER))
+        }
+        val mic = TextView(context).apply {
+            text = "🎙"
+            textSize = 48f
+            gravity = Gravity.CENTER
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(YagodkaColors.PINK, YagodkaColors.VIOLET)
+            ).apply { shape = GradientDrawable.OVAL }
+            elevation = dp(context, 15f).toFloat()
+        }
+        rings.addView(mic, FrameLayout.LayoutParams(dp(context, 132f), dp(context, 132f), Gravity.CENTER))
+        center.addView(rings)
+        center.addView(label(context, "Voice Studio", 20f, YagodkaColors.TEXT, true).apply { gravity = Gravity.CENTER })
+        center.addView(label(
+            context,
+            "Голосовая сессия: ${if (bridge.voice != null) "доступна" else "не найдена"} · composer: ${if (bridge.recordedComposer != null) "подключён" else "не найден"}",
+            10f, YagodkaColors.MUTED
+        ).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(context, 8f), dp(context, 5f), dp(context, 8f), dp(context, 12f))
+        })
+        center.addView(pillText(context, "Открыть Voice Studio", true) { activity.openVoiceStudio() })
+        center.addView(label(context, "Запись, обработка и отправка остаются в существующем механизме VK CAT / YAGODKA.", 10f, YagodkaColors.MUTED).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(context, 15f), dp(context, 14f), dp(context, 15f), 0)
+        })
+        root.addView(center, LinearLayout.LayoutParams(-1, 0, 1f))
+        return root
+    }
+
+    private fun settings(): View {
+        val root = pageRoot()
+        root.addView(header("Настройки", "⌕" to { activity.showMessage("Поиск настроек пока не подключён") }))
+        val body = vertical(context)
+        val profile = bridge.profileSnapshot().profile
+        val profileCard = horizontal(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            background = roundedDrawable(YagodkaColors.GLASS, YagodkaColors.BORDER, 18f, context)
+            setPadding(dp(context, 12f), dp(context, 11f), dp(context, 12f), dp(context, 11f))
+        }
+        profileCard.addView(avatarView(context, profile?.user?.photo, 48f, images))
+        val name = vertical(context).apply {
+            setPadding(dp(context, 10f), 0, 0, 0)
+            addView(label(context, profile?.user?.displayName.orEmpty().ifBlank { "Профиль VK" }, 14f, YagodkaColors.TEXT, true))
+            addView(label(context, "Профиль VK", 10f, YagodkaColors.MUTED))
+        }
+        profileCard.addView(name, LinearLayout.LayoutParams(0, -2, 1f))
+        profileCard.addView(label(context, "›", 20f, YagodkaColors.MUTED))
+        body.addView(profileCard)
+        body.addView(section("Основные"))
+        addSettingsRow(body, "✧", "Оформление", "Тёмная тема YAGODKA NEXT") {}
+        addSettingsSwitch(body, "♧", "Уведомления", bridge.integrations.notifications) { bridge.integrations.notifications = it }
+        addSettingsSwitch(body, "▤", "Текст уведомлений", bridge.integrations.notificationText) { bridge.integrations.notificationText = it }
+        addSettingsRow(body, "◈", "Приватность", "Управляется штатными настройками VK CAT") {
+            activity.showMessage("Открой штатный раздел приватности VK CAT")
+        }
+        addSettingsRow(body, "🎙", "Голосовые сообщения", "Профили обработки и качество записи") { activity.openVoiceStudio() }
+        addSettingsSwitch(body, "▣", "Мини-приложения", bridge.integrations.miniApps) { bridge.integrations.miniApps = it }
+        addSettingsRow(body, "▱", "Память и данные", "Отдельный host-контроллер не подключён") {
+            activity.showMessage("Управление данными остаётся в штатных настройках VK CAT")
+        }
+        val version = appVersion()
+        addSettingsRow(body, "ⓘ", "О приложении", version) { activity.navigate(HostPage.ABOUT) }
+        body.addView(glassCard(context, 18f, 14f).apply {
+            gravity = Gravity.CENTER
+            addView(label(context, "♛  YAGODKA NEXT", 15f, YagodkaColors.PINK, true).apply { gravity = Gravity.CENTER })
+            addView(label(context, version, 10f, YagodkaColors.MUTED).apply { gravity = Gravity.CENTER; setPadding(0, dp(context, 4f), 0, 0) })
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 13f) })
+        root.addView(scroll(body), LinearLayout.LayoutParams(-1, 0, 1f))
+        return root
+    }
+
+    private fun addSettingsRow(parent: LinearLayout, icon: String, title: String, subtitle: String = "", action: () -> Unit) {
+        val row = horizontal(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(context, 12f), dp(context, 12f), dp(context, 10f), dp(context, 12f))
+            setOnClickListener { action() }
+        }
+        row.addView(label(context, icon, 19f, YagodkaColors.PINK, true))
+        val text = vertical(context).apply {
+            setPadding(dp(context, 12f), 0, 0, 0)
+            addView(label(context, title, 13f, YagodkaColors.TEXT, true))
+            if (subtitle.isNotBlank()) addView(label(context, subtitle, 10f, YagodkaColors.MUTED))
+        }
+        row.addView(text, LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(label(context, "›", 20f, YagodkaColors.MUTED))
+        parent.addView(row)
+        parent.addView(divider())
+    }
+
+    private fun addSettingsSwitch(parent: LinearLayout, icon: String, title: String, initial: Boolean, change: (Boolean) -> Unit) {
+        val row = horizontal(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(context, 12f), dp(context, 7f), dp(context, 7f), dp(context, 7f))
+        }
+        row.addView(label(context, icon, 19f, YagodkaColors.PINK, true))
+        row.addView(label(context, title, 13f, YagodkaColors.TEXT, true), LinearLayout.LayoutParams(0, -2, 1f).apply {
+            leftMargin = dp(context, 12f)
+        })
+        row.addView(Switch(context).apply {
+            isChecked = initial
+            setOnCheckedChangeListener { _, checked -> change(checked) }
+        })
+        parent.addView(row)
+        parent.addView(divider())
+    }
+
+    private fun communities(): View {
+        val root = pageRoot()
+        root.addView(header("Сообщества", "⌕" to { activity.showMessage("Поиск сообществ остаётся в штатном VK CAT") }, "＋" to {
+            activity.showMessage("Создание сообщества выполняется штатными средствами VK CAT")
+        }))
+        val tabs = horizontal(context)
+        tabs.addView(pillText(context, "Ваши", !activity.communitiesRecommendations) {
+            activity.communitiesRecommendations = false
+            activity.invalidateHost()
+        })
+        tabs.addView(pillText(context, "Рекомендации", activity.communitiesRecommendations) {
+            activity.communitiesRecommendations = true
+            activity.invalidateHost()
+        }, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(context, 7f) })
+        root.addView(tabs, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(context, 8f) })
+        if (activity.communitiesRecommendations) {
+            root.addView(empty("Рекомендации не предоставляются подключённым LiveCommunitiesController."))
+            return root
+        }
+        val snapshot = bridge.communitiesSnapshot()
+        val body = vertical(context)
+        if (snapshot.groups.isEmpty()) {
+            val message = when {
+                snapshot.busy || (!snapshot.loaded && snapshot.failure == null) -> "Загружаем сообщества…"
+                snapshot.failure != null -> "Не удалось загрузить сообщества: ${snapshot.failure}"
+                else -> "Сообществ пока нет."
+            }
+            val retry: (() -> Unit)? = if (snapshot.failure != null) ({ bridge.retryCommunities(false) }) else ({ bridge.loadCommunities(false) })
+            body.addView(empty(message, retry))
+        } else {
+            snapshot.groups.forEach { group ->
+                val row = horizontal(context).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(context, 3f), dp(context, 8f), dp(context, 3f), dp(context, 8f))
+                    setOnClickListener {
+                        bridge.openCommunity(group)
+                        bridge.loadCommunityWall(false)
+                        activity.invalidateHost()
+                    }
+                }
+                row.addView(avatarView(context, group.photo, 48f, images))
+                val details = vertical(context).apply {
+                    setPadding(dp(context, 10f), 0, 0, 0)
+                    addView(label(context, group.name, 13f, YagodkaColors.TEXT, true).apply {
+                        maxLines = 1
+                        ellipsize = android.text.TextUtils.TruncateAt.END
+                    })
+                    addView(label(context, "${group.members} участников", 10f, YagodkaColors.MUTED))
+                }
+                row.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
+                row.addView(label(context, "›", 20f, YagodkaColors.MUTED))
+                body.addView(row)
+                body.addView(divider())
+            }
+            if (snapshot.canLoadMore) body.addView(pillText(context, "Показать ещё ⌄", false) {
+                bridge.loadCommunities(true)
+            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 8f) })
+        }
+        if (snapshot.selected != null) {
+            body.addView(section("Стена: ${snapshot.selected.name}"))
+            snapshot.posts.forEach { post ->
+                val card = glassCard(context, 16f, 12f)
+                card.addView(label(context, post.text, 12f, YagodkaColors.TEXT))
+                card.addView(label(context, "♡ ${post.likes}   Комментарии ${post.comments}", 10f, YagodkaColors.MUTED))
+                body.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 7f) })
+            }
+        }
+        root.addView(scroll(body), LinearLayout.LayoutParams(-1, 0, 1f))
+        return root
+    }
+
+    private fun services(): View {
+        val root = pageRoot()
+        root.addView(header("Сервисы"))
+        val body = vertical(context)
+        val tiles = listOf(
+            QuickTile("▤", "Лента") { activity.navigate(HostPage.FEED) },
+            QuickTile("♧", "Сообщества") { activity.navigate(HostPage.COMMUNITIES) },
+            QuickTile("🎙", "Voice Studio") { activity.navigate(HostPage.VOICE) },
+            QuickTile("⚙", "Настройки") { activity.navigate(HostPage.SETTINGS) },
+            QuickTile("♙", "Профиль") { activity.navigate(HostPage.PROFILE) },
+            QuickTile("♫", "Музыка") { activity.showMessage("Музыка остаётся в штатном модуле VK CAT") }
         )
-        rows.forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.padding(bottom = 9.dp)) {
-                row.forEach { (icon, pair) ->
-                    YagodkaGlassCard(Modifier.weight(1f).height(96.dp).clickable { pair.second() }) {
-                        Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(icon, color = YagodkaColors.Pink, fontSize = 23.sp)
-                            Text(pair.first, color = YagodkaColors.Text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
+        tiles.chunked(2).forEach { group ->
+            val row = horizontal(context)
+            group.forEachIndexed { index, tile ->
+                val card = glassCard(context, 18f, 13f).apply {
+                    gravity = Gravity.CENTER
+                    setOnClickListener { tile.action() }
+                    addView(label(context, tile.icon, 24f, YagodkaColors.PINK, true).apply { gravity = Gravity.CENTER })
+                    addView(label(context, tile.title, 12f, YagodkaColors.TEXT, true).apply { gravity = Gravity.CENTER; setPadding(0, dp(context, 5f), 0, 0) })
                 }
+                row.addView(card, LinearLayout.LayoutParams(0, dp(context, 96f), 1f).apply {
+                    if (index > 0) leftMargin = dp(context, 8f)
+                })
             }
+            body.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(context, 8f) })
+        }
+        root.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
+        return root
+    }
+
+    private fun about(): View {
+        val root = pageRoot()
+        root.addView(header("О приложении", "‹" to { activity.navigate(HostPage.SETTINGS) }))
+        val card = glassCard(context, 22f, 18f).apply {
+            gravity = Gravity.CENTER
+            addView(label(context, "♛", 38f, YagodkaColors.PINK, true).apply { gravity = Gravity.CENTER })
+            addView(label(context, "YAGODKA NEXT", 20f, YagodkaColors.TEXT, true).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(context, 6f), 0, 0)
+            })
+            addView(label(context, appVersion(), 11f, YagodkaColors.MUTED).apply { gravity = Gravity.CENTER; setPadding(0, dp(context, 5f), 0, 0) })
+            addView(label(context, "Автор: oreo_virus", 11f, YagodkaColors.MUTED).apply { gravity = Gravity.CENTER })
+        }
+        root.addView(card, LinearLayout.LayoutParams(-1, -2))
+        return root
+    }
+
+    private fun appVersion(): String = runCatching {
+        @Suppress("DEPRECATION")
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName
+    }.getOrNull()?.takeIf { it.isNotBlank() } ?: "Версия недоступна"
+
+    private fun messagePreview(message: VkMessage?): String {
+        if (message == null) return "Нет сообщений"
+        if (message.text.isNotBlank()) return message.text
+        val types = message.attachmentTypes.map { it.lowercase(Locale.ROOT) }
+        return when {
+            types.any { it.contains("audio_message") || it.contains("voice") } ->
+                message.attachments.firstOrNull { it.type.contains("audio_message", true) || it.type.contains("voice", true) }
+                    ?.let { "Голосовое сообщение • ${if (it.duration > 0) formatDuration(it.duration) else "длительность не указана"}" }
+                    ?: "Голосовое сообщение"
+            types.any { it.contains("photo") } -> "Фото"
+            types.any { it.contains("sticker") } -> "Стикер"
+            types.isNotEmpty() -> types.joinToString(" · ") { it.replace('_', ' ') }
+            else -> "Сообщение без текста"
         }
     }
-}
 
-@Composable
-internal fun AboutScreen(versionName: String, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            HeaderAction("‹", onBack)
-            Text("О приложении", color = YagodkaColors.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        }
-        YagodkaGlassCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("♛", color = YagodkaColors.Pink, fontSize = 35.sp)
-                Text("YAGODKA NEXT", color = YagodkaColors.Text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                Text(versionName, color = YagodkaColors.Muted, fontSize = 11.sp)
-                Text("Автор: oreo_virus", color = YagodkaColors.Muted, fontSize = 11.sp)
-            }
-        }
+    private fun attachmentLabel(attachment: VkAttachment): String = when {
+        attachment.type.contains("photo", true) -> "Фото"
+        attachment.type.contains("audio_message", true) || attachment.type.contains("voice", true) -> "Голосовое сообщение"
+        attachment.type.contains("sticker", true) -> "Стикер"
+        else -> attachment.title.ifBlank { attachment.type }
     }
-}
 
-@Composable
-internal fun SearchPill(value: String, onValueChange: (String) -> Unit, placeholder: String) {
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 9.dp).clip(RoundedCornerShape(999.dp))
-            .background(YagodkaColors.GlassStrong).padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text("⌕", color = YagodkaColors.Pink, fontSize = 19.sp)
-        Spacer(Modifier.width(8.dp))
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            textStyle = MaterialTheme.typography.bodyMedium.copy(color = YagodkaColors.Text),
-            decorationBox = { inner ->
-                Box {
-                    if (value.isEmpty()) Text(placeholder, color = YagodkaColors.Muted, fontSize = 12.sp)
-                    inner()
-                }
-            }
-        )
-    }
-}
+    private fun formatTime(seconds: Long): String =
+        if (seconds <= 0L) "" else SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(seconds * 1000L))
 
-@Composable
-internal fun EmptyStateCard(message: String, onRetry: (() -> Unit)? = null) {
-    YagodkaGlassCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("♡", color = YagodkaColors.Pink, fontSize = 24.sp)
-            Spacer(Modifier.height(5.dp))
-            Text(message, color = YagodkaColors.Muted, fontSize = 12.sp)
-            if (onRetry != null) {
-                Spacer(Modifier.height(8.dp))
-                YagodkaPill("Повторить", active = true, onClick = onRetry)
-            }
-        }
-    }
-}
+    private fun formatDate(seconds: Long): String =
+        if (seconds <= 0L) "" else SimpleDateFormat("d MMM · HH:mm", Locale.getDefault()).format(Date(seconds * 1000L))
 
-private fun messagePreview(message: VkMessage?): String {
-    if (message == null) return "Нет сообщений"
-    if (message.text.isNotBlank()) return message.text
-    val types = message.attachmentTypes.map { it.lowercase(Locale.ROOT) }
-    return when {
-        types.any { it.contains("audio_message") || it.contains("voice") } ->
-            message.attachments.firstOrNull { it.type.contains("audio_message", true) || it.type.contains("voice", true) }
-                ?.let { "Голосовое сообщение • ${if (it.duration > 0) formatDuration(it.duration) else "длительность не указана"}" }
-                ?: "Голосовое сообщение"
-        types.any { it.contains("photo") } -> "Фото"
-        types.any { it.contains("sticker") } -> "Стикер"
-        types.isNotEmpty() -> types.joinToString(" · ") { it.replace('_', ' ') }
-        else -> "Сообщение без текста"
-    }
-}
-
-private fun attachmentLabel(attachment: VkAttachment): String = when {
-    attachment.type.contains("photo", true) -> "Фото"
-    attachment.type.contains("audio_message", true) || attachment.type.contains("voice", true) -> "Голосовое сообщение"
-    attachment.type.contains("sticker", true) -> "Стикер"
-    else -> attachment.title.ifBlank { attachment.type }
-}
-
-private fun formatTime(seconds: Long): String =
-    if (seconds <= 0L) "" else SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(seconds * 1000L))
-
-private fun formatDate(seconds: Long): String =
-    if (seconds <= 0L) "" else SimpleDateFormat("d MMM · HH:mm", Locale.getDefault()).format(Date(seconds * 1000L))
-
-private fun formatDuration(seconds: Int): String =
-    String.format(Locale.US, "%d:%02d", seconds / 60, seconds % 60)
-
-private fun showToast(context: Context, message: String) {
-    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+    private fun formatDuration(seconds: Int): String =
+        String.format(Locale.US, "%d:%02d", seconds / 60, seconds % 60)
 }
