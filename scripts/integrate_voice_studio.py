@@ -11,6 +11,8 @@ ET.register_namespace("android", android_uri)
 
 tree = ET.parse(manifest_path)
 manifest = tree.getroot()
+# The rebuilt APK must update the installed YAGODKA application, not the VK CAT source package.
+manifest.set("package", "com.vknofeelings.app")
 # Keep the application compatible with the project's Android 8.0+ baseline.
 # Packaging CI also verifies v1/v2/v3 signatures and Android API 26 minimum.
 # The APK signing schemes are configured separately in the packaging workflow.
