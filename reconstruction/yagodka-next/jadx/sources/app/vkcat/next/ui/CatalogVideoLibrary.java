@@ -547,7 +547,7 @@ public final class CatalogVideoLibrary implements AutoCloseable {
         shelf(CatalogVideoLibraryShelf.LATER, UiSymbol.CLOCK);
         CatalogVideoLibraryDownloads catalogVideoLibraryDownloads = this.downloads;
         if (catalogVideoLibraryDownloads != null && catalogVideoLibraryDownloads.getSupported()) {
-            this.kit.settingRow(this.header, "Скачанное", "На этом устройстве · файлы VK CAT", UiSymbol.VIDEO, new Function0() { // from class: app.vkcat.next.ui.CatalogVideoLibrary$$ExternalSyntheticLambda24
+            this.kit.settingRow(this.header, "Скачанное", "На этом устройстве · файлы YAGODKA NEXT", UiSymbol.VIDEO, new Function0() { // from class: app.vkcat.next.ui.CatalogVideoLibrary$$ExternalSyntheticLambda24
                 @Override // kotlin.jvm.functions.Function0
                 public final Object invoke() {
                     return CatalogVideoLibrary.draw$lambda$16(this.f$0);
