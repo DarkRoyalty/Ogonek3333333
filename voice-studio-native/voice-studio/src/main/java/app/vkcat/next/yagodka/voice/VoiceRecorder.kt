@@ -67,7 +67,7 @@ class VoiceRecorder {
     @Synchronized
     fun start(
         file: File,
-        profile: VoiceRecordingProfile = VoiceRecordingProfile.CLEAN,
+        profile: VoiceRecordingProfile = VoiceRecordingProfile.STUDIO,
         config: VoiceRecordingConfig = VoiceRecordingConfig(profile = profile),
         context: Context? = null,
     ): File {
