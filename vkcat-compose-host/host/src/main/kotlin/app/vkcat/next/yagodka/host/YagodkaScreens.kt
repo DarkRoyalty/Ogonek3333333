@@ -446,6 +446,52 @@ internal class YagodkaScreenRenderer(
         root.addView(history, LinearLayout.LayoutParams(-1, 0, 1f))
         history.post { history.scrollTo(0, activity.chatScrollY.coerceAtLeast(0)) }
 
+        val queuedAttachments = bridge.attachmentRows(activity.currentPeerId())
+        if (queuedAttachments.isNotEmpty()) {
+            root.addView(section("Отправка вложений"))
+            queuedAttachments.forEach { item ->
+                val card = glassCard(context, 15f, 10f)
+                card.addView(label(
+                    context,
+                    item.caption.ifBlank { "Вложение" },
+                    12f,
+                    YagodkaColors.TEXT,
+                    true
+                ))
+                val progress = if (item.bytesTotal > 0L) {
+                    "${item.bytesSent} / ${item.bytesTotal} байт"
+                } else {
+                    item.phase.name
+                }
+                card.addView(label(context, progress, 10f, YagodkaColors.MUTED))
+                val controls = horizontal(context).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                if (item.canRetry) {
+                    controls.addView(pillText(context, "Повторить", true) {
+                        if (!bridge.retryAttachment(activity.currentPeerId(), item.randomId)) {
+                            activity.showMessage("Не удалось повторить отправку вложения.")
+                        }
+                        activity.invalidateHost()
+                    })
+                }
+                controls.addView(pillText(context, "Отменить", false) {
+                    if (!bridge.cancelAttachment(activity.currentPeerId(), item.randomId)) {
+                        activity.showMessage("Отправку нельзя отменить на текущем этапе.")
+                    }
+                    activity.invalidateHost()
+                }, LinearLayout.LayoutParams(-2, -2).apply {
+                    leftMargin = dp(context, 7f)
+                })
+                card.addView(controls, LinearLayout.LayoutParams(-1, -2).apply {
+                    topMargin = dp(context, 7f)
+                })
+                root.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
+                    bottomMargin = dp(context, 7f)
+                })
+            }
+        }
+
         if (snapshot.sendFailure != null) {
             root.addView(label(context, "Не удалось отправить: ${snapshot.sendFailure}", 10f, 0xFFFF829C.toInt()))
         }
