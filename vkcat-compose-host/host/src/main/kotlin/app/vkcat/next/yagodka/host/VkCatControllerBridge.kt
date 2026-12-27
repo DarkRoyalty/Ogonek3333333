@@ -69,6 +69,9 @@ internal class VkCatControllerBridge(private val app: CatApplication) {
     fun pinChat(peerId: Long, pinned: Boolean) = messages.pinChat(peerId, pinned)
     fun markChatRead(peerId: Long, onComplete: (String?) -> Unit) =
         messages.markChatReadFromUser(peerId, onComplete)
+    fun setReply(message: VkMessage) = messages.setReply(message)
+    fun pinMessage(message: VkMessage, onComplete: (String?) -> Unit) =
+        messages.pinMessage(message, onComplete)
 
     // null means the existing controller accepted the send; non-null is a synchronous validation error.
     fun sendMessage(text: String): String? = messages.sendFromUser(text, emptyList(), null, null)
