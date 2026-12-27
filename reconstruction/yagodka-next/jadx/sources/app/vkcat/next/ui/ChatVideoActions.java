@@ -619,7 +619,7 @@ public final class ChatVideoActions implements AutoCloseable {
             });
             this.picker = activityResultLauncherRegister;
             Intrinsics.checkNotNull(activityResultLauncherRegister);
-            Intent intentPutExtra = new Intent("android.intent.action.CREATE_DOCUMENT").addCategory("android.intent.category.OPENABLE").setType(MimeTypes.VIDEO_MP4).putExtra("android.intent.extra.LOCAL_ONLY", true).putExtra("android.intent.extra.TITLE", "VKCAT-" + UUID.randomUUID() + ".mp4");
+            Intent intentPutExtra = new Intent("android.intent.action.CREATE_DOCUMENT").addCategory("android.intent.category.OPENABLE").setType(MimeTypes.VIDEO_MP4).putExtra("android.intent.extra.LOCAL_ONLY", true).putExtra("android.intent.extra.TITLE", "YAGODKA-" + UUID.randomUUID() + ".mp4");
             Intrinsics.checkNotNullExpressionValue(intentPutExtra, "putExtra(...)");
             activityResultLauncherRegister.launch(intentPutExtra);
         } catch (Exception unused) {
