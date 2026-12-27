@@ -249,8 +249,14 @@ internal class VkCatControllerBridge(private val app: CatApplication) {
     fun communitiesSnapshot() = CommunitiesSnapshot(
         groups = communities.groups,
         posts = communities.posts,
+        wallProfiles = communities.wallProfiles,
+        wallGroups = communities.wallGroups,
         selected = communities.selected,
         canLoadMore = communities.nextGroups != null,
+        wallCanLoadMore = communities.nextWall != null,
+        wallLoaded = communities.wallLoaded,
+        lostEarlierGroups = communities.lostEarlierGroups,
+        lostEarlierPosts = communities.lostEarlierPosts,
         busy = communities.busy,
         loaded = communities.loaded,
         failure = communities.failure
@@ -298,8 +304,14 @@ internal data class ProfileSnapshot(
 internal data class CommunitiesSnapshot(
     val groups: List<VkGroup>,
     val posts: List<VkPost>,
+    val wallProfiles: Map<Long, VkUser>,
+    val wallGroups: Map<Long, VkGroup>,
     val selected: VkGroup?,
     val canLoadMore: Boolean,
+    val wallCanLoadMore: Boolean,
+    val wallLoaded: Boolean,
+    val lostEarlierGroups: Boolean,
+    val lostEarlierPosts: Boolean,
     val busy: Boolean,
     val loaded: Boolean,
     val failure: ServiceFailure?
