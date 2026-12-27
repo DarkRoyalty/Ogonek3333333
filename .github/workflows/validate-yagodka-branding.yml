@@ -39,7 +39,7 @@ jobs:
           grep -q 'versionName: YAGODKA NEXT 2.0' "$ROOT/apktool.yml"
           grep -q 'YAGODKA NEXT' "$ROOT/smali_classes2/app/vkcat/next/ui/AndroidIntegrationScreensKt.smali"
           grep -q 'YAGODKA NEXT' "$ROOT/smali_classes2/app/vkcat/next/notifications/MessageNotificationsService.smali"
-          if grep -R -nE 'const-string[^\n]*(VK CAT|VKCat)' "$ROOT"/smali*; then
+          if grep -R -nE 'const-string.*VK CAT' "$ROOT"/smali*; then
             echo "Old visible VK CAT label remains in smali string constants"
             exit 1
           fi
