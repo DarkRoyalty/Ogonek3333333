@@ -149,10 +149,11 @@ internal class YagodkaScreenRenderer(
         body.addView(section("Быстрый доступ", "Все ›") { activity.navigate(HostPage.SERVICES) })
         val tiles = listOf(
             QuickTile("✉", "Сообщения") { activity.navigate(HostPage.MESSAGES) },
-            QuickTile("▤", "Лента") { activity.navigate(HostPage.FEED) },
+            QuickTile("★", "Лента") { activity.navigate(HostPage.FEED) },
             QuickTile("♙", "Друзья") { activity.navigate(HostPage.PROFILE) },
             QuickTile("♧", "Сообщества") { activity.navigate(HostPage.COMMUNITIES) },
-            QuickTile("▧", "Медиа") {
+            QuickTile("🎙", "Voice Studio") { activity.openVoiceStudio() },
+            QuickTile("▧", "Фото") {
                 activity.feedSection = NewsfeedSection.PHOTOS
                 bridge.selectFeedSection(NewsfeedSection.PHOTOS)
                 activity.navigate(HostPage.FEED)
@@ -327,7 +328,7 @@ internal class YagodkaScreenRenderer(
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
         })
-        titleColumn.addView(label(context, "Переписка VK", 10f, YagodkaColors.MUTED))
+        titleColumn.addView(label(context, "Чат VK", 10f, YagodkaColors.MUTED))
         top.addView(titleColumn, LinearLayout.LayoutParams(0, -2, 1f))
         top.addView(actionButton("↻") { bridge.refreshHistory() }, LinearLayout.LayoutParams(dp(context, 38f), dp(context, 38f)).apply { leftMargin = dp(context, 5f) })
         root.addView(top, LinearLayout.LayoutParams(-1, dp(context, 45f)).apply { bottomMargin = dp(context, 6f) })
@@ -790,7 +791,7 @@ internal class YagodkaScreenRenderer(
         }, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(context, 7f) })
         root.addView(tabs, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(context, 8f) })
         if (activity.communitiesRecommendations) {
-            root.addView(empty("Рекомендации не предоставляются подключённым LiveCommunitiesController."))
+            root.addView(empty("В текущем VK CAT host-контроллере нет источника рекомендаций сообществ. Показываем только реальные сообщества из вашего списка."))
             return root
         }
         val snapshot = bridge.communitiesSnapshot()
