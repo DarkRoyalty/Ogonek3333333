@@ -23,7 +23,7 @@ class PcmAudioProcessorTest {
 
     @Test
     fun windGuardKeepsSteadyVoicedLowEndMostlyIntact() {
-        val input = signal { sample ->
+        val input = signal(sampleCount = 96_000) { sample ->
             val t = sample / 48_000.0
             4_500.0 * sin(2.0 * PI * 125.0 * t) +
                 3_000.0 * sin(2.0 * PI * 900.0 * t)
@@ -71,8 +71,8 @@ class PcmAudioProcessorTest {
         ),
     )
 
-    private fun signal(generator: (Int) -> Double): ShortArray =
-        ShortArray(9_600) { index ->
+    private fun signal(sampleCount: Int = 9_600, generator: (Int) -> Double): ShortArray =
+        ShortArray(sampleCount) { index ->
             generator(index).toInt().coerceIn(-32_000, 32_000).toShort()
         }
 
