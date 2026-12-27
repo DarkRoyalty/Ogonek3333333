@@ -11,6 +11,7 @@ on:
       - "scripts/patch_forwarded_message_lookup.py"
       - "scripts/replace_clips_with_notifications.py"
       - "scripts/patch_chat_wallpapers.py"
+      - "scripts/rewrite_settings_catalog.py"
       - ".github/workflows/build-vkid-diagnostics.yml"
   workflow_dispatch:
 
@@ -99,6 +100,7 @@ jobs:
           python scripts/patch_forwarded_message_lookup.py "$ROOT"
           python scripts/replace_clips_with_notifications.py "$ROOT"
           python scripts/patch_chat_wallpapers.py "$ROOT"
+          python scripts/rewrite_settings_catalog.py "$ROOT"
 
           test -s "$ROOT/smali_classes4/app/vkcat/next/ui/SettingsScreensKt.smali"
           grep -q "VoiceStudioSettingsAction" "$ROOT/smali_classes4/app/vkcat/next/ui/SettingsScreensKt.smali"
