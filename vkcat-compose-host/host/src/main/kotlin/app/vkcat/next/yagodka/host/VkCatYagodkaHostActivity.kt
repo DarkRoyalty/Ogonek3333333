@@ -124,6 +124,16 @@ class VkCatYagodkaHostActivity : Activity() {
         val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "*/*"
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf(
+                "image/*",
+                "application/pdf",
+                "text/*",
+                "application/zip",
+                "application/msword",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+            ))
             putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
         }
@@ -176,13 +186,24 @@ class VkCatYagodkaHostActivity : Activity() {
                     showMessage("Файлы не выбраны.")
                     return
                 }
-                unique.forEach { uri ->
+                val accepted = unique.filter { uri ->
+                    val mime = contentResolver.getType(uri)?.lowercase().orEmpty()
+                    !mime.startsWith("audio/") && !mime.startsWith("video/")
+                }
+                if (accepted.isEmpty()) {
+                    showMessage("Поддерживаются изображения и документы. Аудио и видео не добавляются.")
+                    return
+                }
+                if (accepted.size != unique.size) {
+                    showMessage("Аудио и видео пропущены; загружаю изображения и документы.")
+                }
+                accepted.forEach { uri ->
                     runCatching {
                         contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
                 }
                 val peerId = selectedPeer
-                bridge.uploadAndSendAttachments(unique, peerId) { error ->
+                bridge.uploadAndSendAttachments(accepted, peerId) { error ->
                     handler.post {
                         showMessage(error ?: "Вложения отправлены.")
                         if (!isFinishing && !isDestroyed) render()
