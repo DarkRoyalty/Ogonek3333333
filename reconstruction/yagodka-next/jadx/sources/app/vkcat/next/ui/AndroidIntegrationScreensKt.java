@@ -61,7 +61,7 @@ public final class AndroidIntegrationScreensKt {
     public static final Unit integrationScreen$lambda$1(MainActivity mainActivity, LinearLayout page) {
         Intrinsics.checkNotNullParameter(page, "page");
         final IntegrationPreferences integrations = mainActivity.getCatApplication$app_release().getIntegrations();
-        SettingsKitKt.preferenceSwitch$default(mainActivity.getKit$app_release(), SettingsKitKt.preferenceGroup$default(mainActivity.getKit$app_release(), page, null, 2, null), "Открывать внутри VK CAT", integrations.getMiniApps(), false, new Function1() { // from class: app.vkcat.next.ui.AndroidIntegrationScreensKt$$ExternalSyntheticLambda20
+        SettingsKitKt.preferenceSwitch$default(mainActivity.getKit$app_release(), SettingsKitKt.preferenceGroup$default(mainActivity.getKit$app_release(), page, null, 2, null), "Открывать внутри YAGODKA NEXT", integrations.getMiniApps(), false, new Function1() { // from class: app.vkcat.next.ui.AndroidIntegrationScreensKt$$ExternalSyntheticLambda20
             @Override // kotlin.jvm.functions.Function1
             public final Object invoke(Object obj) {
                 return AndroidIntegrationScreensKt.integrationScreen$lambda$1$lambda$0(integrations, ((Boolean) obj).booleanValue());
@@ -584,7 +584,7 @@ public final class AndroidIntegrationScreensKt {
                 }
             });
             AlertDialog alertDialog2 = null;
-            objectRef.element = new AlertDialog.Builder(mainActivity).setCustomTitle(ForwardingUiKt.forwardSheetTitle(mainActivity.getKit$app_release(), "Поделиться в VK CAT")).setView(forwardRecipientChooser).setNegativeButton("Отмена", (DialogInterface.OnClickListener) null).create();
+            objectRef.element = new AlertDialog.Builder(mainActivity).setCustomTitle(ForwardingUiKt.forwardSheetTitle(mainActivity.getKit$app_release(), "Поделиться в YAGODKA NEXT")).setView(forwardRecipientChooser).setNegativeButton("Отмена", (DialogInterface.OnClickListener) null).create();
             chooseShareRecipient$render(objectRef, forwardRecipientChooser, longOrNull, mainActivity, intent, realAccount$app_release, forwardScope);
             if (objectRef.element == 0) {
                 Intrinsics.throwUninitializedPropertyAccessException("dialog");
