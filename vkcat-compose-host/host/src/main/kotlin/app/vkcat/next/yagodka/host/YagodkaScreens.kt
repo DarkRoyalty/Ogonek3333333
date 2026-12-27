@@ -1,6 +1,9 @@
 package app.vkcat.next.yagodka.host
 
 import android.app.AlertDialog
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.text.Editable
@@ -502,6 +505,32 @@ internal class YagodkaScreenRenderer(
             gravity = Gravity.END
             setPadding(0, dp(context, 4f), 0, 0)
         })
+        bubble.setOnLongClickListener {
+            PopupMenu(context, bubble).apply {
+                if (message.text.isNotBlank()) menu.add("Копировать текст").setOnMenuItemClickListener {
+                    val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText("VK message", message.text))
+                    activity.showMessage("Текст скопирован.")
+                    true
+                }
+                menu.add("Ответить").setOnMenuItemClickListener {
+                    bridge.setReply(message)
+                    activity.invalidateHost()
+                    true
+                }
+                menu.add("Закрепить сообщение").setOnMenuItemClickListener {
+                    bridge.pinMessage(message) { error ->
+                        activity.runOnUiThread {
+                            activity.showMessage(error ?: "Запрос на закрепление отправлен.")
+                            activity.invalidateHost()
+                        }
+                    }
+                    true
+                }
+                show()
+            }
+            true
+        }
         outer.addView(bubble, LinearLayout.LayoutParams(0, -2, 0.84f))
         return outer
     }
