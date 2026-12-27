@@ -29,6 +29,9 @@ TARGETS = {
     },
     "app.vkcat.next.storage.LocalRepository": set(),
     "app.vkcat.next.storage.IntegrationPreferences": set(),
+    "app.vkcat.next.network.LiveRecordedComposer": set(),
+    "app.vkcat.next.network.SelectedAttachmentOutbox": set(),
+    "app.vkcat.next.network.AttachmentTransfers": set(),
 }
 def descriptor(name: str) -> str:
     return "L" + name.replace(".", "/") + ";"

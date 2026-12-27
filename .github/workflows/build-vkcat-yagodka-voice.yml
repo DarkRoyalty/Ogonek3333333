@@ -2,10 +2,10 @@ name: Build VK CAT with YAGODKA Voice Studio
 
 on:
   push:
-    branches: [main]
+    branches: [main, ui/yagodka-next-eight-screens]
     paths:
-      - "VK CAT 2.2.4-test.apk"
-      - "apktool.jar"
+      - "base/YAGODKA-NEXT-base.apk"
+      - "tools/apktool.jar"
       - "scripts/integrate_voice_studio.py"
       - "scripts/integrate_yagodka_visual_theme.py"
       - "voice-studio-native/**"
@@ -14,6 +14,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: yagodka-next-voice-studio-apk
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -47,6 +51,14 @@ jobs:
           test "$LICENSE_STATUS" -eq 0
           "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
+      - name: Download Kotlin 2.4-compatible D8/R8
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://storage.googleapis.com/r8-releases/raw/9.1.29/r8lib.jar -o "$RUNNER_TEMP/r8lib.jar"
+          test -s "$RUNNER_TEMP/r8lib.jar"
+          java -cp "$RUNNER_TEMP/r8lib.jar" com.android.tools.r8.D8 --version
+
       - name: Compile native Voice Studio DEX inputs
         run: |
           gradle -p voice-studio-native :voice-studio:assembleRelease :voice-studio:copyOpusRuntime --no-daemon
@@ -54,7 +66,24 @@ jobs:
           unzip -oq voice-studio-native/voice-studio/build/outputs/aar/voice-studio-release.aar classes.jar -d work/module
           OPUS_JAR="$(find voice-studio-native/voice-studio/build/voice-runtime -name 'concentus-*.jar' -type f | head -1)"
           CORE_AAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/androidx.core/core/1.13.1" -name '*.aar' -type f | head -1)"
-          KOTLIN_JAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.0.21" -name '*.jar' -type f | head -1)"
+          KOTLIN_JAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21" -name '*.jar' -type f | head -1)"
+          RNNOISE_AAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/cn.enaium.rnnoise/rnnoise-kmp-android/1.0.2-fixed.0.2.0" -name '*.aar' -type f | head -1)"
+          test -s "$RNNOISE_AAR"
+          unzip -p "$RNNOISE_AAR" classes.jar > work/module/rnnoise-kmp.jar
+          test -s work/module/rnnoise-kmp.jar
+          mkdir -p work/rnnoise work/native/lib
+          unzip -oq "$RNNOISE_AAR" 'jni/*' -d work/rnnoise
+          cp -a work/rnnoise/jni/. work/native/lib/
+          VOICE_AAR="voice-studio-native/voice-studio/build/outputs/aar/voice-studio-release.aar"
+          mkdir -p work/apm-native
+          unzip -oq "$VOICE_AAR" 'jni/*' -d work/apm-native
+          cp -a work/apm-native/jni/. work/native/lib/
+          for ABI in arm64-v8a armeabi-v7a x86 x86_64; do
+            test -s "work/native/lib/$ABI/libyagodka_webrtc_apm.so"
+          done
+          for ABI in arm64-v8a armeabi-v7a x86 x86_64; do
+            test -n "$(find "work/native/lib/$ABI" -maxdepth 1 -type f -name '*.so' -print -quit)"
+          done
           mkdir -p work/deps
           test -s "$OPUS_JAR"
           test -s "$CORE_AAR"
@@ -65,10 +94,9 @@ jobs:
           (cd work/deps/classpath && unzip -oq ../androidx-core.jar && unzip -oq "$KOTLIN_JAR")
           (cd work/deps/classpath && jar cf ../voice-studio-classpath.jar .)
           test -s work/deps/voice-studio-classpath.jar
-          D8="$ANDROID_HOME/build-tools/35.0.0/d8"
-          "$D8" --min-api 28 --lib "$ANDROID_HOME/platforms/android-35/android.jar" \
+          java -cp "$RUNNER_TEMP/r8lib.jar" com.android.tools.r8.D8 --min-api 26 --lib "$ANDROID_HOME/platforms/android-35/android.jar" \
             --classpath work/deps/voice-studio-classpath.jar \
-            --output work/dex work/module/classes.jar "$OPUS_JAR"
+            --output work/dex work/module/classes.jar work/module/rnnoise-kmp.jar "$OPUS_JAR"
           test -s work/dex/classes.dex
           cp work/dex/classes.dex work/classes5.dex
           {
@@ -79,41 +107,72 @@ jobs:
       - name: Decode and minimally patch VK CAT
         run: |
           set -euo pipefail
-          java -jar apktool.jar d -f "VK CAT 2.2.4-test.apk" -o work/decoded
+          java -jar tools/apktool.jar d -f "base/YAGODKA-NEXT-base.apk" -o work/decoded
+          mkdir -p work/decoded/assets/licenses
+          cp voice-studio-native/third_party/WEBRTC-APM-LICENSE.txt work/decoded/assets/licenses/WEBRTC-APM-LICENSE.txt
+          cp voice-studio-native/third_party/WEBRTC-APM-NOTICE.md work/decoded/assets/licenses/WEBRTC-APM-NOTICE.md
           python scripts/integrate_voice_studio.py work/decoded
           python scripts/integrate_yagodka_visual_theme.py work/decoded
 
       - name: Rebuild APK and append Voice Studio DEX
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          java -jar apktool.jar b work/decoded -o work/VK-CAT-YAGODKA-unsigned.apk
+          java -jar tools/apktool.jar b work/decoded -o work/VK-CAT-YAGODKA-unsigned.apk
           (cd work && zip -q VK-CAT-YAGODKA-unsigned.apk classes5.dex)
+          (cd work/native && zip -q -r ../VK-CAT-YAGODKA-unsigned.apk lib)
+          unzip -l work/VK-CAT-YAGODKA-unsigned.apk | grep -E 'lib/(arm64-v8a|armeabi-v7a|x86|x86_64)/.*[.]so$' | tee work/report/rnnoise-apk-native-libraries.txt
+          grep -q 'lib/arm64-v8a/' work/report/rnnoise-apk-native-libraries.txt
+          grep -q 'lib/armeabi-v7a/' work/report/rnnoise-apk-native-libraries.txt
+          unzip -l work/VK-CAT-YAGODKA-unsigned.apk | grep 'libyagodka_webrtc_apm.so' | tee work/report/webrtc-apm-apk-libraries.txt
+          for ABI in arm64-v8a armeabi-v7a x86 x86_64; do
+            grep -q "lib/$ABI/libyagodka_webrtc_apm.so" work/report/webrtc-apm-apk-libraries.txt
+          done
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -v 4 \
             work/VK-CAT-YAGODKA-unsigned.apk work/VK-CAT-YAGODKA-unsigned-aligned.apk
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c 4 work/VK-CAT-YAGODKA-unsigned-aligned.apk
           # The decoded base APK may carry obsolete v1 signature metadata. Remove it before signing.
           zip -d work/VK-CAT-YAGODKA-unsigned-aligned.apk 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.DSA' 'META-INF/*.EC' >/dev/null 2>&1 || true
-          keytool -genkeypair -v \
-            -keystore "$RUNNER_TEMP/yagodka-debug.keystore" \
-            -storepass android -keypass android -alias androiddebugkey \
-            -dname "CN=Android Debug,O=Android,C=US" \
-            -keyalg RSA -keysize 2048 -validity 10000
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/yagodka-release.keystore"
+          test -s "$RUNNER_TEMP/yagodka-release.keystore"
+          keytool -list -keystore "$RUNNER_TEMP/yagodka-release.keystore" \
+            -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          export SIGNING_KEYSTORE_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"
+          export SIGNING_KEY_PASSWORD="$ANDROID_KEY_PASSWORD"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
-            --ks "$RUNNER_TEMP/yagodka-debug.keystore" \
-            --ks-pass pass:android --key-pass pass:android \
-            --out work/YAGODKA-NEXT-test-debug.apk \
+            --ks "$RUNNER_TEMP/yagodka-release.keystore" \
+            --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:SIGNING_KEYSTORE_PASSWORD \
+            --key-pass env:SIGNING_KEY_PASSWORD \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out work/YAGODKA-NEXT-test-signed.apk \
             work/VK-CAT-YAGODKA-unsigned-aligned.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs work/YAGODKA-NEXT-test-debug.apk > work/report/signature-verification.txt
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging work/YAGODKA-NEXT-test-debug.apk > work/report/final-badging.txt
-          unzip -t work/YAGODKA-NEXT-test-debug.apk > work/report/zip-integrity.txt
-          unzip -l work/YAGODKA-NEXT-test-debug.apk | grep -E 'classes[0-9]*\\.dex|report_paths' > work/report/injected-files.txt
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs work/YAGODKA-NEXT-test-signed.apk > work/report/signature-verification.txt
+          grep -q "Verified using v1 scheme (JAR signing): true" work/report/signature-verification.txt
+          grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" work/report/signature-verification.txt
+          grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" work/report/signature-verification.txt
+          grep -qi "72:b7:f9:ce:cb:7d:16:2a:29:ec:b2:47:ca:79:d0:5d:2a:c6:d7:49:d4:da:fd:88:d3:88:c7:fb:d9:cf:87:cd" work/report/signature-verification.txt
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c 4 work/YAGODKA-NEXT-test-signed.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging work/YAGODKA-NEXT-test-signed.apk > work/report/final-badging.txt
+          unzip -t work/YAGODKA-NEXT-test-signed.apk > work/report/zip-integrity.txt
+          unzip -l work/YAGODKA-NEXT-test-signed.apk | grep -E 'classes[0-9]*\\.dex|report_paths' > work/report/injected-files.txt
 
       - name: Upload signed test APK and reports
         uses: actions/upload-artifact@v4
         with:
-          name: yagodka-next-test-debug
+          name: yagodka-next-test-signed
           path: |
-            work/YAGODKA-NEXT-test-debug.apk
+            work/YAGODKA-NEXT-test-signed.apk
             work/report/
           if-no-files-found: error
           retention-days: 14

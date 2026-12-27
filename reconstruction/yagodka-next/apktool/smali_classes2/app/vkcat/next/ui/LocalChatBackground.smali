@@ -53,6 +53,8 @@
 # instance fields
 .field private final key:Ljava/lang/String;
 
+.field private final globalKey:Ljava/lang/String;
+
 .field private final prefs:Landroid/content/SharedPreferences;
 
 
@@ -81,6 +83,7 @@
     move-result-object p1
 
     iput-object p1, p0, Lapp/vkcat/next/ui/LocalChatBackground;->prefs:Landroid/content/SharedPreferences;
+    move-object v1, p2
 
     .line 14
     new-instance p1, Ljava/lang/StringBuilder;
@@ -107,6 +110,26 @@
 
     iput-object p1, p0, Lapp/vkcat/next/ui/LocalChatBackground;->key:Ljava/lang/String;
 
+    new-instance p1, Ljava/lang/StringBuilder;
+
+    invoke-direct {p1}, Ljava/lang/StringBuilder;-><init>()V
+
+    invoke-virtual {p1, p2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object p1
+
+    const-string p2, "_0"
+
+    invoke-virtual {p1, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    move-result-object p1
+
+    invoke-virtual {p1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object p1
+
+    iput-object p1, p0, Lapp/vkcat/next/ui/LocalChatBackground;->globalKey:Ljava/lang/String;
+
     return-void
 .end method
 
@@ -115,21 +138,25 @@
 .method public final color()Ljava/lang/Integer;
     .locals 3
 
-    .line 15
     iget-object v0, p0, Lapp/vkcat/next/ui/LocalChatBackground;->prefs:Landroid/content/SharedPreferences;
 
     iget-object v1, p0, Lapp/vkcat/next/ui/LocalChatBackground;->key:Ljava/lang/String;
 
     invoke-interface {v0, v1}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
 
-    move-result v0
+    move-result v2
 
-    if-eqz v0, :cond_0
+    if-nez v2, :load_color
 
-    iget-object v0, p0, Lapp/vkcat/next/ui/LocalChatBackground;->prefs:Landroid/content/SharedPreferences;
+    iget-object v1, p0, Lapp/vkcat/next/ui/LocalChatBackground;->globalKey:Ljava/lang/String;
 
-    iget-object v1, p0, Lapp/vkcat/next/ui/LocalChatBackground;->key:Ljava/lang/String;
+    invoke-interface {v0, v1}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
 
+    move-result v2
+
+    if-eqz v2, :no_color
+
+    :load_color
     const/4 v2, 0x0
 
     invoke-interface {v0, v1, v2}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
@@ -142,7 +169,7 @@
 
     return-object v0
 
-    :cond_0
+    :no_color
     const/4 v0, 0x0
 
     return-object v0

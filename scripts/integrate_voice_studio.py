@@ -11,6 +11,16 @@ ET.register_namespace("android", android_uri)
 
 tree = ET.parse(manifest_path)
 manifest = tree.getroot()
+# The rebuilt APK must update the installed YAGODKA application, not the VK CAT source package.
+manifest.set("package", "com.vknofeelings.app")
+# Keep the application compatible with the project's Android 8.0+ baseline.
+# Packaging CI also verifies v1/v2/v3 signatures and Android API 26 minimum.
+# The APK signing schemes are configured separately in the packaging workflow.
+uses_sdk = manifest.find("uses-sdk")
+if uses_sdk is None:
+    uses_sdk = ET.Element("uses-sdk")
+    manifest.insert(0, uses_sdk)
+uses_sdk.set(android + "minSdkVersion", "26")
 app = manifest.find("application")
 if app is None:
     raise SystemExit("AndroidManifest.xml has no application element")
@@ -27,6 +37,11 @@ if not any(node.get(android + "name") == activity_name for node in app.findall("
         android + "label": "YAGODKA Voice Studio",
         android + "theme": "@android:style/Theme.Material.NoActionBar",
     })
+
+host_activity_name = "app.vkcat.next.yagodka.host.VkCatYagodkaHostActivity"
+for activity in list(app.findall("activity")):
+    if activity.get(android + "name") == host_activity_name:
+        app.remove(activity)
 
 provider_authority = "com.vknofeelings.app.reports"
 providers = app.findall("provider")
@@ -120,10 +135,76 @@ if "VoiceStudioSettingsAction" not in smali:
 '''
     smali = smali[:end + 1] + insert + smali[end + 1:]
 
+
 relocated_smali.parent.mkdir(parents=True, exist_ok=True)
 relocated_smali.write_text(smali, encoding="utf-8")
 if source_smali.exists():
     source_smali.unlink()
 
-print("Voice Studio Activity, existing FileProvider path and Settings entry patched.")
+print("Voice Studio Activity and existing FileProvider path patched; YAGODKA shell is launched after successful VK authorization.")
 print("SettingsScreensKt relocated to classes4.dex to keep saturated classes2.dex below its method limit.")
+
+
+# Route the final Media3 PCM output into the active WebRTC APM reverse stream.
+# DefaultAudioSink is shared by Media3 voice playback and other app playback.
+sink_candidates = sorted(root_dir.glob("smali*/androidx/media3/exoplayer/audio/DefaultAudioSink.smali"))
+if len(sink_candidates) != 1:
+    raise SystemExit(
+        "Expected exactly one Media3 DefaultAudioSink.smali for the APM render tap; "
+        f"found {len(sink_candidates)}"
+    )
+sink_path = sink_candidates[0]
+sink = sink_path.read_text(encoding="utf-8")
+helper_signature = ".method private submitApmRenderReference(Ljava/nio/ByteBuffer;)V"
+if helper_signature not in sink:
+    process_signature = ".method private processBuffers(J)V"
+    process_start = sink.find(process_signature)
+    if process_start < 0:
+        raise SystemExit("Media3 DefaultAudioSink.processBuffers(J)V was not found")
+    process_end = sink.find(".end method", process_start)
+    if process_end < 0:
+        raise SystemExit("Malformed Media3 DefaultAudioSink.processBuffers(J)V")
+    process_body = sink[process_start:process_end]
+    output_marker = (
+        "    invoke-direct {p0, v0}, "
+        "Landroidx/media3/exoplayer/audio/DefaultAudioSink;->setOutputBuffer(Ljava/nio/ByteBuffer;)V"
+    )
+    marker_count = process_body.count(output_marker)
+    if marker_count != 2:
+        raise SystemExit(
+            "Expected both direct-PCM and processed-PCM output paths in DefaultAudioSink; "
+            f"found {marker_count}"
+        )
+    process_body = process_body.replace(
+        output_marker,
+        "    invoke-direct {p0, v0}, "
+        "Landroidx/media3/exoplayer/audio/DefaultAudioSink;->submitApmRenderReference(Ljava/nio/ByteBuffer;)V\n"
+        + output_marker,
+    )
+    sink = sink[:process_start] + process_body + sink[process_end:]
+    helper = r"""
+.method private submitApmRenderReference(Ljava/nio/ByteBuffer;)V
+    .locals 4
+
+    iget-object v0, p0, Landroidx/media3/exoplayer/audio/DefaultAudioSink;->configuration:Landroidx/media3/exoplayer/audio/DefaultAudioSink$Configuration;
+    if-eqz v0, :return
+
+    iget v1, v0, Landroidx/media3/exoplayer/audio/DefaultAudioSink$Configuration;->outputMode:I
+    if-nez v1, :return
+
+    iget v1, v0, Landroidx/media3/exoplayer/audio/DefaultAudioSink$Configuration;->outputSampleRate:I
+    iget v2, v0, Landroidx/media3/exoplayer/audio/DefaultAudioSink$Configuration;->outputChannelConfig:I
+    iget v3, v0, Landroidx/media3/exoplayer/audio/DefaultAudioSink$Configuration;->outputEncoding:I
+    invoke-static {p1, v1, v2, v3}, Lapp/vkcat/next/yagodka/voice/ApmRenderReferenceRouter;->submit(Ljava/nio/ByteBuffer;III)V
+
+    :return
+    return-void
+.end method
+
+"""
+    sink = sink[:process_start] + helper + sink[process_start:]
+    sink_path.write_text(sink, encoding="utf-8")
+
+if sink.count("->submitApmRenderReference(Ljava/nio/ByteBuffer;)V") != 2:
+    raise SystemExit("Media3 APM render tap was not installed on both PCM output paths")
+print(f"Media3 final PCM render-reference tap installed in {sink_path.relative_to(root_dir)}")

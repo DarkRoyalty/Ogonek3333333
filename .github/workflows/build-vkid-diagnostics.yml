@@ -1,4 +1,4 @@
-name: Build YAGODKA NEXT classic auth + Voice Studio DSP APK
+name: Build YAGODKA NEXT original UI + Voice Studio APK
 
 on:
   push:
@@ -7,11 +7,20 @@ on:
       - "reconstruction/yagodka-next/apktool/**"
       - "voice-studio-native/**"
       - "scripts/integrate_voice_studio.py"
+      - "scripts/patch_visibility_settings.py"
+      - "scripts/patch_forwarded_message_lookup.py"
+      - "scripts/replace_clips_with_notifications.py"
+      - "scripts/patch_chat_wallpapers.py"
+      - "scripts/rewrite_settings_catalog.py"
       - ".github/workflows/build-vkid-diagnostics.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: yagodka-original-ui-voice-studio-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -35,8 +44,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
 
+      - name: Download Kotlin 2.4-compatible D8/R8
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://storage.googleapis.com/r8-releases/raw/9.1.29/r8lib.jar -o "$RUNNER_TEMP/r8lib.jar"
+          test -s "$RUNNER_TEMP/r8lib.jar"
+          java -cp "$RUNNER_TEMP/r8lib.jar" com.android.tools.r8.D8 --version
       - name: Download Apktool
         run: curl -fsSL --retry 3 https://github.com/iBotPeaches/Apktool/releases/download/v2.10.0/apktool_2.10.0.jar -o "$RUNNER_TEMP/apktool.jar"
 
@@ -44,14 +60,33 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gradle -p voice-studio-native :voice-studio:assembleRelease :voice-studio:copyOpusRuntime --no-daemon
+          gradle -p voice-studio-native :voice-studio:testReleaseUnitTest :voice-studio:assembleRelease :voice-studio:copyOpusRuntime --no-daemon
           mkdir -p work/module work/deps work/dex work/report
           unzip -oq voice-studio-native/voice-studio/build/outputs/aar/voice-studio-release.aar classes.jar -d work/module
 
           OPUS_JAR="$(find voice-studio-native/voice-studio/build/voice-runtime -name 'concentus-*.jar' -type f | head -1)"
           CORE_AAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/androidx.core/core/1.13.1" -name '*.aar' -type f | head -1)"
-          KOTLIN_JAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.0.21" -name '*.jar' -type f | head -1)"
-          test -s "$OPUS_JAR"
+          KOTLIN_JAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21" -name '*.jar' -type f | head -1)"
+          RNNOISE_AAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/cn.enaium.rnnoise/rnnoise-kmp-android/1.0.2-fixed.0.2.0" -name '*.aar' -type f | head -1)"
+          test -s "$RNNOISE_AAR"
+          unzip -p "$RNNOISE_AAR" classes.jar > work/module/rnnoise-kmp.jar
+          test -s work/module/rnnoise-kmp.jar
+          mkdir -p work/rnnoise work/native/lib
+          unzip -oq "$RNNOISE_AAR" 'jni/*' -d work/rnnoise
+          test -d work/rnnoise/jni/arm64-v8a
+          test -d work/rnnoise/jni/armeabi-v7a
+          cp -a work/rnnoise/jni/. work/native/lib/
+          VOICE_AAR="voice-studio-native/voice-studio/build/outputs/aar/voice-studio-release.aar"
+          mkdir -p work/apm-native
+          unzip -oq "$VOICE_AAR" 'jni/*' -d work/apm-native
+          cp -a work/apm-native/jni/. work/native/lib/
+          for ABI in arm64-v8a armeabi-v7a x86 x86_64; do
+            test -s "work/native/lib/$ABI/libyagodka_webrtc_apm.so"
+          done
+          find work/native/lib -type f -name '*.so' -print | sort | tee work/report/native-audio-libraries.txt
+          for ABI in arm64-v8a armeabi-v7a x86 x86_64; do
+            test -n "$(find "work/native/lib/$ABI" -maxdepth 1 -type f -name '*.so' -print -quit)"
+          done
           test -s "$CORE_AAR"
           test -s "$KOTLIN_JAR"
 
@@ -60,17 +95,17 @@ jobs:
           (cd work/deps/classpath && unzip -oq ../androidx-core.jar && unzip -oq "$KOTLIN_JAR")
           (cd work/deps/classpath && jar cf ../voice-studio-classpath.jar .)
 
-          "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 26 \
+          java -cp "$RUNNER_TEMP/r8lib.jar" com.android.tools.r8.D8 --min-api 26 \
             --lib "$ANDROID_HOME/platforms/android-35/android.jar" \
             --classpath work/deps/voice-studio-classpath.jar \
-            --output work/dex work/module/classes.jar "$OPUS_JAR"
+            --output work/dex work/module/classes.jar work/module/rnnoise-kmp.jar "$OPUS_JAR"
           test -s work/dex/classes.dex
           cp work/dex/classes.dex work/classes5.dex
 
           {
             echo "Voice Studio DEX: classes5.dex"
             echo "Minimum Android API: 26"
-            echo "DSP: 8-band parametric EQ, high-pass, compressor, gate, limiter"
+            echo "DSP: WebRTC APM AEC3/NS/AGC2 with Media3 final-PCM render-reference tap; RNNoise JNI (48 kHz / 480-sample frames), adaptive multiband fallback, Android effects only when APM is unavailable; EQ disabled"
             sha256sum work/module/classes.jar "$OPUS_JAR" work/classes5.dex
           } | tee work/report/voice-studio-dsp.txt
 
@@ -79,6 +114,9 @@ jobs:
         run: |
           set -euo pipefail
           ROOT="reconstruction/yagodka-next/apktool"
+          mkdir -p "$ROOT/assets/licenses"
+          cp voice-studio-native/third_party/WEBRTC-APM-LICENSE.txt "$ROOT/assets/licenses/WEBRTC-APM-LICENSE.txt"
+          cp voice-studio-native/third_party/WEBRTC-APM-NOTICE.md "$ROOT/assets/licenses/WEBRTC-APM-NOTICE.md"
 
           # Keep the nearly full DEX2 below the 65,536 method-reference limit.
           mkdir -p "$ROOT/smali_classes4/com/airbnb"
@@ -87,58 +125,140 @@ jobs:
           # Adds the Activity, RECORD_AUDIO permission, FileProvider path and Settings row.
           # The classic phone/email-password and QR login smali is not modified.
           python scripts/integrate_voice_studio.py "$ROOT"
+          python scripts/patch_visibility_settings.py "$ROOT"
+          python scripts/patch_forwarded_message_lookup.py "$ROOT"
+          python scripts/replace_clips_with_notifications.py "$ROOT"
+          python scripts/patch_chat_wallpapers.py "$ROOT"
+          python scripts/rewrite_settings_catalog.py "$ROOT"
 
           test -s "$ROOT/smali_classes4/app/vkcat/next/ui/SettingsScreensKt.smali"
           grep -q "VoiceStudioSettingsAction" "$ROOT/smali_classes4/app/vkcat/next/ui/SettingsScreensKt.smali"
+          grep -q "VisibilitySettings" "$ROOT/smali_classes4/app/vkcat/next/ui/SettingsScreensKt.smali"
+          grep -q "getVideoShortcut" "$ROOT/smali_classes2/app/vkcat/next/ui/LiveConversationPage.smali"
+          grep -q "getOpenHistory" "$ROOT/smali_classes2/app/vkcat/next/ui/ForwardedMessageView.smali"
+          grep -q "vk_notifications" "$ROOT/smali_classes2/app/vkcat/next/ui/MenuNavigationKt.smali"
+          grep -q "UiSymbol;->BELL" "$ROOT/smali_classes2/app/vkcat/next/ui/MenuEntry.smali"
+          grep -q "GlobalChatWallpaperAction" "$ROOT/smali_classes4/app/vkcat/next/ui/SettingsScreensKt.smali"
+          grep -q "globalKey:Ljava/lang/String;" "$ROOT/smali_classes2/app/vkcat/next/ui/LocalChatBackground.smali"
+          grep -q "unloaded_forward_original" "$ROOT/smali_classes2/app/vkcat/next/ui/ForwardedMessageView.smali"
+          grep -q "hide_round_video" "$ROOT/smali_classes4/app/vkcat/next/ui/VisibilitySettings.smali"
+          if grep -q "YagodkaMainEntry;->redirectIfAuthenticated" "$ROOT/smali_classes2/app/vkcat/next/ui/MainActivity.smali"; then
+            echo "Custom YAGODKA shell redirect must not be present"
+            exit 1
+          fi
+          if grep -q "app.vkcat.next.yagodka.host.VkCatYagodkaHostActivity" "$ROOT/AndroidManifest.xml"; then
+            echo "Custom YAGODKA host Activity must not be registered"
+            exit 1
+          fi
           grep -q "app.vkcat.next.yagodka.voice.VoiceStudioActivity" "$ROOT/AndroidManifest.xml"
           grep -q "voice_studio" "$ROOT/res/xml/report_paths.xml"
 
-      - name: Rebuild APK and append Voice Studio DEX
+      - name: Rebuild original UI with Voice Studio; sign with permanent YAGODKA key
         shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           java -jar "$RUNNER_TEMP/apktool.jar" b reconstruction/yagodka-next/apktool -o work/yagodka-unsigned.apk
-          (cd work && zip -q yagodka-unsigned.apk classes5.dex)
+          # extractNativeLibs=false requires every native .so to be stored, not DEFLATE-compressed.
+          # Keep the appended DEX stored as well to preserve deterministic APK layout.
+          (cd work && zip -0 -q yagodka-unsigned.apk classes5.dex)
+          (cd work/native && zip -0 -q -r ../yagodka-unsigned.apk lib)
+
+          # Validate 16 KiB ELF LOAD alignment for 64-bit native libraries before APK assembly.
+          NDK_LLVM_READelf="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          test -x "$NDK_LLVM_READelf"
+          mkdir -p work/report/elf
+          while IFS= read -r LIB; do
+            ABI="$(basename "$(dirname "$LIB")")"
+            if [[ "$ABI" == "arm64-v8a" || "$ABI" == "x86_64" ]]; then
+              "$NDK_LLVM_READelf" -lW "$LIB" > "work/report/elf/$(basename "$LIB").$ABI.txt"
+              if ! awk '/LOAD/ { if ($NF !~ /^0x0*([4-9a-fA-F][0-9a-fA-F]{3,}|[1-9a-fA-F][0-9a-fA-F]{4,})$/) bad=1; seen=1 } END { exit (!seen || bad) }' "work/report/elf/$(basename "$LIB").$ABI.txt"; then
+                echo "16 KiB ELF LOAD alignment missing: $LIB"
+                "$NDK_LLVM_READelf" -lW "$LIB"
+                exit 1
+              fi
+            fi
+          done < <(find work/native/lib -type f -name '*.so' | sort)
+          unzip -l work/yagodka-unsigned.apk | grep -E 'lib/(arm64-v8a|armeabi-v7a|x86|x86_64)/.*[.]so$' | tee work/report/rnnoise-apk-native-libraries.txt
+          grep -q 'lib/arm64-v8a/' work/report/rnnoise-apk-native-libraries.txt
+          grep -q 'lib/armeabi-v7a/' work/report/rnnoise-apk-native-libraries.txt
+          unzip -l work/yagodka-unsigned.apk | grep 'libyagodka_webrtc_apm.so' | tee work/report/webrtc-apm-apk-libraries.txt
+          for ABI in arm64-v8a armeabi-v7a x86 x86_64; do
+            grep -q "lib/$ABI/libyagodka_webrtc_apm.so" work/report/webrtc-apm-apk-libraries.txt
+          done
 
           if unzip -Z1 work/yagodka-unsigned.apk | grep -q '^META-INF/'; then
             zip -d work/yagodka-unsigned.apk 'META-INF/*' >/dev/null
           fi
 
-          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -p 4 \
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -P 16 -v 4 \
             work/yagodka-unsigned.apk work/yagodka-aligned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 \
+            work/yagodka-aligned.apk | tee work/report/zipalign-16kb.txt
 
-          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/yagodka-auth-voice-test.keystore" \
-            -storepass android -keypass android -alias yagodka-auth-voice-test \
-            -dname "CN=YAGODKA NEXT Test,O=YAGODKA,C=FR" \
-            -keyalg RSA -keysize 2048 -validity 3650
+          # Check storage method; zipalign performs the authoritative offset check above.
+          python - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("work/yagodka-aligned.apk") as zf:
+              libs = [item for item in zf.infolist() if item.filename.endswith(".so")]
+              if not libs:
+                  raise SystemExit("APK contains no native libraries")
+              compressed = [item.filename for item in libs if item.compress_type != zipfile.ZIP_STORED]
+              if compressed:
+                  raise SystemExit("Native libraries must be uncompressed: " + ", ".join(compressed))
+              print(f"Verified {len(libs)} uncompressed native libraries.")
+          PY
+
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/yagodka-main.keystore"
+          keytool -list -keystore "$RUNNER_TEMP/yagodka-main.keystore" \
+            -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
 
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --verbose \
-            --ks "$RUNNER_TEMP/yagodka-auth-voice-test.keystore" \
-            --ks-pass pass:android --key-pass pass:android \
-            --out work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk \
+            --ks "$RUNNER_TEMP/yagodka-main.keystore" \
+            --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
+            --v2-signing-enabled true --v3-signing-enabled true \
+            --out work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk \
             work/yagodka-aligned.apk
 
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs \
-            work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk | tee work/report/signature.txt
+            work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk | tee work/report/signature.txt
+          grep -Fq "Verified using v2 scheme (APK Signature Scheme v2): true" work/report/signature.txt
+          grep -Fq "Verified using v3 scheme (APK Signature Scheme v3): true" work/report/signature.txt
+          ACTUAL_CERT_SHA256="$(sed -n 's/.*SHA-256 digest: //p' work/report/signature.txt | head -1 | tr -d ' :' | tr '[:upper:]' '[:lower:]')"
+          test "$ACTUAL_CERT_SHA256" = "72b7f9cecb7d162a29ecb247ca79d05d2ac6d749d4dafd88d388c7fbd9cf87cd"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging \
-            work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk | tee work/report/package.txt
+            work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk | tee work/report/package.txt
           grep -Fq "application-label:'YAGODKA NEXT 2.0'" work/report/package.txt
           grep -Fq "versionName='YAGODKA NEXT 2.0'" work/report/package.txt
-          unzip -t work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk > work/report/zip-integrity.txt
-          unzip -l work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk | grep -E 'classes[0-9]*[.]dex' | tee work/report/dex-files.txt
+          grep -Fq "versionCode='11'" work/report/package.txt
+          grep -Fq "package: name='com.vknofeelings.app'" work/report/package.txt
+          grep -Fq "sdkVersion:'26'" work/report/package.txt
+          unzip -t work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk > work/report/zip-integrity.txt
+          unzip -l work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk | grep -E 'classes[0-9]*[.]dex' | tee work/report/dex-files.txt
           grep -q 'classes5.dex' work/report/dex-files.txt
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump resources work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk > work/report/resources.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump resources work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk > work/report/resources.txt
           grep -q 'ic_launcher_yagodka' work/report/resources.txt
-          if strings -a work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk | grep -F 'VK CAT'; then
+          if strings -a work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk | grep -F 'VK CAT'; then
             echo "Old VK CAT display string remains in final APK"
             exit 1
           fi
 
       - uses: actions/upload-artifact@v4
         with:
-          name: YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test
+          name: YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test
           path: |
-            work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk
+            work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk
             work/report/
           if-no-files-found: error
           retention-days: 14
+# Voice Studio capture/DSP/finalization validation build trigger.
+# Rebuild after voice recording defaults and settings alignment.

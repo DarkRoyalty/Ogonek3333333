@@ -53,17 +53,20 @@ object VoiceStudioRecordingBridge {
             .invoke(files, "ogg") as File
         val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val profile = VoiceRecordingProfile.fromId(
-            preferences.getInt("voice_profile", VoiceRecordingProfile.CLEAN.id),
+            preferences.getInt("voice_profile", VoiceRecordingProfile.STUDIO.id),
         )
         val bitrates = intArrayOf(48, 64, 96, 128)
-        val bitrate = bitrates.getOrElse(preferences.getInt("voice_bitrate", 2)) { 96 }
+        val bitrate = bitrates.getOrElse(preferences.getInt("voice_bitrate", 0)) { 48 }
         val defaults = VoiceDspSettings()
         val dsp = VoiceDspSettings(
-            equalizerEnabled = preferences.getBoolean("dsp_eq_enabled", defaults.equalizerEnabled),
-            equalizerDb = VoiceDspSettings.BAND_FREQUENCIES.indices.map { index ->
-                preferences.getFloat("dsp_eq_$index", defaults.equalizerDb[index]).coerceIn(-12f, 12f)
-            },
+            equalizerEnabled = false,
+            equalizerDb = List(8) { 0f },
+            voiceCharacter = VoiceCharacter.fromId(preferences.getInt("voice_character", 0)),
+            neuralNoiseReductionEnabled = preferences.getBoolean("dsp_neural_nr", defaults.neuralNoiseReductionEnabled),
             highPassEnabled = preferences.getBoolean("dsp_highpass", defaults.highPassEnabled),
+            windReductionEnabled = preferences.getBoolean("dsp_wind_protection", defaults.windReductionEnabled),
+            plosiveProtectionEnabled = preferences.getBoolean("dsp_plosive_protection", defaults.plosiveProtectionEnabled),
+            deEsserEnabled = preferences.getBoolean("dsp_deesser", defaults.deEsserEnabled),
             compressorEnabled = preferences.getBoolean("dsp_comp_enabled", defaults.compressorEnabled),
             compressorThresholdDb = (-36 + preferences.getInt("dsp_threshold", 18)).toFloat().coerceIn(-36f, -6f),
             compressorRatio = (1f + preferences.getInt("dsp_ratio", 20) / 10f).coerceIn(1f, 8f),
@@ -73,18 +76,20 @@ object VoiceStudioRecordingBridge {
             noiseGateEnabled = preferences.getBoolean("dsp_gate", defaults.noiseGateEnabled),
             noiseGateThresholdDb = (-72 + preferences.getInt("dsp_gate_threshold", 18)).toFloat().coerceIn(-72f, -30f),
             limiterEnabled = preferences.getBoolean("dsp_limiter", defaults.limiterEnabled),
+            multibandNoiseReductionEnabled = preferences.getBoolean("dsp_multiband_nr", defaults.multibandNoiseReductionEnabled),
         )
         val config = VoiceRecordingConfig(
             profile = profile,
             bitrateKbps = bitrate,
-            noiseSuppression = profile != VoiceRecordingProfile.ORIGINAL && preferences.getBoolean("voice_noise", true),
+            noiseSuppression = profile != VoiceRecordingProfile.ORIGINAL && suppressNoise && preferences.getBoolean("voice_noise", true),
             echoCancellation = profile != VoiceRecordingProfile.ORIGINAL && preferences.getBoolean("voice_echo", true),
             automaticGainControl = profile != VoiceRecordingProfile.ORIGINAL && preferences.getBoolean("voice_agc", false),
+            inputRoute = VoiceInputRoute.fromId(preferences.getInt("voice_input_route", VoiceInputRoute.AUTOMATIC.id)),
             dsp = dsp,
         )
         val recorder = VoiceRecorder()
         try {
-            recorder.start(file, profile, config)
+            recorder.start(file, profile, config, context)
             field(adapter, "output").set(adapter, file)
             field(adapter, "recording").setBoolean(adapter, true)
             val capture = Capture(recorder, file, generation, limitReached)

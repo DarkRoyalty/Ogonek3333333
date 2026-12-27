@@ -6,9 +6,15 @@ import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.app.AlertDialog
+import android.text.InputType
+import android.widget.EditText
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.MediaPlayer
+import android.media.MediaMetadataRetriever
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -31,18 +37,27 @@ class VoiceStudioActivity : Activity() {
     private var recording = false
     private var paused = false
     private var startedAt = 0L
+    private var elapsedBeforePauseMs = 0L
     private var currentFile: File? = null
+    private var selectedVoiceCharacter = VoiceCharacter.fromId(0)
 
     private lateinit var status: TextView
     private lateinit var timer: TextView
     private lateinit var filesList: LinearLayout
-    private lateinit var profile: Spinner
+    private lateinit var waveformView: VoiceWaveformView
+    private lateinit var customPresets: LinearLayout
+    private lateinit var profileOptions: RadioGroup
     private lateinit var bitrate: Spinner
+    private lateinit var inputRouteOptions: RadioGroup
     private lateinit var noise: Switch
     private lateinit var echo: Switch
     private lateinit var agc: Switch
-    private lateinit var eqEnabled: Switch
     private lateinit var highPass: Switch
+    private lateinit var windProtection: Switch
+    private lateinit var plosiveProtection: Switch
+    private lateinit var deEsser: Switch
+    private lateinit var rnnoiseEnabled: Switch
+    private lateinit var multibandNoiseReduction: Switch
     private lateinit var compressorEnabled: Switch
     private lateinit var gateEnabled: Switch
     private lateinit var limiterEnabled: Switch
@@ -52,15 +67,16 @@ class VoiceStudioActivity : Activity() {
     private lateinit var compressorRelease: SeekBar
     private lateinit var compressorMakeup: SeekBar
     private lateinit var gateThreshold: SeekBar
-    private val eqBars = mutableListOf<SeekBar>()
     private lateinit var recordButton: Button
     private lateinit var pauseButton: Button
 
     private val ticker = object : Runnable {
         override fun run() {
             if (recording) {
-                val seconds = ((SystemClock.elapsedRealtime() - startedAt) / 1000L).toInt()
+                val elapsed = elapsedBeforePauseMs + if (paused) 0L else SystemClock.elapsedRealtime() - startedAt
+                val seconds = (elapsed / 1000L).toInt()
                 timer.text = String.format(Locale.US, "%02d:%02d", seconds / 60, seconds % 60)
+                waveformView.setPeaks(recorder.waveformPeaks)
                 handler.postDelayed(this, 250)
             }
         }
@@ -70,6 +86,7 @@ class VoiceStudioActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = C_BG
         window.navigationBarColor = C_BG
+        selectedVoiceCharacter = VoiceCharacter.fromId(prefs.getInt("voice_character", 0))
         buildUi()
         refreshFiles()
     }
@@ -93,48 +110,45 @@ class VoiceStudioActivity : Activity() {
             addView(timer)
             status = label("Готово к записи", 13f, false, C_TEXT).apply { gravity = Gravity.CENTER }
             addView(status)
+            waveformView = VoiceWaveformView(this@VoiceStudioActivity).apply { layoutParams = matchWidth() }
+            addView(waveformView, matchWidth())
         }, matchWidth())
 
-        root.addView(sectionTitle("ПРОФИЛЬ ЗАПИСИ", "Выбери характер обработки"))
+        root.addView(sectionTitle("УЛУЧШЕНИЕ ЗАПИСИ", "Режим фиксируется в начале записи и работает локально до сжатия Opus."))
         val profileCard = card()
-        profile = spinner(
-            listOf("Original · без обработки", "Clean · чистая речь", "Studio · студийный звук"),
-            "voice_profile", 1,
+        profileOptions = radioOptions(
+            listOf(
+                "Выключено" to "Штатный PCM без программной обработки.",
+                "Мягкий" to "Срез гула 80 Гц, адаптивный gate, выравнивание громкости и limiter.",
+                "Высокое качество" to "Моно-захват 48 кГц, мягкая обработка и Opus/Ogg 48 кбит/с.",
+            ),
+            "voice_profile", 2,
         )
-        profileCard.addView(profile, matchWidth())
-        profileCard.addView(label(
-            "Original сохраняет исходный сигнал. Clean аккуратно выравнивает речь. Studio использует более плотную компрессию.",
-            12f, false, C_MUTED,
-        ))
+        profileCard.addView(profileOptions, matchWidth())
         root.addView(profileCard, matchWidth())
 
-        root.addView(sectionTitle("БЫСТРЫЕ ПРЕСЕТЫ", "Готовые настройки можно менять вручную"))
-        val presets = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        listOf("Мягкая речь", "Тёплый", "Эфир", "Original").forEach { name ->
-            presets.addView(button(name) { applyPreset(name) },
-                LinearLayout.LayoutParams(0, dp(44), 1f).apply {
-                    if (name != "Original") marginEnd = dp(4)
-                })
+        root.addView(sectionTitle("БИБЛИОТЕКА ПРЕСЕТОВ", "13 характеров звучания. Каждый пресет обрабатывается в Audio Engine до кодирования Opus."))
+        val presets = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        VoiceDspSettings.PRESET_NAMES.chunked(2).forEach { names ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            names.forEachIndexed { index, name ->
+                row.addView(
+                    button("$name\n${VoiceDspSettings.PRESET_DESCRIPTIONS[name].orEmpty()}") { applyPreset(name) },
+                    LinearLayout.LayoutParams(0, dp(68), 1f).apply {
+                        if (index == 0) marginEnd = dp(6)
+                    },
+                )
+            }
+            if (names.size == 1) row.addView(View(this), LinearLayout.LayoutParams(0, dp(68), 1f))
+            presets.addView(row, matchWidth().apply { bottomMargin = dp(6) })
         }
-        root.addView(presets)
-
-        root.addView(sectionTitle("ЭКВАЛАЙЗЕР · 8 ПОЛОС", "Меняет тембр голоса до кодирования сообщения"))
-        val eqCard = card()
-        eqEnabled = switchRow(eqCard, "Включить эквалайзер", "Управляет восемью частотными полосами.", "dsp_eq_enabled", true)
-        val descriptions = listOf(
-            "80 Hz · гул и вибрации", "160 Hz · плотность низа",
-            "315 Hz · тепло / мутность", "630 Hz · корпус голоса",
-            "1.25 kHz · разборчивость", "2.5 kHz · присутствие",
-            "5 kHz · чёткость согласных", "10 kHz · воздушность",
-        )
-        val defaults = loadDsp().equalizerDb
-        descriptions.forEachIndexed { index, description ->
-            eqBars += sliderRow(
-                eqCard, description,
-                (defaults[index] + 12f).toInt().coerceIn(0, 24), 24, "dsp_eq_$index",
-            ) { "${it - 12} dB" }
-        }
-        root.addView(eqCard, matchWidth())
+        root.addView(presets, matchWidth())
+        val customCard = card()
+        customCard.addView(button("＋ Сохранить свой пресет") { saveCustomPreset() }, matchWidth())
+        customPresets = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        customCard.addView(customPresets, matchWidth())
+        root.addView(customCard, matchWidth())
+        refreshCustomPresets()
 
         root.addView(sectionTitle("КОМПРЕССОР", "Сглаживает разницу между тихими и громкими фразами"))
         val compCard = card()
@@ -164,8 +178,13 @@ class VoiceStudioActivity : Activity() {
 
         root.addView(sectionTitle("КОНТРОЛЬ ШУМА И ПИКОВ", "Аккуратная очистка сигнала без жёсткого обрезания речи"))
         val cleanup = card()
-        highPass = switchRow(cleanup, "High-pass · 80 Hz", "Ослабляет низкочастотный гул, ветер и вибрации.", "dsp_highpass", true)
-        gateEnabled = switchRow(cleanup, "Noise Gate · шумовой порог", "Мягко уменьшает фон в паузах. Если обрезаются тихие окончания слов — выключи.", "dsp_gate", false)
+        highPass = switchRow(cleanup, "High-pass · 80 Hz", "Ослабляет постоянный низкочастотный гул и вибрации.", "dsp_highpass", true)
+        windProtection = switchRow(cleanup, "Wind Guard · защита от ветра", "Адаптивно ослабляет порывы и низкочастотные воздушные удары, сохраняя основной тембр голоса.", "dsp_wind_protection", true)
+        plosiveProtection = switchRow(cleanup, "Plosive Guard · защита от «п» и «б»", "Смягчает короткие басовые всплески от близкой речи, не вырезая сами согласные.", "dsp_plosive_protection", true)
+        deEsser = switchRow(cleanup, "De-Esser · контроль резкости", "Умеренно смягчает избыточные свистящие и шипящие звуки.", "dsp_deesser", true)
+        rnnoiseEnabled = switchRow(cleanup, "RNNoise · нейросетевое шумоподавление", "Нейросетевой подавитель фона на 48 kHz. При недоступности native-модуля включается резервная обработка.", "dsp_neural_nr", true)
+        multibandNoiseReduction = switchRow(cleanup, "Adaptive Multiband NR · резервная очистка", "Резервная многополосная обработка используется, если RNNoise выключен или недоступен.", "dsp_multiband_nr", true)
+        gateEnabled = switchRow(cleanup, "Noise Gate · шумовой порог", "Мягко уменьшает фон в паузах. Если обрезаются тихие окончания слов — выключи.", "dsp_gate", true)
         gateThreshold = sliderRow(cleanup, "Gate Threshold", prefs.getInt("dsp_gate_threshold", 18), 42, "dsp_gate_threshold") {
             "${-72 + it} dBFS"
         }
@@ -179,14 +198,27 @@ class VoiceStudioActivity : Activity() {
         agc = switchRow(capture, "Системный Auto Gain", "Автоматически подстраивает входной уровень. Можно отключить при ручной настройке.", "voice_agc", false)
         root.addView(capture, matchWidth())
 
+        root.addView(sectionTitle("ИСТОЧНИК ЗАПИСИ", "Выбор применяется только к новому голосовому сообщению и не меняет маршрут звонков."))
+        val source = card()
+        inputRouteOptions = radioOptions(
+            listOf(
+                "Автоматически" to "Android выбирает доступный микрофон как обычно.",
+                "Микрофон телефона" to "Предпочитать встроенный микрофон для голосового сообщения.",
+            ),
+            "voice_input_route", 0,
+        )
+        source.addView(inputRouteOptions, matchWidth())
+        source.addView(label("Режим телефона задаёт предпочтение встроенному микрофону. Фактический маршрут зависит от поддержки устройства и Android.", 11f, false, C_MUTED))
+        root.addView(source, matchWidth())
+
         root.addView(sectionTitle("КАЧЕСТВО ФАЙЛА", "Формат для голосовых сообщений"))
         val format = card()
         format.addView(label("48 000 Hz · Mono · OGG/Opus", 15f, true, C_TEXT))
         format.addView(label(
-            "64–96 kbps обычно достаточно для речи. 128 kbps оставляет больше запаса детализации, но увеличивает размер файла.",
+            "Для голосовых по умолчанию используется 48 кбит/с. Более высокий битрейт можно выбрать вручную, увеличив размер файла.",
             12f, false, C_MUTED,
         ))
-        bitrate = spinner(listOf("48 kbps", "64 kbps", "96 kbps", "128 kbps"), "voice_bitrate", 2)
+        bitrate = spinner(listOf("48 kbps", "64 kbps", "96 kbps", "128 kbps"), "voice_bitrate", 0)
         format.addView(bitrate, matchWidth())
         root.addView(format, matchWidth())
 
@@ -211,14 +243,17 @@ class VoiceStudioActivity : Activity() {
 
     private fun applyPreset(name: String) {
         val dsp = VoiceDspSettings.preset(name)
-        eqEnabled.isChecked = dsp.equalizerEnabled
+        selectedVoiceCharacter = dsp.voiceCharacter
+        prefs.edit().putInt("voice_character", selectedVoiceCharacter.id).apply()
         highPass.isChecked = dsp.highPassEnabled
+        windProtection.isChecked = dsp.windReductionEnabled
+        plosiveProtection.isChecked = dsp.plosiveProtectionEnabled
+        deEsser.isChecked = dsp.deEsserEnabled
+        rnnoiseEnabled.isChecked = dsp.neuralNoiseReductionEnabled
+        multibandNoiseReduction.isChecked = dsp.multibandNoiseReductionEnabled
         compressorEnabled.isChecked = dsp.compressorEnabled
         gateEnabled.isChecked = dsp.noiseGateEnabled
         limiterEnabled.isChecked = dsp.limiterEnabled
-        eqBars.forEachIndexed { index, bar ->
-            bar.progress = (dsp.equalizerDb[index] + 12f).toInt().coerceIn(0, 24)
-        }
         compressorThreshold.progress = (dsp.compressorThresholdDb + 36f).toInt().coerceIn(0, 30)
         compressorRatio.progress = ((dsp.compressorRatio - 1f) * 10f).toInt().coerceIn(0, 70)
         compressorAttack.progress = (dsp.compressorAttackMs - 1f).toInt().coerceIn(0, 49)
@@ -230,9 +265,15 @@ class VoiceStudioActivity : Activity() {
     }
 
     private fun currentDsp() = VoiceDspSettings(
-        equalizerEnabled = eqEnabled.isChecked,
-        equalizerDb = eqBars.map { (it.progress - 12).toFloat() },
+        equalizerEnabled = false,
+        equalizerDb = List(8) { 0f },
+        voiceCharacter = selectedVoiceCharacter,
         highPassEnabled = highPass.isChecked,
+        windReductionEnabled = windProtection.isChecked,
+        plosiveProtectionEnabled = plosiveProtection.isChecked,
+        deEsserEnabled = deEsser.isChecked,
+        neuralNoiseReductionEnabled = rnnoiseEnabled.isChecked,
+        multibandNoiseReductionEnabled = multibandNoiseReduction.isChecked,
         compressorEnabled = compressorEnabled.isChecked,
         compressorThresholdDb = (-36 + compressorThreshold.progress).toFloat(),
         compressorRatio = 1f + compressorRatio.progress / 10f,
@@ -247,11 +288,14 @@ class VoiceStudioActivity : Activity() {
     private fun loadDsp(): VoiceDspSettings {
         val defaults = VoiceDspSettings()
         return VoiceDspSettings(
-            equalizerEnabled = prefs.getBoolean("dsp_eq_enabled", defaults.equalizerEnabled),
-            equalizerDb = VoiceDspSettings.BAND_FREQUENCIES.indices.map { index ->
-                prefs.getFloat("dsp_eq_$index", defaults.equalizerDb[index]).coerceIn(-12f, 12f)
-            },
+            equalizerEnabled = false,
+            equalizerDb = List(8) { 0f },
+            voiceCharacter = VoiceCharacter.fromId(prefs.getInt("voice_character", 0)),
             highPassEnabled = prefs.getBoolean("dsp_highpass", defaults.highPassEnabled),
+            windReductionEnabled = prefs.getBoolean("dsp_wind_protection", defaults.windReductionEnabled),
+            plosiveProtectionEnabled = prefs.getBoolean("dsp_plosive_protection", defaults.plosiveProtectionEnabled),
+            deEsserEnabled = prefs.getBoolean("dsp_deesser", defaults.deEsserEnabled),
+            neuralNoiseReductionEnabled = prefs.getBoolean("dsp_neural_nr", defaults.neuralNoiseReductionEnabled),
             compressorEnabled = prefs.getBoolean("dsp_comp_enabled", defaults.compressorEnabled),
             compressorThresholdDb = (-36 + prefs.getInt("dsp_threshold", 18)).toFloat().coerceIn(-36f, -6f),
             compressorRatio = (1f + prefs.getInt("dsp_ratio", 20) / 10f).coerceIn(1f, 8f),
@@ -261,15 +305,20 @@ class VoiceStudioActivity : Activity() {
             noiseGateEnabled = prefs.getBoolean("dsp_gate", defaults.noiseGateEnabled),
             noiseGateThresholdDb = (-72 + prefs.getInt("dsp_gate_threshold", 18)).toFloat().coerceIn(-72f, -30f),
             limiterEnabled = prefs.getBoolean("dsp_limiter", defaults.limiterEnabled),
+            multibandNoiseReductionEnabled = prefs.getBoolean("dsp_multiband_nr", defaults.multibandNoiseReductionEnabled),
         )
     }
 
     private fun saveDsp() {
-        if (!::eqEnabled.isInitialized || eqBars.size != 8) return
+        if (!::highPass.isInitialized || !::windProtection.isInitialized || !::plosiveProtection.isInitialized || !::deEsser.isInitialized || !::rnnoiseEnabled.isInitialized || !::compressorEnabled.isInitialized || !::gateEnabled.isInitialized || !::limiterEnabled.isInitialized) return
         val dsp = runCatching { currentDsp() }.getOrNull() ?: return
         val edit = prefs.edit()
-            .putBoolean("dsp_eq_enabled", dsp.equalizerEnabled)
+            .putInt("voice_character", selectedVoiceCharacter.id)
             .putBoolean("dsp_highpass", dsp.highPassEnabled)
+            .putBoolean("dsp_wind_protection", dsp.windReductionEnabled)
+            .putBoolean("dsp_plosive_protection", dsp.plosiveProtectionEnabled)
+            .putBoolean("dsp_deesser", dsp.deEsserEnabled)
+            .putBoolean("dsp_neural_nr", dsp.neuralNoiseReductionEnabled)
             .putBoolean("dsp_comp_enabled", dsp.compressorEnabled)
             .putInt("dsp_threshold", (dsp.compressorThresholdDb + 36f).toInt())
             .putInt("dsp_ratio", ((dsp.compressorRatio - 1f) * 10f).toInt())
@@ -279,7 +328,7 @@ class VoiceStudioActivity : Activity() {
             .putBoolean("dsp_gate", dsp.noiseGateEnabled)
             .putInt("dsp_gate_threshold", (dsp.noiseGateThresholdDb + 72f).toInt())
             .putBoolean("dsp_limiter", dsp.limiterEnabled)
-        dsp.equalizerDb.forEachIndexed { index, value -> edit.putFloat("dsp_eq_$index", value) }
+            .putBoolean("dsp_multiband_nr", dsp.multibandNoiseReductionEnabled)
         edit.apply()
     }
 
@@ -370,6 +419,40 @@ class VoiceStudioActivity : Activity() {
         return seek
     }
 
+    private fun radioOptions(
+        options: List<Pair<String, String>>,
+        key: String,
+        fallback: Int,
+    ) = RadioGroup(this).apply {
+        orientation = RadioGroup.VERTICAL
+        val selected = prefs.getInt(key, fallback).coerceIn(0, options.lastIndex)
+        options.forEachIndexed { index, option ->
+            val radio = RadioButton(this@VoiceStudioActivity).apply {
+                id = index + 1
+                text = "${option.first}\n${option.second}"
+                textSize = 12f
+                setTextColor(C_TEXT)
+                setPadding(dp(10), dp(8), dp(10), dp(8))
+                minHeight = dp(58)
+                isChecked = index == selected
+                buttonTintList = android.content.res.ColorStateList.valueOf(C_PINK)
+                background = rounded(if (isChecked) C_PINK_DARK else C_SURFACE, C_BORDER)
+            }
+            addView(radio, matchWidth().apply { bottomMargin = dp(6) })
+        }
+        setOnCheckedChangeListener { group, checkedId ->
+            if (checkedId > 0) prefs.edit().putInt(key, checkedId - 1).apply()
+            for (index in 0 until childCount) {
+                val child = getChildAt(index) as? RadioButton ?: continue
+                child.background = rounded(
+                    if (child.id == checkedId) C_PINK_DARK else C_SURFACE,
+                    C_BORDER,
+                )
+            }
+        }
+        check(selected + 1)
+    }
+
     private fun spinner(items: List<String>, key: String, fallback: Int) = Spinner(this).apply {
         adapter = ArrayAdapter(this@VoiceStudioActivity, android.R.layout.simple_spinner_dropdown_item, items)
         setSelection(prefs.getInt(key, fallback).coerceIn(0, items.lastIndex))
@@ -402,27 +485,29 @@ class VoiceStudioActivity : Activity() {
     }
 
     private fun startRecording() {
-        val selected = VoiceRecordingProfile.fromId(profile.selectedItemPosition)
-        val kbps = listOf(48, 64, 96, 128).getOrElse(bitrate.selectedItemPosition) { 96 }
+        val selected = VoiceRecordingProfile.fromId((profileOptions.checkedRadioButtonId - 1).coerceIn(0, 2))
+        val kbps = listOf(48, 64, 96, 128).getOrElse(bitrate.selectedItemPosition) { 48 }
         val config = VoiceRecordingConfig(
             profile = selected,
             bitrateKbps = kbps,
-            noiseSuppression = noise.isChecked,
-            echoCancellation = echo.isChecked,
-            automaticGainControl = agc.isChecked,
+            noiseSuppression = selected != VoiceRecordingProfile.ORIGINAL && noise.isChecked,
+            echoCancellation = selected != VoiceRecordingProfile.ORIGINAL && echo.isChecked,
+            automaticGainControl = selected != VoiceRecordingProfile.ORIGINAL && agc.isChecked,
+            inputRoute = VoiceInputRoute.fromId((inputRouteOptions.checkedRadioButtonId - 1).coerceIn(0, 1)),
             dsp = currentDsp(),
         )
         val file = File(folder, "voice_${System.currentTimeMillis()}.ogg")
         try {
-            recorder.start(file, selected, config)
+            recorder.start(file, selected, config, this, keepOriginalPreview = true)
             currentFile = file
             recording = true
             paused = false
             startedAt = SystemClock.elapsedRealtime()
+            elapsedBeforePauseMs = 0L
             recordButton.text = "■  Стоп"
             pauseButton.isEnabled = true
             pauseButton.text = "Пауза"
-            status.text = "Запись идёт · ${selected.name} · ${kbps} kbps"
+            status.text = "Запись идёт · ${selected.name} · ${kbps} kbps\n${recorder.processingSummary}"
             handler.post(ticker)
         } catch (error: Throwable) {
             status.text = "Не удалось начать запись: ${error.message ?: "ошибка"}"
@@ -434,10 +519,12 @@ class VoiceStudioActivity : Activity() {
         try {
             if (paused) {
                 recorder.resume()
+                startedAt = SystemClock.elapsedRealtime()
                 paused = false
                 pauseButton.text = "Пауза"
                 status.text = "Запись продолжается"
             } else {
+                elapsedBeforePauseMs += SystemClock.elapsedRealtime() - startedAt
                 recorder.pause()
                 paused = true
                 pauseButton.text = "Продолжить"
@@ -465,7 +552,8 @@ class VoiceStudioActivity : Activity() {
                 timer.text = "00:00"
                 result.onSuccess {
                     currentFile = it
-                    status.text = "Запись сохранена · OGG/Opus"
+                    waveformView.setPeaks(recorder.waveformPeaks)
+                    status.text = "Запись сохранена · A/B до DSP и после обработки готовы"
                     refreshFiles()
                 }.onFailure {
                     status.text = "Ошибка сохранения: ${it.message ?: "неизвестная ошибка"}"
@@ -477,7 +565,7 @@ class VoiceStudioActivity : Activity() {
     private fun refreshFiles() {
         if (!::filesList.isInitialized) return
         filesList.removeAllViews()
-        val files = folder.listFiles()?.filter { it.isFile && it.extension.equals("ogg", true) }
+        val files = folder.listFiles()?.filter { it.isFile && it.extension.equals("ogg", true) && !it.name.endsWith(".ab-original.ogg") }
             ?.sortedByDescending { it.lastModified() }.orEmpty()
         if (files.isEmpty()) {
             filesList.addView(label("Пока нет записей", 13f, false, C_MUTED))
@@ -487,11 +575,20 @@ class VoiceStudioActivity : Activity() {
             val row = card()
             row.addView(label(file.name, 13f, true, C_TEXT))
             val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            buttons.addView(button("▶ Слушать") { play(file) }, LinearLayout.LayoutParams(0, dp(42), 1f))
+            buttons.addView(button("A · До DSP") {
+                val original = originalPreviewFor(file)
+                if (original?.isFile == true) play(original, "A/B · до DSP") else status.text = "Оригинал для A/B не найден"
+            }, LinearLayout.LayoutParams(0, dp(42), 1f))
+            buttons.addView(button("B · Обработка") { play(file, "A/B · обработка") },
+                LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(4) })
             buttons.addView(button("Поделиться") { share(file) }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(5) })
+            if (intent.getLongExtra(EXTRA_VOICE_TARGET_PEER, 0L) != 0L) {
+                buttons.addView(button("В чат") { returnToChat(file) }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(5) })
+            }
             buttons.addView(button("Удалить") {
                 if (file == currentFile && recording) return@button
                 if (file.delete()) {
+                    originalPreviewFor(file)?.delete()
                     if (currentFile == file) currentFile = null
                     status.text = "Запись удалена"
                     refreshFiles()
@@ -502,7 +599,7 @@ class VoiceStudioActivity : Activity() {
         }
     }
 
-    private fun play(file: File) {
+    private fun play(file: File, label: String = "Воспроизведение") {
         runCatching { player?.release() }
         player = null
         try {
@@ -510,7 +607,7 @@ class VoiceStudioActivity : Activity() {
                 setDataSource(file.absolutePath)
                 setOnPreparedListener {
                     it.start()
-                    status.text = "Воспроизведение: ${file.name}"
+                    status.text = "$label: ${file.name}"
                 }
                 setOnCompletionListener {
                     it.release()
@@ -529,6 +626,91 @@ class VoiceStudioActivity : Activity() {
         } catch (error: Exception) {
             status.text = "Ошибка плеера: ${error.message ?: "неизвестно"}"
         }
+    }
+
+    private fun originalPreviewFor(file: File): File? =
+        File(folder, "${file.nameWithoutExtension}.ab-original.ogg").takeIf { it.exists() }
+
+    private fun saveCustomPreset() {
+        val input = EditText(this).apply {
+            hint = "Название пресета"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            setSingleLine(true)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Сохранить пресет")
+            .setMessage("Сохраним текущие параметры обработки и характер звучания.")
+            .setView(input)
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton("Сохранить") { _, _ ->
+                val name = input.text.toString().trim().take(32)
+                if (name.isBlank()) {
+                    status.text = "Укажи название пресета"
+                } else {
+                    val saved = VoicePresetStore.save(prefs, name, currentDsp())
+                    refreshCustomPresets()
+                    status.text = if (saved) "Пресет «$name» сохранён" else "Не удалось сохранить пресет"
+                }
+            }.show()
+    }
+
+    private fun refreshCustomPresets() {
+        if (!::customPresets.isInitialized) return
+        customPresets.removeAllViews()
+        VoicePresetStore.loadAll(prefs).forEach { (name, dsp) ->
+            customPresets.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(label(name, 12f, true, C_TEXT), LinearLayout.LayoutParams(0, -2, 1f))
+                addView(button("Применить") { applyCustomPreset(name, dsp) })
+                addView(button("Удалить") {
+                    VoicePresetStore.delete(prefs, name)
+                    refreshCustomPresets()
+                })
+            }, matchWidth())
+        }
+        if (customPresets.childCount == 0) customPresets.addView(label("Пока нет пользовательских пресетов", 11f, false, C_MUTED))
+    }
+
+    private fun applyCustomPreset(name: String, dsp: VoiceDspSettings) {
+        selectedVoiceCharacter = dsp.voiceCharacter
+        highPass.isChecked = dsp.highPassEnabled
+        windProtection.isChecked = dsp.windReductionEnabled
+        plosiveProtection.isChecked = dsp.plosiveProtectionEnabled
+        deEsser.isChecked = dsp.deEsserEnabled
+        rnnoiseEnabled.isChecked = dsp.neuralNoiseReductionEnabled
+        multibandNoiseReduction.isChecked = dsp.multibandNoiseReductionEnabled
+        compressorEnabled.isChecked = dsp.compressorEnabled
+        gateEnabled.isChecked = dsp.noiseGateEnabled
+        limiterEnabled.isChecked = dsp.limiterEnabled
+        compressorThreshold.progress = (dsp.compressorThresholdDb + 36f).toInt().coerceIn(0, 30)
+        compressorRatio.progress = ((dsp.compressorRatio - 1f) * 10f).toInt().coerceIn(0, 70)
+        compressorAttack.progress = (dsp.compressorAttackMs - 1f).toInt().coerceIn(0, 49)
+        compressorRelease.progress = (dsp.compressorReleaseMs - 20f).toInt().coerceIn(0, 280)
+        compressorMakeup.progress = dsp.compressorMakeupDb.toInt().coerceIn(0, 12)
+        gateThreshold.progress = (dsp.noiseGateThresholdDb + 72f).toInt().coerceIn(0, 42)
+        saveDsp()
+        status.text = "Пользовательский пресет «$name» применён"
+    }
+
+    private fun returnToChat(file: File) {
+        val peerId = intent.getLongExtra(EXTRA_VOICE_TARGET_PEER, 0L)
+        if (peerId == 0L || !file.isFile || file.length() <= 0L) {
+            status.text = "Не удалось подготовить запись для отправки."
+            return
+        }
+        val retriever = MediaMetadataRetriever()
+        val durationMs = runCatching {
+            retriever.setDataSource(file.absolutePath)
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 1L
+        }.getOrDefault(1L).coerceAtLeast(1L)
+        runCatching { retriever.release() }
+        val result = Intent().apply {
+            putExtra(EXTRA_VOICE_RESULT_FILE, file.absolutePath)
+            putExtra(EXTRA_VOICE_DURATION_MS, durationMs)
+        }
+        setResult(RESULT_OK, result)
+        finish()
     }
 
     private fun share(file: File) {
@@ -567,6 +749,9 @@ class VoiceStudioActivity : Activity() {
 
     private companion object {
         const val REQUEST_AUDIO = 7104
+        const val EXTRA_VOICE_TARGET_PEER = "app.vkcat.next.yagodka.extra.VOICE_TARGET_PEER"
+        const val EXTRA_VOICE_RESULT_FILE = "app.vkcat.next.yagodka.extra.VOICE_RESULT_FILE"
+        const val EXTRA_VOICE_DURATION_MS = "app.vkcat.next.yagodka.extra.VOICE_DURATION_MS"
         const val PREFS = "yagodka_voice_studio"
         const val C_BG = 0xFF0E0810.toInt()
         const val C_SURFACE = 0xFF1A101D.toInt()

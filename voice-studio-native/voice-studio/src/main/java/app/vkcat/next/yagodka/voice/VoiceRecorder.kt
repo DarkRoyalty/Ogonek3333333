@@ -1,6 +1,9 @@
 package app.vkcat.next.yagodka.voice
 
+import android.content.Context
+import android.media.AudioDeviceInfo
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.media.audiofx.AcousticEchoCanceler
@@ -15,14 +18,18 @@ import kotlin.math.ceil
 
 /**
  * Real-time voice-note pipeline:
- * AudioRecord -> Android capture effects -> configurable PCM DSP -> Opus -> Ogg.
+ * AudioRecord -> WebRTC APM -> RNNoise / fallback DSP -> Opus -> Ogg.
  * The existing upload/share contract remains an OGG/Opus file.
  */
 class VoiceRecorder {
     private var audioRecord: AudioRecord? = null
     private var encoder: OpusEncoder? = null
     private var oggWriter: OggOpusWriter? = null
+    private var originalEncoder: OpusEncoder? = null
+    private var originalWriter: OggOpusWriter? = null
+    private var originalFileValue: File? = null
     private var processor: PcmAudioProcessor? = null
+    @Volatile private var currentConfig: VoiceRecordingConfig? = null
     private var captureThread: Thread? = null
     private var outputFile: File? = null
 
@@ -35,16 +42,37 @@ class VoiceRecorder {
     @Volatile private var recordingFailure: Throwable? = null
     @Volatile private var capturedSamples = 0L
     @Volatile private var currentAmplitude = 0
+    @Volatile private var processingSummaryValue = "Ожидание записи"
+    val processingSummary: String get() = processingSummaryValue
 
     private val frameBuffer = ShortArray(FRAME_SAMPLES)
     private var frameFill = 0
     private val waveform = ArrayList<Int>(512)
 
     val durationMs: Long get() = capturedSamples * 1_000L / SAMPLE_RATE
+    val originalPreviewFile: File? get() = originalFileValue?.takeIf { it.isFile && it.length() > 0L }
     val waveformPeaks: List<Int> get() = synchronized(waveform) { waveform.toList() }
 
     val isRecording: Boolean get() = recording
     val isPaused: Boolean get() = paused
+
+    /**
+     * Feeds actual 48 kHz mono playback PCM to WebRTC APM's reverse stream.
+     * Call from the app playback path while recording if AEC3 echo cancellation is needed.
+     */
+    fun submitRenderReference48kMono(
+        samples: ShortArray,
+        offset: Int = 0,
+        sampleCount: Int = samples.size - offset,
+    ): Boolean {
+        val accepted = processor?.processRenderReference(samples, offset, sampleCount) == true
+        if (accepted && processor?.apmEchoCancellationActive == true) {
+            runCatching { echoCanceler?.release() }
+            echoCanceler = null
+            currentConfig?.let { processingSummaryValue = buildProcessingSummary(it) }
+        }
+        return accepted
+    }
 
     fun pause() {
         check(recording) { "No active voice recording." }
@@ -64,8 +92,10 @@ class VoiceRecorder {
     @Synchronized
     fun start(
         file: File,
-        profile: VoiceRecordingProfile = VoiceRecordingProfile.CLEAN,
+        profile: VoiceRecordingProfile = VoiceRecordingProfile.STUDIO,
         config: VoiceRecordingConfig = VoiceRecordingConfig(profile = profile),
+        context: Context? = null,
+        keepOriginalPreview: Boolean = false,
     ): File {
         check(!recording && audioRecord == null) { "A voice recording is already active." }
         file.parentFile?.mkdirs()
@@ -100,17 +130,42 @@ class VoiceRecorder {
         }
 
         try {
+            if (config.inputRoute == VoiceInputRoute.PHONE_MICROPHONE && context != null) {
+                val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                val builtInMicrophone = audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)
+                    .firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_MIC }
+                if (builtInMicrophone != null) capture.setPreferredDevice(builtInMicrophone)
+            }
+
             val opus = OpusEncoder(SAMPLE_RATE, CHANNELS, OpusApplication.OPUS_APPLICATION_VOIP).apply {
                 setBitrate(config.bitrateKbps.coerceIn(48, 128) * 1_000)
                 setComplexity(if (profile == VoiceRecordingProfile.STUDIO) 10 else 8)
                 setSignalType(OpusSignal.OPUS_SIGNAL_VOICE)
             }
             val writer = OggOpusWriter(file, opus)
+            val abFile = if (keepOriginalPreview) {
+                File(file.parentFile, "${file.nameWithoutExtension}.ab-original.ogg").apply { delete() }
+            } else null
+            val abEncoder = if (abFile != null) {
+                OpusEncoder(SAMPLE_RATE, CHANNELS, OpusApplication.OPUS_APPLICATION_VOIP).apply {
+                    setBitrate(config.bitrateKbps.coerceIn(48, 128) * 1_000)
+                    setComplexity(if (profile == VoiceRecordingProfile.STUDIO) 10 else 8)
+                    setSignalType(OpusSignal.OPUS_SIGNAL_VOICE)
+                }
+            } else null
+            val abWriter = if (abFile != null && abEncoder != null) OggOpusWriter(abFile, abEncoder) else null
 
             audioRecord = capture
             encoder = opus
             oggWriter = writer
+            originalEncoder = abEncoder
+            originalWriter = abWriter
+            originalFileValue = abFile
             processor = PcmAudioProcessor(config)
+            currentConfig = config
+            if (config.echoCancellation && processor?.apmActive == true) {
+                ApmRenderReferenceRouter.attach(this)
+            }
             outputFile = file
             capturedSamples = 0L
             currentAmplitude = 0
@@ -120,6 +175,7 @@ class VoiceRecorder {
             paused = false
 
             attachCaptureEffects(capture.audioSessionId, config)
+            processingSummaryValue = buildProcessingSummary(config)
             capture.startRecording()
             recording = true
             captureThread = Thread(::captureLoop, "Yagodka-AudioRecord").apply {
@@ -131,6 +187,7 @@ class VoiceRecorder {
             recording = false
             releaseResources()
             file.delete()
+            originalFileValue?.delete()
             throw error
         }
     }
@@ -161,12 +218,17 @@ class VoiceRecorder {
             }
 
             checkNotNull(oggWriter).finish(capturedSamples)
+            originalWriter?.finish(capturedSamples)
+            originalFileValue?.let { check(OggOpusValidator.validate(it)) { "Original A/B preview failed OGG validation." } }
+            check(OggOpusValidator.validate(file)) { "The finalized OGG/Opus recording failed container validation." }
             return file
         } catch (error: Throwable) {
             file.delete()
+            originalFileValue?.delete()
             throw error
         } finally {
             outputFile = null
+            originalFileValue = null
             releaseResources()
         }
     }
@@ -179,7 +241,9 @@ class VoiceRecorder {
             joinCaptureThread()
         } finally {
             outputFile?.delete()
+            originalFileValue?.delete()
             outputFile = null
+            originalFileValue = null
             releaseResources()
         }
     }
@@ -223,6 +287,14 @@ class VoiceRecorder {
 
     private fun encodeFrame() {
         val pcm = frameBuffer
+        originalEncoder?.let { abEncoder ->
+            val originalPacket = ByteArray(MAX_OPUS_PACKET_BYTES)
+            val originalSize = abEncoder.encode(
+                pcm, 0, FRAME_SAMPLES, originalPacket, 0, originalPacket.size,
+            )
+            check(originalSize > 0) { "Original Opus preview encoder returned an invalid packet." }
+            originalWriter?.writePacket(originalPacket.copyOf(originalSize))
+        }
         processor?.processInPlace(pcm)
         var peak = 0
         for (sample in pcm) peak = maxOf(peak, kotlin.math.abs(sample.toInt()))
@@ -237,18 +309,72 @@ class VoiceRecorder {
         checkNotNull(oggWriter).writePacket(packet.copyOf(packetSize))
     }
 
+    private fun buildProcessingSummary(config: VoiceRecordingConfig): String {
+        if (config.profile == VoiceRecordingProfile.ORIGINAL) return "PCM без программной обработки"
+        val active = mutableListOf<String>()
+        if (processor?.apmActive == true) active += "WebRTC APM"
+        if (config.dsp.highPassEnabled) active += if (processor?.apmActive == true) "APM HPF" else "HPF"
+        if (config.dsp.windReductionEnabled) active += "Wind Guard"
+        if (config.dsp.plosiveProtectionEnabled) active += "Plosive Guard"
+        if (config.dsp.deEsserEnabled) active += "De-Esser"
+
+        when {
+            processor?.rnnoiseActive == true -> active += "RNNoise"
+            processor?.apmNoiseSuppressionActive == true -> active += "WebRTC NS"
+            noiseSuppressor?.enabled == true -> active += "Android NS"
+            config.noiseSuppression -> active += "Noise suppression unavailable"
+        }
+        if (config.dsp.multibandNoiseReductionEnabled &&
+            processor?.rnnoiseActive != true &&
+            processor?.apmNoiseSuppressionActive != true
+        ) active += "Multiband NR"
+
+        if (config.dsp.noiseGateEnabled) active += "Adaptive Gate"
+        if (config.dsp.compressorEnabled) active += "Compressor"
+        if (config.dsp.limiterEnabled) active += "Limiter"
+
+        when {
+            processor?.apmEchoCancellationActive == true -> active += "WebRTC AEC3"
+            processor?.apmActive == true && config.echoCancellation -> {
+                active += "WebRTC AEC3 waiting for playback"
+                if (echoCanceler?.enabled == true) active += "Android AEC fallback"
+            }
+            echoCanceler?.enabled == true -> active += "Android AEC fallback"
+            config.echoCancellation -> active += "AEC unavailable"
+        }
+        when {
+            processor?.apmAutomaticGainControlActive == true -> active += "WebRTC AGC2"
+            automaticGainControl?.enabled == true -> active += "Android AGC"
+            config.automaticGainControl -> active += "AGC unavailable"
+        }
+        return active.joinToString(" · ")
+    }
+
     private fun attachCaptureEffects(audioSessionId: Int, config: VoiceRecordingConfig) {
-        if (config.noiseSuppression && NoiseSuppressor.isAvailable()) {
+        if (config.noiseSuppression &&
+            processor?.rnnoiseActive != true &&
+            processor?.apmNoiseSuppressionActive != true &&
+            NoiseSuppressor.isAvailable()
+        ) {
             noiseSuppressor = runCatching {
                 NoiseSuppressor.create(audioSessionId)?.apply { enabled = true }
             }.getOrNull()
         }
-        if (config.echoCancellation && AcousticEchoCanceler.isAvailable()) {
+        // Keep Android AEC active as the safe fallback while APM has not
+        // received a valid render reference. APM AEC3 is enabled only on the
+        // first accepted reverse frame; submitRenderReference48kMono() releases
+        // this platform effect immediately after AEC3 becomes active.
+        if (config.echoCancellation && processor?.apmEchoCancellationActive != true &&
+            AcousticEchoCanceler.isAvailable()
+        ) {
             echoCanceler = runCatching {
                 AcousticEchoCanceler.create(audioSessionId)?.apply { enabled = true }
             }.getOrNull()
         }
-        if (config.automaticGainControl && AutomaticGainControl.isAvailable()) {
+        if (config.automaticGainControl &&
+            processor?.apmAutomaticGainControlActive != true &&
+            AutomaticGainControl.isAvailable()
+        ) {
             automaticGainControl = runCatching {
                 AutomaticGainControl.create(audioSessionId)?.apply { enabled = true }
             }.getOrNull()
@@ -277,8 +403,14 @@ class VoiceRecorder {
         audioRecord = null
         runCatching { oggWriter?.close() }
         oggWriter = null
+        runCatching { originalWriter?.close() }
+        originalWriter = null
+        originalEncoder = null
         encoder = null
+        ApmRenderReferenceRouter.detach(this)
+        runCatching { processor?.close() }
         processor = null
+        currentConfig = null
         captureThread = null
         frameFill = 0
     }

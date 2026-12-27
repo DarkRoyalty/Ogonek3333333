@@ -1,0 +1,102 @@
+name: YAGODKA Voice Studio DSP Quality CI
+
+on:
+  push:
+    branches:
+      - ui/yagodka-next-eight-screens
+    paths:
+      - "voice-studio-native/**"
+      - ".github/workflows/voice-studio-quality-ci.yml"
+      - ".github/workflows/build-vkid-diagnostics.yml"
+      - ".github/workflows/build-vkcat-yagodka-voice.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: yagodka-voice-studio-dsp-quality
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout Voice Studio sources
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Install Android SDK 35
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android platform
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+
+      - name: Validate GitHub Actions workflow syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz -o "$RUNNER_TEMP/actionlint.tar.gz"
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" .github/workflows/build-vkid-diagnostics.yml .github/workflows/build-vkcat-yagodka-voice.yml .github/workflows/voice-studio-quality-ci.yml
+
+      - name: Run native WebRTC APM host smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake -S voice-studio-native/voice-studio/src/main/cpp \
+            -B "$RUNNER_TEMP/yagodka-apm-host" \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/yagodka-apm-host" --parallel 2 --target apm_smoke_test
+          ctest --test-dir "$RUNNER_TEMP/yagodka-apm-host" --output-on-failure
+
+      - name: Run DSP tests and build release library
+        shell: bash
+        run: |
+          set -euo pipefail
+          gradle -p voice-studio-native \
+            :voice-studio:testReleaseUnitTest \
+            :voice-studio:assembleRelease \
+            :voice-studio:copyOpusRuntime \
+            --no-daemon --stacktrace
+
+      - name: Verify RNNoise and WebRTC APM Android native payload
+        shell: bash
+        run: |
+          set -euo pipefail
+          RNNOISE_AAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/cn.enaium.rnnoise/rnnoise-kmp-android/1.0.2-fixed.0.2.0" -type f -name '*.aar' | head -1)"
+          VOICE_AAR="voice-studio-native/voice-studio/build/outputs/aar/voice-studio-release.aar"
+          test -s "$RNNOISE_AAR"
+          unzip -l "$RNNOISE_AAR" | tee voice-studio-native/voice-studio/build/rnnoise-aar-contents.txt
+          unzip -l "$VOICE_AAR" | tee voice-studio-native/voice-studio/build/voice-studio-aar-contents.txt
+          for ABI in arm64-v8a armeabi-v7a x86 x86_64; do
+            unzip -Z1 "$RNNOISE_AAR" | grep -q "^jni/$ABI/.*[.]so$"
+            unzip -Z1 "$VOICE_AAR" | grep -q "^jni/$ABI/libyagodka_webrtc_apm.so$"
+          done
+          echo "RNNoise and WebRTC APM native libraries are packaged for all four ABIs."
+      - name: Upload Voice Studio test and build outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: yagodka-voice-studio-dsp-quality
+          path: |
+            voice-studio-native/voice-studio/build/reports/tests/testReleaseUnitTest/
+            voice-studio-native/voice-studio/build/test-results/testReleaseUnitTest/
+            voice-studio-native/voice-studio/build/outputs/aar/voice-studio-release.aar
+            voice-studio-native/voice-studio/build/voice-runtime/
+            voice-studio-native/voice-studio/build/rnnoise-aar-contents.txt
+          if-no-files-found: error
+          retention-days: 14
