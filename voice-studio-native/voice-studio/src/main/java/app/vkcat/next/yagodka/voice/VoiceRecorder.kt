@@ -201,6 +201,7 @@ class VoiceRecorder {
             return file
         } catch (error: Throwable) {
             file.delete()
+            originalFileValue?.delete()
             throw error
         } finally {
             outputFile = null

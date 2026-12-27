@@ -77,6 +77,7 @@ internal class PcmAudioProcessor(
     private val nrNoiseFloor = FloatArray(5) { dbToLinear(-58f) }
     private val nrEnvelope = FloatArray(5)
     private val nrGain = FloatArray(5) { 1f }
+    private val nrBands = FloatArray(5)
     private val nrFloorCoefficient = coefficient(1_100f)
     private val nrAttackCoefficient = coefficient(12f)
     private val nrReleaseCoefficient = coefficient(180f)
@@ -144,18 +145,17 @@ internal class PcmAudioProcessor(
             for (filter in equalizer) value = filter.process(value)
 
             if (settings.multibandNoiseReductionEnabled) {
-                val lowCut = nrLow.process(raw)
-                val midCut = nrMid.process(raw)
-                val presenceCut = nrPresence.process(raw)
-                val highCut = nrHigh.process(raw)
-                val low = lowCut
-                val mid = midCut - lowCut
-                val presence = presenceCut - midCut
-                val high = highCut - presenceCut
-                val air = raw - highCut
-                val bands = floatArrayOf(low, mid, presence, high, air)
-                for (bandIndex in bands.indices) {
-                    val bandLevel = abs(bands[bandIndex])
+                val lowCut = nrLow.process(value)
+                val midCut = nrMid.process(value)
+                val presenceCut = nrPresence.process(value)
+                val highCut = nrHigh.process(value)
+                nrBands[0] = lowCut
+                nrBands[1] = midCut - lowCut
+                nrBands[2] = presenceCut - midCut
+                nrBands[3] = highCut - presenceCut
+                nrBands[4] = value - highCut
+                for (bandIndex in nrBands.indices) {
+                    val bandLevel = abs(nrBands[bandIndex])
                     val previousEnvelope = nrEnvelope[bandIndex]
                     val envelopeCoefficient = if (bandLevel > previousEnvelope) {
                         nrAttackCoefficient
@@ -163,7 +163,7 @@ internal class PcmAudioProcessor(
                     nrEnvelope[bandIndex] = envelopeCoefficient * previousEnvelope +
                         (1f - envelopeCoefficient) * bandLevel
                     // Learn only during low-energy intervals, so speech is not learned as noise.
-                    if (broadbandEnvelope < 0.035f) {
+                    if (broadbandEnvelope < 0.018f) {
                         nrNoiseFloor[bandIndex] = nrFloorCoefficient * nrNoiseFloor[bandIndex] +
                             (1f - nrFloorCoefficient) * nrEnvelope[bandIndex].coerceAtMost(0.035f)
                     }
@@ -179,7 +179,7 @@ internal class PcmAudioProcessor(
                     } else nrReleaseCoefficient
                     nrGain[bandIndex] = gainCoefficient * nrGain[bandIndex] +
                         (1f - gainCoefficient) * target
-                    value -= bands[bandIndex] * (1f - nrGain[bandIndex])
+                    value -= nrBands[bandIndex] * (1f - nrGain[bandIndex])
                 }
             }
 

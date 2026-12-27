@@ -248,7 +248,6 @@ class VoiceStudioActivity : Activity() {
         plosiveProtection.isChecked = dsp.plosiveProtectionEnabled
         deEsser.isChecked = dsp.deEsserEnabled
         multibandNoiseReduction.isChecked = dsp.multibandNoiseReductionEnabled
-        multibandNoiseReduction.isChecked = dsp.multibandNoiseReductionEnabled
         compressorEnabled.isChecked = dsp.compressorEnabled
         gateEnabled.isChecked = dsp.noiseGateEnabled
         limiterEnabled.isChecked = dsp.limiterEnabled
@@ -548,7 +547,7 @@ class VoiceStudioActivity : Activity() {
                 result.onSuccess {
                     currentFile = it
                     waveformView.setPeaks(recorder.waveformPeaks)
-                    status.text = "Запись сохранена · A/B оригинал и обработка готовы"
+                    status.text = "Запись сохранена · A/B до DSP и после обработки готовы"
                     refreshFiles()
                 }.onFailure {
                     status.text = "Ошибка сохранения: ${it.message ?: "неизвестная ошибка"}"
@@ -570,9 +569,9 @@ class VoiceStudioActivity : Activity() {
             val row = card()
             row.addView(label(file.name, 13f, true, C_TEXT))
             val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            buttons.addView(button("A · Оригинал") {
+            buttons.addView(button("A · До DSP") {
                 val original = originalPreviewFor(file)
-                if (original?.isFile == true) play(original, "A/B · исходник") else status.text = "Оригинал для A/B не найден"
+                if (original?.isFile == true) play(original, "A/B · до DSP") else status.text = "Оригинал для A/B не найден"
             }, LinearLayout.LayoutParams(0, dp(42), 1f))
             buttons.addView(button("B · Обработка") { play(file, "A/B · обработка") },
                 LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(4) })
@@ -673,6 +672,7 @@ class VoiceStudioActivity : Activity() {
         windProtection.isChecked = dsp.windReductionEnabled
         plosiveProtection.isChecked = dsp.plosiveProtectionEnabled
         deEsser.isChecked = dsp.deEsserEnabled
+        multibandNoiseReduction.isChecked = dsp.multibandNoiseReductionEnabled
         compressorEnabled.isChecked = dsp.compressorEnabled
         gateEnabled.isChecked = dsp.noiseGateEnabled
         limiterEnabled.isChecked = dsp.limiterEnabled
