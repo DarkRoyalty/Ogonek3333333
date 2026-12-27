@@ -20,6 +20,7 @@ clips = read("ui/LiveClipsPage.java")
 clip_tick = read("ui/LiveClipsPage$tick$1.java")
 round_video = read("video/Media3RoundVideoEngine.java")
 pool_cleanup = read("notifications/NotificationPoolCleanup.java")
+local_repository = (root / "apktool/smali_classes2/app/vkcat/next/storage/LocalRepository.smali").read_text(encoding="utf-8")
 
 checks = {
     "clip progress ticker is gated by visible/active page": "this.this$0.active()" in clip_tick,
@@ -34,6 +35,9 @@ checks = {
     "round-video worker thread is shut down safely": "handlerThread.quitSafely()" in round_video,
     "notification pool cleanup is idempotent": "compareAndSet(false, true)" in pool_cleanup,
     "notification executor shuts down after pool eviction": "finally" in pool_cleanup and "dispatcherExecutor.shutdown()" in pool_cleanup,
+    "local repository IO queue remains bounded": "new ArrayBlockingQueue(64)" in read("storage/../storage/LocalRepository.java"),
+    "local repository worker has a finite idle lifetime": "setKeepAliveTime(JLjava/util/concurrent/TimeUnit;)V" in local_repository,
+    "local repository core worker may time out": "allowCoreThreadTimeOut(Z)V" in local_repository,
 }
 failed = [name for name, ok in checks.items() if not ok]
 if failed:
