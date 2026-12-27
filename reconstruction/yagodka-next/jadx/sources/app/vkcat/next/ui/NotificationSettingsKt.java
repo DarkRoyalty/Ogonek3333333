@@ -238,7 +238,7 @@ public final class NotificationSettingsKt {
                     return NotificationSettingsKt.notificationScreen$lambda$15$lambda$14(mainActivity, integrations, realAccount$app_release);
                 }
             }, 240, null);
-            SettingsKitKt.preferenceNote(mainActivity.getKit$app_release(), page, "В фоне VK CAT поддерживает подключение к сообщениям. Android показывает его значок в шторке.");
+            SettingsKitKt.preferenceNote(mainActivity.getKit$app_release(), page, "В фоне YAGODKA NEXT поддерживает подключение к сообщениям. Android показывает его значок в шторке.");
         }
         return Unit.INSTANCE;
     }
