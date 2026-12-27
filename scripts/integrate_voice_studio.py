@@ -132,7 +132,7 @@ if "VoiceStudioSettingsAction" not in smali:
 
 if "YagodkaHostSettingsAction" not in smali:
     voice_action = smali.find("VoiceStudioSettingsAction")
-    end = smali.find("\n", row_call)
+    row_call = smali.find(
         "invoke-static/range {v4 .. v15}, "
         "Lapp/vkcat/next/ui/SettingsKitKt;->preferenceRow$default",
         voice_action,
