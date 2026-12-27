@@ -22,7 +22,7 @@ groups = [
     ("Лента", [
         ("Лента", "Выдача, истории, фильтры и позиция чтения", "HOME", "feed_story_settings"),
         ("Карточки публикаций", "Компоновка, разделители, дата, текст и действия", "BOOKMARK", "vk_wall"),
-        ("Рекомендации", "Предложения сообществ, игр, видео и сервисов", "STAR", "communities"),
+        ("Рекомендации", "Предложения сообществ и полезных разделов", "STAR", "communities"),
         ("Сообщества", "Каталог, подписки и служебные блоки", "COMMUNITY", "communities"),
     ]),
     ("Сообщения", [
@@ -32,10 +32,6 @@ groups = [
         ("Telegram-стикеры", "Импорт наборов и синхронизация", "SMILE", "edit_chats"),
         ("Архив сообщений", "Локальные копии удалённых сообщений и версий", "CACHE", "history"),
         ("Секретные чаты", "Скрытые диалоги, PIN-код и биометрия", "LOCK", "privacy"),
-    ]),
-    ("Медиа", [
-        ("Музыка", "Стиль плеера, звук, интеграции и кеш", "MUSIC", "music"),
-        ("Видео и клипы", "Стартовые вкладки и параметры воспроизведения", "VIDEO", "videos"),
     ]),
     ("Приватность и уведомления", [
         ("Приватность", "Нечиталка, неписалка, оффлайн, истории и скриншоты", "SHIELD", "privacy"),
@@ -153,6 +149,6 @@ helper.write_text(""".class public final Lapp/vkcat/next/ui/YagodkaSettingsRoute
 """, encoding="utf-8")
 
 # Validate exact catalog count and helper route wiring before the APK rebuild.
-assert sum(len(rows) for _, rows in groups) == 26
+assert sum(len(rows) for _, rows in groups) == 24
 assert "preferenceRow$default" in method
 assert "YagodkaSettingsRouteAction" in method

@@ -77,8 +77,18 @@ panel.write_text(r""".class public final Lapp/vkcat/next/ui/QuickActionsPanel;
     invoke-virtual {v1, v2}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
     const/high16 v2, 0x41b00000    # 22.0f
     invoke-virtual {v1, v2}, Landroid/widget/TextView;->setTextSize(F)V
-    const/4 v2, -0x1
-    invoke-virtual {v1, v2}, Landroid/widget/TextView;->setTextColor(I)V
+    invoke-virtual {p0}, Lapp/vkcat/next/ui/MainActivity;->getKit$app_release()Lapp/vkcat/next/ui/UiKit;
+    move-result-object v2
+    invoke-virtual {v2}, Lapp/vkcat/next/ui/UiKit;->getPalette()Lapp/vkcat/next/ui/Palette;
+    move-result-object v3
+    invoke-virtual {v3}, Lapp/vkcat/next/ui/Palette;->getAccent()I
+    move-result v4
+    const/4 v5, -0x1
+    invoke-virtual {v3, v5, v4}, Lapp/vkcat/next/ui/Palette;->readableOn(II)I
+    move-result v5
+    invoke-virtual {v1, v5}, Landroid/widget/TextView;->setTextColor(I)V
+    const-string v2, "Быстрые действия"
+    invoke-virtual {v1, v2}, Landroid/widget/TextView;->setContentDescription(Ljava/lang/CharSequence;)V
     const/16 v2, 0x11
     invoke-virtual {v1, v2}, Landroid/widget/TextView;->setGravity(I)V
 
@@ -92,17 +102,20 @@ panel.write_text(r""".class public final Lapp/vkcat/next/ui/QuickActionsPanel;
 
     new-instance v2, Landroid/graphics/drawable/GradientDrawable;
     sget-object v3, Landroid/graphics/drawable/GradientDrawable$Orientation;->TL_BR:Landroid/graphics/drawable/GradientDrawable$Orientation;
-    const/4 v4, 0x3
+    const/4 v4, 0x2
     new-array v4, v4, [I
-    const v5, -0xb24b
-    const/4 v6, 0x0
-    aput v5, v4, v6
-    const v5, -0x4fc520
-    const/4 v6, 0x1
-    aput v5, v4, v6
-    const v5, -0x85d227
-    const/4 v6, 0x2
-    aput v5, v4, v6
+    invoke-virtual {p0}, Lapp/vkcat/next/ui/MainActivity;->getKit$app_release()Lapp/vkcat/next/ui/UiKit;
+    move-result-object v5
+    invoke-virtual {v5}, Lapp/vkcat/next/ui/UiKit;->getPalette()Lapp/vkcat/next/ui/Palette;
+    move-result-object v5
+    invoke-virtual {v5}, Lapp/vkcat/next/ui/Palette;->getAccent()I
+    move-result v6
+    const/4 v7, 0x0
+    aput v6, v4, v7
+    invoke-virtual {v5}, Lapp/vkcat/next/ui/Palette;->getAccentSurface()I
+    move-result v6
+    const/4 v7, 0x1
+    aput v6, v4, v7
     invoke-direct {v2, v3, v4}, Landroid/graphics/drawable/GradientDrawable;-><init>(Landroid/graphics/drawable/GradientDrawable$Orientation;[I)V
     invoke-virtual {p0}, Lapp/vkcat/next/ui/MainActivity;->getKit$app_release()Lapp/vkcat/next/ui/UiKit;
     move-result-object v3
@@ -138,7 +151,7 @@ panel.write_text(r""".class public final Lapp/vkcat/next/ui/QuickActionsPanel;
     move-result v2
     invoke-virtual {p0}, Lapp/vkcat/next/ui/MainActivity;->getKit$app_release()Lapp/vkcat/next/ui/UiKit;
     move-result-object v3
-    const/16 v4, 0x18
+    const/16 v4, 0x58
     invoke-virtual {v3, v4}, Lapp/vkcat/next/ui/UiKit;->dp(I)I
     move-result v3
     const/4 v4, 0x0
@@ -188,7 +201,7 @@ opener.write_text(r""".class public final Lapp/vkcat/next/ui/QuickActionsPanel$O
     const-string v2, "Настройки"
     const/4 v3, 0x4
     aput-object v2, v1, v3
-    const-string v2, "Запись голосовых"
+    const-string v2, "Профиль"
     const/4 v3, 0x5
     aput-object v2, v1, v3
     new-instance v2, Lapp/vkcat/next/ui/QuickActionsPanel$Action;
@@ -235,8 +248,8 @@ action.write_text(r""".class public final Lapp/vkcat/next/ui/QuickActionsPanel$A
     :settings
     const-string v1, "settings"
     goto :navigate
-    :recording
-    const-string v1, "recording"
+    :profile
+    const-string v1, "profile"
     :navigate
     const-string v2, ""
     const/4 v3, 0x0
@@ -249,7 +262,7 @@ action.write_text(r""".class public final Lapp/vkcat/next/ui/QuickActionsPanel$A
         :search
         :menu
         :settings
-        :recording
+        :profile
     .end packed-switch
 .end method
 """, encoding="utf-8")
