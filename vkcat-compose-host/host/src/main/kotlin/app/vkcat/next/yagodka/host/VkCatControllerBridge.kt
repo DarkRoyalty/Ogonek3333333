@@ -90,13 +90,21 @@ internal class VkCatControllerBridge(private val app: CatApplication) {
         profiles = feed.profiles,
         groups = feed.groups,
         section = feed.section,
-        canLoadMore = feed.canLoadMore
+        canLoadMore = feed.canLoadMore,
+        busy = feed.busy,
+        loaded = feed.loaded,
+        failure = feed.failure
     )
 
     fun profileSnapshot() = ProfileSnapshot(
         profile = profile.profile,
         posts = profile.posts,
-        failure = profile.profileFailure
+        profiles = profile.profiles,
+        groups = profile.groups,
+        failure = profile.profileFailure,
+        wallBusy = profile.wallBusy,
+        wallLoaded = profile.wallLoaded,
+        wallFailure = profile.wallFailure
     )
 
     fun communitiesSnapshot() = CommunitiesSnapshot(
@@ -129,13 +137,21 @@ internal data class FeedSnapshot(
     val profiles: Map<Long, VkUser>,
     val groups: Map<Long, VkGroup>,
     val section: NewsfeedSection,
-    val canLoadMore: Boolean
+    val canLoadMore: Boolean,
+    val busy: Boolean,
+    val loaded: Boolean,
+    val failure: ServiceFailure?
 )
 
 internal data class ProfileSnapshot(
     val profile: UserProfile?,
     val posts: List<FeedEntry>,
-    val failure: ServiceFailure?
+    val profiles: Map<Long, VkUser>,
+    val groups: Map<Long, VkGroup>,
+    val failure: ServiceFailure?,
+    val wallBusy: Boolean,
+    val wallLoaded: Boolean,
+    val wallFailure: ServiceFailure?
 )
 
 internal data class CommunitiesSnapshot(
