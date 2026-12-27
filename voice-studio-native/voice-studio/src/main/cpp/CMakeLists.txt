@@ -34,6 +34,16 @@ if(ANDROID AND CMAKE_ANDROID_ARCH_ABI MATCHES "^arm")
     set_property(TARGET webrtc_apm PROPERTY SOURCES "${_webrtc_apm_arm_sources}")
 endif()
 
+# AArch64 has mandatory NEON. Tell WebRTC headers to expose the NEON entry points.
+# armeabi-v7a is not guaranteed to run NEON, so keep its portable C fallback.
+if(ANDROID AND CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a")
+    target_compile_definitions(webrtc_apm PUBLIC WEBRTC_HAS_NEON)
+elseif(ANDROID AND CMAKE_ANDROID_ARCH_ABI STREQUAL "armeabi-v7a")
+    get_target_property(_webrtc_apm_armv7_sources webrtc_apm SOURCES)
+    list(FILTER _webrtc_apm_armv7_sources EXCLUDE REGEX "(_neon|/neon/)[^/]*[.](cc|c)$")
+    set_property(TARGET webrtc_apm PROPERTY SOURCES "${_webrtc_apm_armv7_sources}")
+endif()
+
 # The pinned extraction omits <cstddef> in this AEC3 header although it uses
 # the global size_t type. Apply a minimal deterministic compatibility fix.
 set(_clockdrift_header "${webrtc_apm_source_SOURCE_DIR}/modules/audio_processing/aec3/clockdrift_detector.h")
