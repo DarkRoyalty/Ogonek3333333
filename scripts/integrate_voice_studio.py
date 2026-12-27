@@ -11,6 +11,13 @@ ET.register_namespace("android", android_uri)
 
 tree = ET.parse(manifest_path)
 manifest = tree.getroot()
+# Keep the application compatible with the project's Android 8.0+ baseline.
+# The APK signing schemes are configured separately in the packaging workflow.
+uses_sdk = manifest.find("uses-sdk")
+if uses_sdk is None:
+    uses_sdk = ET.Element("uses-sdk")
+    manifest.insert(0, uses_sdk)
+uses_sdk.set(android + "minSdkVersion", "26")
 app = manifest.find("application")
 if app is None:
     raise SystemExit("AndroidManifest.xml has no application element")
