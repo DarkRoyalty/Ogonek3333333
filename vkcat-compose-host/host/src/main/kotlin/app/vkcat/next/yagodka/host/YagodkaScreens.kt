@@ -110,7 +110,7 @@ internal class YagodkaScreenRenderer(
 
     private fun home(): View {
         val root = pageRoot()
-        root.addView(header("YAGODKA NEXT ♡", "⌕" to { activity.navigate(HostPage.MESSAGES) }, "♧" to { activity.navigate(HostPage.SETTINGS) }))
+        root.addView(header("YAGODKA NEXT ♡", "✉" to { activity.navigate(HostPage.MESSAGES) }, "⚙" to { activity.navigate(HostPage.SETTINGS) }))
         val body = vertical(context)
         val profile = bridge.profileSnapshot().profile
         val recent = bridge.messagesSnapshot().conversations.firstOrNull()
@@ -152,7 +152,6 @@ internal class YagodkaScreenRenderer(
             QuickTile("▤", "Лента") { activity.navigate(HostPage.FEED) },
             QuickTile("♙", "Друзья") { activity.navigate(HostPage.PROFILE) },
             QuickTile("♧", "Сообщества") { activity.navigate(HostPage.COMMUNITIES) },
-            QuickTile("♫", "Музыка") { activity.showMessage("Музыка остаётся в штатном модуле VK CAT") },
             QuickTile("▧", "Медиа") {
                 activity.feedSection = NewsfeedSection.PHOTOS
                 bridge.selectFeedSection(NewsfeedSection.PHOTOS)
@@ -206,6 +205,16 @@ internal class YagodkaScreenRenderer(
             row.addView(label(context, recent.lastMessage?.dateSeconds?.let(::formatTime).orEmpty(), 10f, YagodkaColors.MUTED))
             body.addView(row)
         }
+        val feedSnapshot = bridge.feedSnapshot()
+        body.addView(section("Последние публикации", "Вся лента ›") { activity.navigate(HostPage.FEED) })
+        if (feedSnapshot.items.isEmpty()) {
+            body.addView(empty("Публикации появятся после загрузки ленты.", bridge::refreshFeed))
+        } else {
+            feedSnapshot.items.take(2).forEach { entry ->
+                body.addView(feedPost(entry, feedSnapshot.profiles, feedSnapshot.groups),
+                    LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(context, 8f) })
+            }
+        }
         root.addView(scroll(body), LinearLayout.LayoutParams(-1, 0, 1f))
         return root
     }
@@ -214,9 +223,7 @@ internal class YagodkaScreenRenderer(
 
     private fun messages(): View {
         val root = pageRoot()
-        root.addView(header("Сообщения", "⌕" to { activity.showMessage("Введите имя в поле поиска") }, "✎" to {
-            activity.showMessage("Создание диалога выполняется штатным поиском VK CAT")
-        }))
+        root.addView(header("Сообщения", "↻" to { bridge.refreshMessages() }))
         val search = EditText(context).apply {
             setSingleLine(true)
             textSize = 12f
@@ -316,8 +323,7 @@ internal class YagodkaScreenRenderer(
         })
         titleColumn.addView(label(context, "Переписка VK", 10f, YagodkaColors.MUTED))
         top.addView(titleColumn, LinearLayout.LayoutParams(0, -2, 1f))
-        top.addView(actionButton("☎") { activity.showMessage("Звонки остаются в штатном VK CAT") }, LinearLayout.LayoutParams(dp(context, 38f), dp(context, 38f)))
-        top.addView(actionButton("⋮") { activity.showMessage("Меню чата доступно в штатном интерфейсе VK CAT") }, LinearLayout.LayoutParams(dp(context, 38f), dp(context, 38f)).apply { leftMargin = dp(context, 5f) })
+        top.addView(actionButton("↻") { bridge.refreshHistory() }, LinearLayout.LayoutParams(dp(context, 38f), dp(context, 38f)).apply { leftMargin = dp(context, 5f) })
         root.addView(top, LinearLayout.LayoutParams(-1, dp(context, 45f)).apply { bottomMargin = dp(context, 6f) })
 
         val messages = vertical(context)
@@ -346,7 +352,6 @@ internal class YagodkaScreenRenderer(
             background = roundedDrawable(YagodkaColors.GLASS_STRONG, YagodkaColors.BORDER, 999f, context)
             setPadding(dp(context, 7f), dp(context, 5f), dp(context, 7f), dp(context, 5f))
         }
-        composer.addView(actionButton("＋") { activity.showMessage("Вложения открываются через штатную панель VK CAT") }, LinearLayout.LayoutParams(dp(context, 34f), dp(context, 34f)))
         val input = EditText(context).apply {
             setSingleLine(true)
             textSize = 13f
@@ -435,7 +440,7 @@ internal class YagodkaScreenRenderer(
 
     private fun profile(): View {
         val root = pageRoot()
-        root.addView(header("Профиль", "▦" to { activity.showMessage("QR остаётся в штатном VK CAT") }, "⚙" to { activity.navigate(HostPage.SETTINGS) }))
+        root.addView(header("Профиль", "↻" to { bridge.refreshProfile() }, "⚙" to { activity.navigate(HostPage.SETTINGS) }))
         val snapshot = bridge.profileSnapshot()
         val profile = snapshot.profile
         val body = vertical(context)
@@ -464,9 +469,6 @@ internal class YagodkaScreenRenderer(
                 setPadding(0, dp(context, 6f), 0, 0)
             })
         }
-        card.addView(pillText(context, "Редактировать профиль", false) {
-            activity.showMessage("Редактирование профиля остаётся в штатном экране VK CAT")
-        }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(context, 11f) })
         val stats = horizontal(context).apply {
             gravity = Gravity.CENTER
             setPadding(0, dp(context, 12f), 0, 0)
@@ -497,8 +499,6 @@ internal class YagodkaScreenRenderer(
             bridge.selectFeedSection(NewsfeedSection.PHOTOS)
             activity.navigate(HostPage.FEED)
         }
-        addProfileMenu(body, "♫", "Музыка") { activity.showMessage("Музыка остаётся в штатном модуле VK CAT") }
-        addProfileMenu(body, "▣", "Видео") { activity.showMessage("Видео остаётся в штатном модуле VK CAT") }
         addProfileMenu(body, "♡", "Подписки") { activity.showMessage("Подписки доступны через штатный профиль VK CAT") }
         addProfileMenu(body, "🎙", "Voice Studio") { activity.navigate(HostPage.VOICE) }
         root.addView(scroll(body), LinearLayout.LayoutParams(-1, 0, 1f))
@@ -528,7 +528,7 @@ internal class YagodkaScreenRenderer(
 
     private fun feed(): View {
         val root = pageRoot()
-        root.addView(header("Лента", "⌕" to { activity.showMessage("Поиск по ленте доступен в штатном VK CAT") }, "♧" to { activity.navigate(HostPage.SETTINGS) }))
+        root.addView(header("Лента", "↻" to { bridge.refreshFeed() }, "⚙" to { activity.navigate(HostPage.SETTINGS) }))
         val tabs = horizontal(context)
         tabs.addView(pillText(context, "Для вас", activity.feedSection == NewsfeedSection.HOME) {
             activity.feedSection = NewsfeedSection.HOME
@@ -737,9 +737,7 @@ internal class YagodkaScreenRenderer(
 
     private fun communities(): View {
         val root = pageRoot()
-        root.addView(header("Сообщества", "⌕" to { activity.showMessage("Поиск сообществ остаётся в штатном VK CAT") }, "＋" to {
-            activity.showMessage("Создание сообщества выполняется штатными средствами VK CAT")
-        }))
+        root.addView(header("Сообщества", "↻" to { bridge.loadCommunities(false) }))
         val tabs = horizontal(context)
         tabs.addView(pillText(context, "Ваши", !activity.communitiesRecommendations) {
             activity.communitiesRecommendations = false
@@ -816,7 +814,6 @@ internal class YagodkaScreenRenderer(
             QuickTile("🎙", "Voice Studio") { activity.navigate(HostPage.VOICE) },
             QuickTile("⚙", "Настройки") { activity.navigate(HostPage.SETTINGS) },
             QuickTile("♙", "Профиль") { activity.navigate(HostPage.PROFILE) },
-            QuickTile("♫", "Музыка") { activity.showMessage("Музыка остаётся в штатном модуле VK CAT") }
         )
         tiles.chunked(2).forEach { group ->
             val row = horizontal(context)
