@@ -199,7 +199,8 @@ click_end = adapter.index("\n.end method", click_start) + len("\n.end method")
 new_click = r""".method private static final onBindViewHolder$lambda$4(Lapp/vkcat/next/ui/FeedPhotoPager;ILapp/vkcat/next/ui/FeedPhotoHolder;Landroid/view/View;)V
     .locals 10
 
-    iget-object v1, p0, Lapp/vkcat/next/ui/FeedPhotoPager;->photos:Ljava/util/List;
+    invoke-static {p0}, Lapp/vkcat/next/ui/FeedPhotoPager;->access$getPhotos$p(Lapp/vkcat/next/ui/FeedPhotoPager;)Ljava/util/List;
+    move-result-object v1
 
     invoke-interface {v1, p1}, Ljava/util/List;->get(I)Ljava/lang/Object;
     move-result-object v2
