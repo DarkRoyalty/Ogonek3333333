@@ -293,6 +293,7 @@ class VoiceRecorder {
         if (config.dsp.windReductionEnabled) active += "Wind Guard"
         if (config.dsp.plosiveProtectionEnabled) active += "Plosive Guard"
         if (config.dsp.deEsserEnabled) active += "De-Esser"
+        if (config.dsp.multibandNoiseReductionEnabled) active += "Multiband NR"
         if (config.dsp.noiseGateEnabled) active += "Adaptive Gate"
         if (config.dsp.compressorEnabled) active += "Compressor"
         if (config.dsp.limiterEnabled) active += "Limiter"

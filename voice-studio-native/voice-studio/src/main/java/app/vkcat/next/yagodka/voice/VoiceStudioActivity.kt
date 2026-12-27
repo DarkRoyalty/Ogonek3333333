@@ -109,7 +109,7 @@ class VoiceStudioActivity : Activity() {
             addView(timer)
             status = label("Готово к записи", 13f, false, C_TEXT).apply { gravity = Gravity.CENTER }
             addView(status)
-            waveformView = VoiceWaveformView(this).apply { layoutParams = matchWidth() }
+            waveformView = VoiceWaveformView(this@VoiceStudioActivity).apply { layoutParams = matchWidth() }
             addView(waveformView, matchWidth())
         }, matchWidth())
 
@@ -132,7 +132,7 @@ class VoiceStudioActivity : Activity() {
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             names.forEachIndexed { index, name ->
                 row.addView(
-                    button("$name\n\${VoiceDspSettings.PRESET_DESCRIPTIONS[name].orEmpty()}") { applyPreset(name) },
+                    button("$name\n${VoiceDspSettings.PRESET_DESCRIPTIONS[name].orEmpty()}") { applyPreset(name) },
                     LinearLayout.LayoutParams(0, dp(68), 1f).apply {
                         if (index == 0) marginEnd = dp(6)
                     },
@@ -682,7 +682,6 @@ class VoiceStudioActivity : Activity() {
         compressorRelease.progress = (dsp.compressorReleaseMs - 20f).toInt().coerceIn(0, 280)
         compressorMakeup.progress = dsp.compressorMakeupDb.toInt().coerceIn(0, 12)
         gateThreshold.progress = (dsp.noiseGateThresholdDb + 72f).toInt().coerceIn(0, 42)
-        prefs.edit().putBoolean("dsp_multiband_nr", dsp.multibandNoiseReductionEnabled).apply()
         saveDsp()
         status.text = "Пользовательский пресет «$name» применён"
     }
