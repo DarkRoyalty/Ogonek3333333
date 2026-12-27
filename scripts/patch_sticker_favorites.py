@@ -45,7 +45,6 @@ store_text = r""".class public final Lapp/vkcat/next/storage/StickerFavoritesSto
 
 .method public static toggle(Landroid/content/Context;JJ)Z
     .locals 6
-
     const-string v0, "yagodka_sticker_favorites"
     const/4 v1, 0x0
     invoke-virtual {p0, v0, v1}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
@@ -66,15 +65,9 @@ store_text = r""".class public final Lapp/vkcat/next/storage/StickerFavoritesSto
     invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
     move-result-object v1
 
-    invoke-interface {v0, v1, v1}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
-    move-result v2
-    if-eqz v2, :read_false
-    invoke-interface {v0, v1, v1}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
-    move-result v2
-    goto :toggle
-    :read_false
     const/4 v2, 0x0
-    :toggle
+    invoke-interface {v0, v1, v2}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
+    move-result v2
     xor-int/lit8 v3, v2, 0x1
     invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
     move-result-object v4
@@ -83,38 +76,7 @@ store_text = r""".class public final Lapp/vkcat/next/storage/StickerFavoritesSto
     invoke-interface {v4}, Landroid/content/SharedPreferences$Editor;->apply()V
     return v3
 .end method
-
-.method public static contains(Landroid/content/Context;JJ)Z
-    .locals 4
-    const-string v0, "yagodka_sticker_favorites"
-    const/4 v1, 0x0
-    invoke-virtual {p0, v0, v1}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
-    move-result-object v0
-    new-instance v1, Ljava/lang/StringBuilder;
-    invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V
-    const-string v2, "favorite_"
-    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-    move-result-object v1
-    invoke-virtual {v1, p1, p2}, Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;
-    move-result-object v1
-    const-string v2, "_"
-    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-    move-result-object v1
-    invoke-virtual {v1, p3, p4}, Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;
-    move-result-object v1
-    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-    move-result-object v1
-    const/4 v2, 0x0
-    invoke-interface {v0, v1, v2}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
-    move-result v0
-    return v0
-.end method
 """
-# Correct key/contains overload: SharedPreferences.contains accepts only the key.
-store_text = store_text.replace(
-    '    invoke-interface {v0, v1, v1}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;Z)Z\n    move-result v2\n    if-eqz v2, :read_false\n    invoke-interface {v0, v1, v1}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z',
-    '    invoke-interface {v0, v1}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z\n    move-result v2\n    goto :toggle\n    :read_false\n    const/4 v2, 0x0\n    :toggle\n    xor-int/lit8 v3, v2, 0x1\n    invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;\n    move-result-object v4\n    invoke-interface {v4, v1, v3}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;\n    move-result-object v4\n    invoke-interface {v4}, Landroid/content/SharedPreferences$Editor;->apply()V\n    return v3\n.end method\n\n.method public static contains(Landroid/content/Context;JJ)Z\n    .locals 4\n    const-string v0, "yagodka_sticker_favorites"\n    const/4 v1, 0x0\n    invoke-virtual {p0, v0, v1}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;\n    move-result-object v0\n    new-instance v1, Ljava/lang/StringBuilder;\n    invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V\n    const-string v2, "favorite_"\n    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;\n    move-result-object v1\n    invoke-virtual {v1, p1, p2}, Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;\n    move-result-object v1\n    const-string v2, "_"\n    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;\n    move-result-object v1\n    invoke-virtual {v1, p3, p4}, Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;\n    move-result-object v1\n    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;\n    move-result-object v1\n    const/4 v2, 0x0\n    invoke-interface {v0, v1, v2}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z\n    move-result v0\n    return v0\n.end method'
-)
 if store.exists():
     old = store.read_text(encoding="utf-8")
     if "method public static toggle" not in old or "method public static contains" not in old:
