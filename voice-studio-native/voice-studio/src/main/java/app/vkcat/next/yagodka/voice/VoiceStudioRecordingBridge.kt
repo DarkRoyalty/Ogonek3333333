@@ -59,10 +59,8 @@ object VoiceStudioRecordingBridge {
         val bitrate = bitrates.getOrElse(preferences.getInt("voice_bitrate", 2)) { 96 }
         val defaults = VoiceDspSettings()
         val dsp = VoiceDspSettings(
-            equalizerEnabled = preferences.getBoolean("dsp_eq_enabled", defaults.equalizerEnabled),
-            equalizerDb = VoiceDspSettings.BAND_FREQUENCIES.indices.map { index ->
-                preferences.getFloat("dsp_eq_$index", defaults.equalizerDb[index]).coerceIn(-12f, 12f)
-            },
+            equalizerEnabled = false,
+            equalizerDb = List(8) { 0f },
             highPassEnabled = preferences.getBoolean("dsp_highpass", defaults.highPassEnabled),
             compressorEnabled = preferences.getBoolean("dsp_comp_enabled", defaults.compressorEnabled),
             compressorThresholdDb = (-36 + preferences.getInt("dsp_threshold", 18)).toFloat().coerceIn(-36f, -6f),
