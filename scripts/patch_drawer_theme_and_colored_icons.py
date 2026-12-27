@@ -59,7 +59,8 @@ colored_lambda_text = """.class public final Lapp/vkcat/next/ui/ColoredIconStore
 
 .method public constructor <init>(Lapp/vkcat/next/ui/MainActivity;Landroid/app/Dialog;)V
     .locals 1
-    invoke-direct {p0, 0x0}, Lkotlin/jvm/internal/Lambda;-><init>(I)V
+    const/4 v0, 0x0
+    invoke-direct {p0, v0}, Lkotlin/jvm/internal/Lambda;-><init>(I)V
     iput-object p1, p0, Lapp/vkcat/next/ui/ColoredIconStore$ToggleClick;->activity:Lapp/vkcat/next/ui/MainActivity;
     iput-object p2, p0, Lapp/vkcat/next/ui/ColoredIconStore$ToggleClick;->dialog:Landroid/app/Dialog;
     return-void
@@ -88,7 +89,8 @@ drawer_lambda_text = """.class public final Lapp/vkcat/next/ui/ThemeModeStore$Dr
 
 .method public constructor <init>(Lapp/vkcat/next/ui/MainActivity;Landroid/app/Dialog;)V
     .locals 1
-    invoke-direct {p0, 0x0}, Lkotlin/jvm/internal/Lambda;-><init>(I)V
+    const/4 v0, 0x0
+    invoke-direct {p0, v0}, Lkotlin/jvm/internal/Lambda;-><init>(I)V
     iput-object p1, p0, Lapp/vkcat/next/ui/ThemeModeStore$DrawerToggle;->activity:Lapp/vkcat/next/ui/MainActivity;
     iput-object p2, p0, Lapp/vkcat/next/ui/ThemeModeStore$DrawerToggle;->dialog:Landroid/app/Dialog;
     return-void
