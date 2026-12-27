@@ -155,7 +155,9 @@ jobs:
           java -jar "$RUNNER_TEMP/apktool.jar" b reconstruction/yagodka-next/apktool -o work/yagodka-unsigned.apk
           (cd work && zip -q yagodka-unsigned.apk classes5.dex)
           (cd work/native && zip -q -r ../yagodka-unsigned.apk lib)
-          unzip -l work/yagodka-unsigned.apk | grep -E 'lib/(arm64-v8a|armeabi-v7a|x86|x86_64)/.*[.]so
+          unzip -l work/yagodka-unsigned.apk | grep -E 'lib/(arm64-v8a|armeabi-v7a|x86|x86_64)/.*[.]so$' | tee work/report/rnnoise-apk-native-libraries.txt
+          grep -q 'lib/arm64-v8a/' work/report/rnnoise-apk-native-libraries.txt
+          grep -q 'lib/armeabi-v7a/' work/report/rnnoise-apk-native-libraries.txt
 
           if unzip -Z1 work/yagodka-unsigned.apk | grep -q '^META-INF/'; then
             zip -d work/yagodka-unsigned.apk 'META-INF/*' >/dev/null

@@ -106,7 +106,9 @@ jobs:
           java -jar apktool.jar b work/decoded -o work/VK-CAT-YAGODKA-unsigned.apk
           (cd work && zip -q VK-CAT-YAGODKA-unsigned.apk classes5.dex)
           (cd work/native && zip -q -r ../VK-CAT-YAGODKA-unsigned.apk lib)
-          unzip -l work/VK-CAT-YAGODKA-unsigned.apk | grep -E 'lib/(arm64-v8a|armeabi-v7a|x86|x86_64)/.*[.]so
+          unzip -l work/VK-CAT-YAGODKA-unsigned.apk | grep -E 'lib/(arm64-v8a|armeabi-v7a|x86|x86_64)/.*[.]so$' | tee work/report/rnnoise-apk-native-libraries.txt
+          grep -q 'lib/arm64-v8a/' work/report/rnnoise-apk-native-libraries.txt
+          grep -q 'lib/armeabi-v7a/' work/report/rnnoise-apk-native-libraries.txt
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -v 4 \
             work/VK-CAT-YAGODKA-unsigned.apk work/VK-CAT-YAGODKA-unsigned-aligned.apk
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c 4 work/VK-CAT-YAGODKA-unsigned-aligned.apk
