@@ -108,6 +108,15 @@ for group, rows in groups:
                 '    const-string v7, "Скрыть запись видеокружков"',
                 "    invoke-static {v0, v3, v7, v10, v14}, Lapp/vkcat/next/ui/SettingsScreensKt;->toggle(Lapp/vkcat/next/ui/MainActivity;Landroid/widget/LinearLayout;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V",
             ]
+    if group == "Лента":
+        out += [
+            '    const-string v7, ' + smali_quote("Автообновление ленты (15 мин)"),
+            "    invoke-static {v0}, Lapp/vkcat/next/ui/FeedAutoRefreshStore;->isEnabled(Landroid/content/Context;)Z",
+            "    move-result v10",
+            "    new-instance v14, Lapp/vkcat/next/ui/FeedAutoRefreshToggle;",
+            "    invoke-direct {v14, v0}, Lapp/vkcat/next/ui/FeedAutoRefreshToggle;-><init>(Lapp/vkcat/next/ui/MainActivity;)V",
+            "    invoke-static {v0, v3, v7, v10, v14}, Lapp/vkcat/next/ui/SettingsScreensKt;->toggle(Lapp/vkcat/next/ui/MainActivity;Landroid/widget/LinearLayout;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V",
+        ]
 out += ["    return-void", ".end method"]
 method = "\n".join(out)
 settings.write_text(source[:start] + method + source[end:], encoding="utf-8")

@@ -8,12 +8,7 @@ ui = root / "smali_classes2/app/vkcat/next/ui"
 ui_extra = root / "smali_classes4/app/vkcat/next/ui"
 ui_extra.mkdir(parents=True, exist_ok=True)
 page_path = ui / "LiveFeedPage.smali"
-settings_path = root / "smali_classes4/app/vkcat/next/ui/SettingsScreensKt.smali"
-if not settings_path.exists():
-    settings_path = ui / "SettingsScreensKt.smali"
-
 page = page_path.read_text(encoding="utf-8")
-settings = settings_path.read_text(encoding="utf-8")
 
 store_path = ui_extra / "FeedAutoRefreshStore.smali"
 toggle_path = ui_extra / "FeedAutoRefreshToggle.smali"
@@ -213,28 +208,6 @@ if "autoRefreshTask:Ljava/lang/Runnable;\n    invoke-virtual {v1, v2}" not in pa
         raise SystemExit("LiveFeedPage close callback anchor missing.")
     page = page.replace(close_anchor, close_patch, 1)
 
-settings_start = settings.find(".method public static final showSettingRows")
-settings_stop = settings.find(".method private static final showSettingRows$lambda$28", settings_start)
-if settings_start < 0 or settings_stop < 0:
-    raise SystemExit("showSettingRows method boundaries missing.")
-settings_segment = settings[settings_start:settings_stop]
-settings_end = "    return-void" + chr(10) + ".end method" + chr(10)
-settings_insert = """    const-string v6, "Автообновление ленты (15 мин)"
-    invoke-static {v0}, Lapp/vkcat/next/ui/FeedAutoRefreshStore;->isEnabled(Landroid/content/Context;)Z
-    move-result v7
-    new-instance v8, Lapp/vkcat/next/ui/FeedAutoRefreshToggle;
-    invoke-direct {v8, v0}, Lapp/vkcat/next/ui/FeedAutoRefreshToggle;-><init>(Lapp/vkcat/next/ui/MainActivity;)V
-    invoke-static {v0, v5, v6, v7, v8}, Lapp/vkcat/next/ui/SettingsScreensKt;->toggle(Lapp/vkcat/next/ui/MainActivity;Landroid/widget/LinearLayout;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-
-    return-void
-.end method
-"""
-if "FeedAutoRefreshToggle" not in settings_segment:
-    if settings_end not in settings_segment:
-        raise SystemExit("showSettingRows end anchor missing.")
-    settings_segment = settings_segment.replace(settings_end, settings_insert, 1)
-    settings = settings[:settings_start] + settings_segment + settings[settings_stop:]
 
 page_path.write_text(page, encoding="utf-8")
-settings_path.write_text(settings, encoding="utf-8")
 print("Installed opt-in 15-minute feed auto-refresh with focus, busy, auth, and lifecycle guards.")
