@@ -29,6 +29,7 @@ class VoiceRecorder {
     private var originalWriter: OggOpusWriter? = null
     private var originalFileValue: File? = null
     private var processor: PcmAudioProcessor? = null
+    @Volatile private var currentConfig: VoiceRecordingConfig? = null
     private var captureThread: Thread? = null
     private var outputFile: File? = null
 
@@ -68,6 +69,7 @@ class VoiceRecorder {
         if (accepted && processor?.apmEchoCancellationActive == true) {
             runCatching { echoCanceler?.release() }
             echoCanceler = null
+            currentConfig?.let { processingSummaryValue = buildProcessingSummary(it) }
         }
         return accepted
     }
@@ -160,6 +162,10 @@ class VoiceRecorder {
             originalWriter = abWriter
             originalFileValue = abFile
             processor = PcmAudioProcessor(config)
+            currentConfig = config
+            if (config.echoCancellation && processor?.apmActive == true) {
+                ApmRenderReferenceRouter.attach(this)
+            }
             outputFile = file
             capturedSamples = 0L
             currentAmplitude = 0
@@ -329,6 +335,7 @@ class VoiceRecorder {
 
         when {
             processor?.apmEchoCancellationActive == true -> active += "WebRTC AEC3"
+            processor?.apmActive == true && config.echoCancellation -> active += "WebRTC AEC3 waiting for playback"
             echoCanceler?.enabled == true -> active += "Android AEC fallback"
             config.echoCancellation -> active += "AEC unavailable"
         }
@@ -352,7 +359,7 @@ class VoiceRecorder {
         }
         // APM AEC3 stays dormant until render PCM is supplied. Platform AEC is
         // the fallback during ordinary voice-note capture without a render tap.
-        if (config.echoCancellation && processor?.apmEchoCancellationActive != true &&
+        if (config.echoCancellation && processor?.apmActive != true &&
             AcousticEchoCanceler.isAvailable()
         ) {
             echoCanceler = runCatching {
@@ -395,8 +402,10 @@ class VoiceRecorder {
         originalWriter = null
         originalEncoder = null
         encoder = null
+        ApmRenderReferenceRouter.detach(this)
         runCatching { processor?.close() }
         processor = null
+        currentConfig = null
         captureThread = null
         frameFill = 0
     }

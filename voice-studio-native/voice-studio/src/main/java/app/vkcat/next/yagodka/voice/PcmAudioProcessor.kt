@@ -28,7 +28,7 @@ internal class PcmAudioProcessor(
             null
         }
     } else null
-    private var apm: WebRtcApmEngine? = if (config.profile != VoiceRecordingProfile.ORIGINAL) {
+    @Volatile private var apm: WebRtcApmEngine? = if (config.profile != VoiceRecordingProfile.ORIGINAL) {
         runCatching {
             WebRtcApmEngine(
                 noiseSuppression = config.noiseSuppression && rnnoise == null,
