@@ -101,17 +101,22 @@ if "getAllFolders(Landroid/content/Context;)Ljava/util/List;" not in s:
 store.write_text(s, encoding="utf-8")
 
 # Add a visible "Folders" tab and move the optional Archive tab to index 4.
+# The base list is a four-element array; Archive, when enabled, is appended as item 5.
 s = strip.read_text(encoding="utf-8")
 if 'const-string v7, "\\u041f\\u0430\\u043f\\u043a\\u0438"' not in s:
-    marker = r'    const-string v7, "\u0417\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0435"'
+    marker = '    const-string v7, "\\u0417\\u0430\\u043a\\u0440\\u0435\\u043f\\u043b\\u0451\\u043d\\u043d\\u044b\\u0435"\\n\\n    const/4 v9, 0x2\\n\\n    aput-object v7, v6, v9'
     if marker not in s:
-        raise SystemExit("ChatFilterStrip pinned label marker not found")
-    insertion = marker + '\n\n    const/4 v8, 0x3\n\n    const-string v7, "\\u041f\\u0430\\u043f\\u043a\\u0438"\n\n    aput-object v7, v6, v8'
+        raise SystemExit("ChatFilterStrip pinned tab array marker not found")
+    insertion = marker + '\\n\\n    const/4 v9, 0x3\\n\\n    const-string v7, "\\\\u041f\\\\u0430\\\\u043f\\\\u043a\\\\u0438"\\n\\n    aput-object v7, v6, v9'
     s = s.replace(marker, insertion, 1)
-    s = s.replace("new-array v6, v6, 0x3", "new-array v6, v6, 0x4", 1)
-    s = s.replace("const/4 p3, 0x3\n\n    if-ne p0, p3, :cond_1", "const/4 p3, 0x4\n\n    if-ne p0, p3, :cond_1", 1)
+    array_marker = '    const/4 v6, 0x3\\n\\n    .line 91\\n    new-array v6, v6, [Ljava/lang/String;'
+    array_replacement = '    const/4 v6, 0x4\\n\\n    .line 91\\n    new-array v6, v6, [Ljava/lang/String;'
+    if array_marker not in s:
+        raise SystemExit("ChatFilterStrip base array size marker not found")
+    s = s.replace(array_marker, array_replacement, 1)
+# Archive is appended after the four base tabs, so its click index is 4.
+s = s.replace("const/4 p3, 0x3\\n\\n    if-ne p0, p3, :cond_1", "const/4 p3, 0x4\\n\\n    if-ne p0, p3, :cond_1", 1)
 strip.write_text(s, encoding="utf-8")
-
 # Folder picker dialog: names are read fresh whenever the tab is tapped.
 dialog = base / "ui/ChatFoldersFilterDialog.smali"
 dialog.write_text(r""".class public final Lapp/vkcat/next/ui/ChatFoldersFilterDialog;
