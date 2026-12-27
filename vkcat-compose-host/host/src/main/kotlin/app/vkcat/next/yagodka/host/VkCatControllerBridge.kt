@@ -3,6 +3,7 @@ package app.vkcat.next.yagodka.host
 import app.vkcat.next.CatApplication
 import app.vkcat.next.domain.profile.UserProfile
 import app.vkcat.next.domain.profile.UserProfileController
+import app.vkcat.next.domain.privacy.LivePrivacy
 import app.vkcat.next.domain.attachments.AttachmentScope
 import app.vkcat.next.domain.attachments.SelectedFileKind
 import app.vkcat.next.domain.mediaupload.RecordedUploadScope
@@ -69,6 +70,8 @@ internal class VkCatControllerBridge(private val app: CatApplication) {
     fun pinChat(peerId: Long, pinned: Boolean) = messages.pinChat(peerId, pinned)
     fun markChatRead(peerId: Long, onComplete: (String?) -> Unit) =
         messages.markChatReadFromUser(peerId, onComplete)
+    fun privacySnapshot(): LivePrivacy? = messages.privacy.takeIf { messages.privacyReady }
+    fun updatePrivacy(value: LivePrivacy) = messages.updatePrivacy(value)
     fun setReply(message: VkMessage) = messages.setReply(message)
     fun pinMessage(message: VkMessage, onComplete: (String?) -> Unit) =
         messages.pinMessage(message, onComplete)
