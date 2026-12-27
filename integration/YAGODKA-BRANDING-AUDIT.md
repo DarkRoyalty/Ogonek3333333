@@ -23,6 +23,8 @@ Findings:
 
 Changes:
 - Replaced both visible labels with YAGODKA NEXT.
+- Updated the old theme-status note in `VkSettingsKt` to YAGODKA NEXT.
+- Removed hard-coded `VK CAT 2.2.4-test` version copies from `VkSettingsKt` and `VkPlaylistListing` in addition to the BuildConfig value.
 - Did not alter incoming `ACTION_SEND` / `ACTION_SEND_MULTIPLE` handling, URI permission grants, recipient selection, file forwarding or send callbacks.
 - The launcher label is also used by Android's external app chooser, so the existing correct `app_name` resource remains the source of the chooser's app name.
 
@@ -34,7 +36,7 @@ Findings:
 - The music media-session tag was `VK CAT music`.
 
 Changes:
-- Rebranded the notification title and user-facing recovery/login messages.
+- Rebranded the notification title in both the service and its companion helper, plus user-facing recovery/login messages.
 - Rebranded the media-session display tag to `YAGODKA NEXT music`.
 - Retained the notification channel ID `vkcat_music` as a technical Android key so existing channel settings are not silently reset.
 
