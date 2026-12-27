@@ -33,7 +33,7 @@ class VkCatYagodkaHostActivity : Activity() {
     private var page = HostPage.HOME
     private var selectedPeer = 0L
     private var rootContent: LinearLayout? = null
-    private var chatDraft = ""
+    internal var chatDraft = ""
     internal var chatScrollY = 0
     internal var messagesSearch = ""
     internal var feedSection = NewsfeedSection.HOME
