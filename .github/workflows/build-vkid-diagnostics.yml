@@ -1,4 +1,4 @@
-name: Build YAGODKA NEXT classic auth + Voice Studio DSP APK
+name: Build YAGODKA NEXT original UI + Voice Studio APK
 
 on:
   push:
@@ -12,6 +12,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: yagodka-original-ui-voice-studio-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -70,7 +74,7 @@ jobs:
           {
             echo "Voice Studio DEX: classes5.dex"
             echo "Minimum Android API: 26"
-            echo "DSP: 8-band parametric EQ, high-pass, compressor, gate, limiter"
+            echo "DSP: noise suppression, echo cancellation, AGC, high-pass, compressor, gate and limiter; EQ disabled"
             sha256sum work/module/classes.jar "$OPUS_JAR" work/classes5.dex
           } | tee work/report/voice-studio-dsp.txt
 
@@ -90,10 +94,18 @@ jobs:
 
           test -s "$ROOT/smali_classes4/app/vkcat/next/ui/SettingsScreensKt.smali"
           grep -q "VoiceStudioSettingsAction" "$ROOT/smali_classes4/app/vkcat/next/ui/SettingsScreensKt.smali"
+          if grep -q "YagodkaMainEntry;->redirectIfAuthenticated" "$ROOT/smali_classes2/app/vkcat/next/ui/MainActivity.smali"; then
+            echo "Custom YAGODKA shell redirect must not be present"
+            exit 1
+          fi
+          if grep -q "app.vkcat.next.yagodka.host.VkCatYagodkaHostActivity" "$ROOT/AndroidManifest.xml"; then
+            echo "Custom YAGODKA host Activity must not be registered"
+            exit 1
+          fi
           grep -q "app.vkcat.next.yagodka.voice.VoiceStudioActivity" "$ROOT/AndroidManifest.xml"
           grep -q "voice_studio" "$ROOT/res/xml/report_paths.xml"
 
-      - name: Rebuild APK and append Voice Studio DEX; sign with permanent YAGODKA key
+      - name: Rebuild original UI with Voice Studio; sign with permanent YAGODKA key
         shell: bash
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -124,34 +136,34 @@ jobs:
             --ks "$RUNNER_TEMP/yagodka-main.keystore" \
             --ks-key-alias "$ANDROID_KEY_ALIAS" \
             --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
-            --out work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk \
+            --out work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk \
             work/yagodka-aligned.apk
 
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs \
-            work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk | tee work/report/signature.txt
+            work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk | tee work/report/signature.txt
           ACTUAL_CERT_SHA256="$(sed -n 's/.*SHA-256 digest: //p' work/report/signature.txt | head -1 | tr -d ' :' | tr '[:upper:]' '[:lower:]')"
           test "$ACTUAL_CERT_SHA256" = "72b7f9cecb7d162a29ecb247ca79d05d2ac6d749d4dafd88d388c7fbd9cf87cd"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging \
-            work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk | tee work/report/package.txt
+            work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk | tee work/report/package.txt
           grep -Fq "application-label:'YAGODKA NEXT 2.0'" work/report/package.txt
           grep -Fq "versionName='YAGODKA NEXT 2.0'" work/report/package.txt
           grep -Fq "versionCode='11'" work/report/package.txt
           grep -Fq "package: name='app.vkcat.next'" work/report/package.txt
-          unzip -t work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk > work/report/zip-integrity.txt
-          unzip -l work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk | grep -E 'classes[0-9]*[.]dex' | tee work/report/dex-files.txt
+          unzip -t work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk > work/report/zip-integrity.txt
+          unzip -l work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk | grep -E 'classes[0-9]*[.]dex' | tee work/report/dex-files.txt
           grep -q 'classes5.dex' work/report/dex-files.txt
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump resources work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk > work/report/resources.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump resources work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk > work/report/resources.txt
           grep -q 'ic_launcher_yagodka' work/report/resources.txt
-          if strings -a work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk | grep -F 'VK CAT'; then
+          if strings -a work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk | grep -F 'VK CAT'; then
             echo "Old VK CAT display string remains in final APK"
             exit 1
           fi
 
       - uses: actions/upload-artifact@v4
         with:
-          name: YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test
+          name: YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test
           path: |
-            work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk
+            work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk
             work/report/
           if-no-files-found: error
           retention-days: 14
