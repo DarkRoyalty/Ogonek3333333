@@ -4285,7 +4285,7 @@
 
     invoke-direct {v0, v1}, Landroid/app/AlertDialog$Builder;-><init>(Landroid/content/Context;)V
 
-    const-string v1, "\u0418\u043c\u044f \u0432 VK CAT"
+    const-string v1, "\u0418\u043c\u044f \u0432 YAGODKA NEXT"
 
     check-cast v1, Ljava/lang/CharSequence;
 
