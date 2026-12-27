@@ -39,6 +39,7 @@ class VoiceStudioActivity : Activity() {
     private lateinit var filesList: LinearLayout
     private lateinit var profile: Spinner
     private lateinit var bitrate: Spinner
+    private lateinit var inputRoute: Spinner
     private lateinit var noise: Switch
     private lateinit var echo: Switch
     private lateinit var agc: Switch
@@ -159,6 +160,16 @@ class VoiceStudioActivity : Activity() {
         echo = switchRow(capture, "Подавление эха", "Уменьшает возврат звука динамика в микрофон.", "voice_echo", true)
         agc = switchRow(capture, "Системный Auto Gain", "Автоматически подстраивает входной уровень. Можно отключить при ручной настройке.", "voice_agc", false)
         root.addView(capture, matchWidth())
+
+        root.addView(sectionTitle("ИСТОЧНИК ЗАПИСИ", "Выбор применяется только к новому голосовому сообщению"))
+        val source = card()
+        inputRoute = spinner(
+            listOf("Автоматически · Android выбирает микрофон", "Микрофон телефона · предпочитать встроенный"),
+            "voice_input_route", 0,
+        )
+        source.addView(inputRoute, matchWidth())
+        source.addView(label("Режим телефона задаёт предпочтение встроенному микрофону. Фактический маршрут зависит от поддержки устройства и Android.", 11f, false, C_MUTED))
+        root.addView(source, matchWidth())
 
         root.addView(sectionTitle("КАЧЕСТВО ФАЙЛА", "Формат для голосовых сообщений"))
         val format = card()
@@ -383,11 +394,12 @@ class VoiceStudioActivity : Activity() {
             noiseSuppression = noise.isChecked,
             echoCancellation = echo.isChecked,
             automaticGainControl = agc.isChecked,
+            inputRoute = VoiceInputRoute.fromId(inputRoute.selectedItemPosition),
             dsp = currentDsp(),
         )
         val file = File(folder, "voice_${System.currentTimeMillis()}.ogg")
         try {
-            recorder.start(file, selected, config)
+            recorder.start(file, selected, config, this)
             currentFile = file
             recording = true
             paused = false
