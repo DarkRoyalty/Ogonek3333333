@@ -6,6 +6,7 @@ on:
     paths:
       - "reconstruction/yagodka-next/apktool/**"
       - ".github/workflows/validate-yagodka-branding.yml"
+      - ".github/workflows/validate-yagodka-branding.yml"
   workflow_dispatch:
 
 permissions:
@@ -43,6 +44,10 @@ jobs:
             echo "Old visible VK CAT label remains in smali string constants"
             exit 1
           fi
+          if grep -R -nF 'VKCat.' "$ROOT"/smali*; then
+            echo "Old VKCat settings label remains in smali string constants"
+            exit 1
+          fi
           test -s "$ROOT/res/mipmap-anydpi-v26/ic_launcher_yagodka.xml"
           test -s "$ROOT/res/drawable/yagodka_launcher_foreground.xml"
       - name: Rebuild APK with YAGODKA branding
@@ -63,6 +68,10 @@ jobs:
           grep -q 'yagodka_launcher_foreground' work/report/resources.txt
           if strings -a work/YAGODKA-NEXT-2.0-unsigned.apk | grep -F 'VK CAT'; then
             echo "Old VK CAT display string remains in rebuilt APK DEX/resources"
+            exit 1
+          fi
+          if strings -a work/YAGODKA-NEXT-2.0-unsigned.apk | grep -F 'VKCat.'; then
+            echo "Old VKCat settings label remains in rebuilt APK DEX/resources"
             exit 1
           fi
       - name: Align and sign installable test APK
