@@ -195,7 +195,7 @@ internal class VkCatControllerBridge(private val app: CatApplication) {
         communityMembership.open(CommunityScope(account, groupId))
     }
 
-    fun communityMembershipSnapshot(): CommunityMembershipState = communityMembership.state
+    fun communityMembershipSnapshot(): CommunityMembershipState? = communityMembership.state
 
     fun submitCommunityAction(action: CommunityAction, confirmed: Boolean): Boolean {
         val offer = runCatching { communityMembership.offer(action) }.getOrNull() ?: return false
