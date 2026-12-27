@@ -179,7 +179,7 @@ if "FeedMixedMediaSupport;->media" not in method:
 
     move-result v24
 
-    if-eqz v24, :feed_regular_photo_post
+    move/from16 v15, v24\n\n    if-eqz v15, :feed_regular_photo_post
 
     const/4 v24, 0x0
 
@@ -202,7 +202,7 @@ if "FeedMixedMediaSupport;->media" not in method:
 
     move-result-object v18
 
-    invoke-static {v18}, Lapp/vkcat/next/ui/FeedMixedMediaSupport;->media(Ljava/util/List;)Ljava/util/List;
+    invoke-static/range {v18 .. v18}, Lapp/vkcat/next/ui/FeedMixedMediaSupport;->media(Ljava/util/List;)Ljava/util/List;
 
     move-result-object v18
 """
@@ -236,7 +236,7 @@ if "FeedMixedMediaSupport;->media" not in method:
 """
     video_insert = r"""    if-eqz v9, :cond_c
 
-    if-eqz v24, :feed_video_card
+    move/from16 v15, v24\n\n    if-eqz v15, :feed_video_card
 
     goto/16 :goto_1
 
