@@ -17,6 +17,7 @@ internal class PcmAudioProcessor(
     private val settings = config.dsp
     private val highPass = if (settings.highPassEnabled) Biquad.highPass(SAMPLE_RATE, 78f) else null
     private val windLowPass = Biquad.lowPass(SAMPLE_RATE, 180f)
+    private val windLowCut = Biquad.lowPass(SAMPLE_RATE, 68f)
     private val sibilanceLowPass = Biquad.lowPass(SAMPLE_RATE, 5_200f)
     private val equalizer = if (settings.equalizerEnabled) {
         VoiceDspSettings.BAND_FREQUENCIES.mapIndexed { index, frequency ->
@@ -66,7 +67,7 @@ internal class PcmAudioProcessor(
 
         for (index in samples.indices) {
             val raw = samples[index] / 32768f
-            val lowBand = windLowPass.process(raw)
+            val lowBand = windLowPass.process(raw) - windLowCut.process(raw)
             val sibilanceBand = raw - sibilanceLowPass.process(raw)
 
             val filtered = highPass?.process(raw) ?: raw
