@@ -9,6 +9,7 @@ on:
       - "scripts/integrate_voice_studio.py"
       - "scripts/patch_visibility_settings.py"
       - "scripts/patch_forwarded_message_lookup.py"
+      - "scripts/replace_clips_with_notifications.py"
       - ".github/workflows/build-vkid-diagnostics.yml"
   workflow_dispatch:
 
@@ -95,12 +96,15 @@ jobs:
           python scripts/integrate_voice_studio.py "$ROOT"
           python scripts/patch_visibility_settings.py "$ROOT"
           python scripts/patch_forwarded_message_lookup.py "$ROOT"
+          python scripts/replace_clips_with_notifications.py "$ROOT"
 
           test -s "$ROOT/smali_classes4/app/vkcat/next/ui/SettingsScreensKt.smali"
           grep -q "VoiceStudioSettingsAction" "$ROOT/smali_classes4/app/vkcat/next/ui/SettingsScreensKt.smali"
           grep -q "VisibilitySettings" "$ROOT/smali_classes4/app/vkcat/next/ui/SettingsScreensKt.smali"
           grep -q "getVideoShortcut" "$ROOT/smali_classes2/app/vkcat/next/ui/LiveConversationPage.smali"
           grep -q "getOpenHistory" "$ROOT/smali_classes2/app/vkcat/next/ui/ForwardedMessageView.smali"
+          grep -q "vk_notifications" "$ROOT/smali_classes2/app/vkcat/next/ui/MenuNavigationKt.smali"
+          grep -q "UiSymbol;->BELL" "$ROOT/smali_classes2/app/vkcat/next/ui/MenuEntry.smali"
           grep -q "unloaded_forward_original" "$ROOT/smali_classes2/app/vkcat/next/ui/ForwardedMessageView.smali"
           grep -q "hide_round_video" "$ROOT/smali_classes4/app/vkcat/next/ui/VisibilitySettings.smali"
           if grep -q "YagodkaMainEntry;->redirectIfAuthenticated" "$ROOT/smali_classes2/app/vkcat/next/ui/MainActivity.smali"; then
