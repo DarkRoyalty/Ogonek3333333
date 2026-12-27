@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+"""Guard the day/night custom-theme assignment path and stable-ID import merge."""
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1])
+ui = root / "smali_classes2/app/vkcat/next/ui"
+store = (ui / "ThemeModeStore.smali").read_text(encoding="utf-8")
+click = (ui / "ThemeModeStore$AssignClick.smali").read_text(encoding="utf-8")
+apply_lambda = (ui / "ThemeModeStore$Apply.smali").read_text(encoding="utf-8")
+main = (ui / "MainActivity.smali").read_text(encoding="utf-8")
+screens = (ui / "CustomizationScreensKt.smali").read_text(encoding="utf-8")
+codec = (root / "smali/app/vkcat/next/domain/SnapshotCodec.smali").read_text(encoding="utf-8")
+customization = (root / "smali/app/vkcat/next/domain/Customization.smali").read_text(encoding="utf-8")
+
+checks = {
+    "day and night assignments are stored independently": "day_theme_id" in store and "night_theme_id" in store,
+    "system UI mode selects the matching assignment": "Configuration;->uiMode:I" in store and "and-int/lit8 v0, v0, 0x30" in store,
+    "saved custom theme is applied by stable ID": "Customization;->applySaved" in apply_lambda,
+    "theme assignment controls are present in My Themes": "Для дневной темы" in screens and "Для ночной темы" in screens,
+    "theme assignments trigger on resume": "ThemeModeStore;->applyForCurrentMode" in main,
+    "assignment click handlers persist and apply selection": "ThemeModeStore;->assign" in click and "applyForCurrentMode" in click,
+    "backup import merges duplicate theme IDs": "mergeSavedThemes(Ljava/util/List;)Ljava/util/List;" in codec and "LinkedHashMap;->put" in codec,
+    "existing 12 saved-theme limit remains": "MAX_THEMES:I = 0xc" in customization,
+}
+failed = [name for name, ok in checks.items() if not ok]
+if failed:
+    raise SystemExit("Theme regression checks failed:\\n- " + "\\n- ".join(failed))
+print(f"Validated {len(checks)} day/night and theme-import invariants.")
