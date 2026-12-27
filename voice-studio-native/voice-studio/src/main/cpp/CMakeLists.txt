@@ -80,6 +80,20 @@ if(NOT _task_queue_header_content MATCHES "#include <cstdint>")
     file(WRITE "${_task_queue_header}" "${_task_queue_header_content}")
 endif()
 
+# Upstream uses prctl() for Android thread names but only includes its header
+# under WEBRTC_LINUX. Android has the same sys/prctl.h API.
+if(ANDROID)
+    set(_platform_thread_types_file "${webrtc_apm_source_SOURCE_DIR}/rtc_base/platform_thread_types.cc")
+    file(READ "${_platform_thread_types_file}" _platform_thread_types_content)
+    if(NOT _platform_thread_types_content MATCHES "#include <sys/prctl[.]h>")
+        string(REPLACE
+            "#include \"rtc_base/platform_thread_types.h\""
+            "#include \"rtc_base/platform_thread_types.h\"\n#if defined(WEBRTC_ANDROID)\n#include <sys/prctl.h>\n#endif"
+            _platform_thread_types_content "${_platform_thread_types_content}")
+        file(WRITE "${_platform_thread_types_file}" "${_platform_thread_types_content}")
+    endif()
+endif()
+
 if(ANDROID)
     add_library(yagodka_webrtc_apm SHARED ApmEngine.cpp apm_jni.cpp apm_android_cpu_features.cpp)
     target_include_directories(yagodka_webrtc_apm PRIVATE
