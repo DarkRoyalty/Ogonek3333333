@@ -19,6 +19,11 @@ android {
     kotlinOptions { jvmTarget = "17" }
 }
 
+tasks.register<Copy>("copyReleaseRuntimeDependencies") {
+    from(configurations.getByName("releaseRuntimeClasspath"))
+    into(layout.buildDirectory.dir("runtime-dependencies"))
+}
+
 dependencies {
     // Compile-only ABI extracted from the original VK CAT APK.
     // Runtime classes remain owned by the original application.
