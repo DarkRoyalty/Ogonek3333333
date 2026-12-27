@@ -18,6 +18,8 @@ import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
+import app.vkcat.next.domain.community.CommunityAction
+import app.vkcat.next.domain.community.CommunityPhase
 import app.vkcat.next.domain.service.FeedEntry
 import app.vkcat.next.domain.service.NewsfeedSection
 import app.vkcat.next.domain.service.VkAttachment
@@ -1044,6 +1046,7 @@ internal class YagodkaScreenRenderer(
                         setPadding(dp(context, 3f), dp(context, 8f), dp(context, 3f), dp(context, 8f))
                         setOnClickListener {
                             bridge.openCommunity(group)
+                            bridge.openCommunityMembership(group.id)
                             bridge.loadCommunityWall(false)
                             activity.invalidateHost()
                         }
@@ -1067,7 +1070,82 @@ internal class YagodkaScreenRenderer(
                 }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 8f) })
             }
             if (snapshot.selected != null) {
-                body.addView(section("Стена: ${snapshot.selected.name}"))
+                val selected = snapshot.selected
+                val membership = bridge.communityMembershipSnapshot()
+                body.addView(section("Сообщество"))
+                val detailsCard = glassCard(context, 17f, 12f)
+                detailsCard.addView(label(context, selected.name, 15f, YagodkaColors.TEXT, true))
+                val relationMatches = membership.scope.groupId == selected.id
+                val detail = membership.detail.takeIf { relationMatches }
+                val memberLabel = when (detail?.memberStatus?.name) {
+                    "MEMBER" -> "Вы состоите в сообществе"
+                    "REQUESTED" -> "Заявка на вступление отправлена"
+                    "INVITED" -> "Есть приглашение в сообщество"
+                    "DECLINED" -> "Вступление ранее отклонено"
+                    "MAYBE" -> "Статус участия не подтверждён"
+                    else -> if (detail?.isMember == true) "Вы состоите в сообществе" else "Вы не состоите в сообществе"
+                }
+                detailsCard.addView(label(
+                    context,
+                    if (!relationMatches || membership.phase == CommunityPhase.LOADING) "Проверяем участие…" else memberLabel,
+                    11f,
+                    YagodkaColors.MUTED
+                ))
+                if (!detail?.description.isNullOrBlank()) {
+                    detailsCard.addView(label(context, detail?.description.orEmpty(), 11f, YagodkaColors.TEXT))
+                }
+                val memberCount = detail?.members ?: selected.members.takeIf { it > 0L }
+                if (memberCount != null) {
+                    detailsCard.addView(label(context, "$memberCount участников", 10f, YagodkaColors.MUTED))
+                }
+                if (relationMatches && membership.writeFailure != null) {
+                    detailsCard.addView(label(context, "Не удалось изменить участие: ${membership.writeFailure}", 10f, YagodkaColors.PINK))
+                }
+                if (relationMatches && membership.readFailure != null) {
+                    detailsCard.addView(label(context, "Не удалось проверить участие: ${membership.readFailure}", 10f, YagodkaColors.PINK))
+                }
+                if (relationMatches && membership.phase == CommunityPhase.REVIEW && membership.canAcknowledge) {
+                    detailsCard.addView(pillText(context, "Проверить статус", false) {
+                        bridge.communityMembership.refresh()
+                    })
+                }
+                val actions = horizontal(context).apply { gravity = Gravity.CENTER_VERTICAL }
+                fun membershipAction(action: CommunityAction, title: String) {
+                    if (!relationMatches || !membership.allows(action)) return
+                    actions.addView(pillText(context, title, action == CommunityAction.JOIN) {
+                        val submit = {
+                            if (!bridge.submitCommunityAction(action, true)) {
+                                activity.showMessage("Действие сейчас недоступно. Обновите статус участия.")
+                            }
+                        }
+                        if (action.confirmationRequired) {
+                            AlertDialog.Builder(context)
+                                .setTitle(title)
+                                .setMessage(
+                                    when (action) {
+                                        CommunityAction.LEAVE -> "Выйти из сообщества?"
+                                        CommunityAction.CANCEL_REQUEST -> "Отменить заявку на вступление?"
+                                        else -> "Подтвердить действие?"
+                                    }
+                                )
+                                .setNegativeButton("Отмена", null)
+                                .setPositiveButton("Подтвердить") { _, _ -> submit() }
+                                .show()
+                        } else submit()
+                    })
+                }
+                membershipAction(CommunityAction.JOIN, "Вступить")
+                membershipAction(CommunityAction.CANCEL_REQUEST, "Отменить заявку")
+                membershipAction(CommunityAction.LEAVE, "Выйти")
+                if (actions.childCount > 0) {
+                    detailsCard.addView(actions, LinearLayout.LayoutParams(-1, -2).apply {
+                        topMargin = dp(context, 8f)
+                    })
+                }
+                body.addView(detailsCard, LinearLayout.LayoutParams(-1, -2).apply {
+                    bottomMargin = dp(context, 8f)
+                })
+                body.addView(section("Стена: ${selected.name}"))
                 snapshot.posts.forEach { post ->
                     val card = glassCard(context, 16f, 12f)
                     card.addView(label(context, post.text, 12f, YagodkaColors.TEXT))
