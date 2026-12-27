@@ -22,7 +22,7 @@ store_text = r""".class public final Lapp/vkcat/next/ui/ThemeModeStore;
 
     const-string v0, "yagodka_theme_modes"
     const/4 v1, 0x0
-    invoke-interface {p0, v0, v1}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
+    invoke-virtual {p0, v0, v1}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
     move-result-object v0
 
     invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
