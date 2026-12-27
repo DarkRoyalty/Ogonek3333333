@@ -1094,9 +1094,10 @@ internal class YagodkaScreenRenderer(
                 if (!detail?.description.isNullOrBlank()) {
                     detailsCard.addView(label(context, detail?.description.orEmpty(), 11f, YagodkaColors.TEXT))
                 }
-                val memberCount = detail?.members ?: selected.members.takeIf { it > 0L }
-                if (memberCount != null) {
-                    detailsCard.addView(label(context, "$memberCount участников", 10f, YagodkaColors.MUTED))
+                val memberCountText = detail?.members?.takeIf { it > 0L }?.toString()
+                    ?: selected.members.takeIf { it > 0 }?.toString()
+                if (memberCountText != null) {
+                    detailsCard.addView(label(context, "$memberCountText участников", 10f, YagodkaColors.MUTED))
                 }
                 if (relationMatches && membership.writeFailure != null) {
                     detailsCard.addView(label(context, "Не удалось изменить участие: ${membership.writeFailure}", 10f, YagodkaColors.PINK))
