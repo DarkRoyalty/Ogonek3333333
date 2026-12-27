@@ -95,15 +95,15 @@ class VoiceStudioActivity : Activity() {
             addView(status)
         }, matchWidth())
 
-        root.addView(sectionTitle("ПРОФИЛЬ ЗАПИСИ", "Выбери характер обработки"))
+        root.addView(sectionTitle("УЛУЧШЕНИЕ ЗАПИСИ", "Режим фиксируется в начале записи и работает локально до сжатия Opus."))
         val profileCard = card()
         profile = spinner(
-            listOf("Original · без обработки", "Clean · чистая речь", "Studio · студийный звук"),
-            "voice_profile", 1,
+            listOf("Выключено · исходный PCM", "Мягкий · адаптивная очистка речи", "Высокое качество · 48 кГц / Opus"),
+            "voice_profile", 2,
         )
         profileCard.addView(profile, matchWidth())
         profileCard.addView(label(
-            "Original сохраняет исходный сигнал. Clean аккуратно выравнивает речь. Studio использует более плотную компрессию.",
+            "Выключено — без программной обработки. Мягкий — срез гула 80 Гц, адаптивный gate, выравнивание громкости и limiter. Высокое качество — моно-захват 48 кГц, мягкая обработка и Opus/Ogg 48 кбит/с.",
             12f, false, C_MUTED,
         ))
         root.addView(profileCard, matchWidth())
@@ -161,10 +161,10 @@ class VoiceStudioActivity : Activity() {
         agc = switchRow(capture, "Системный Auto Gain", "Автоматически подстраивает входной уровень. Можно отключить при ручной настройке.", "voice_agc", false)
         root.addView(capture, matchWidth())
 
-        root.addView(sectionTitle("ИСТОЧНИК ЗАПИСИ", "Выбор применяется только к новому голосовому сообщению"))
+        root.addView(sectionTitle("ИСТОЧНИК ЗАПИСИ", "Выбор применяется только к новому голосовому сообщению и не меняет маршрут звонков."))
         val source = card()
         inputRoute = spinner(
-            listOf("Автоматически · Android выбирает микрофон", "Микрофон телефона · предпочитать встроенный"),
+            listOf("Автоматически", "Микрофон телефона"),
             "voice_input_route", 0,
         )
         source.addView(inputRoute, matchWidth())
@@ -178,7 +178,7 @@ class VoiceStudioActivity : Activity() {
             "64–96 kbps обычно достаточно для речи. 128 kbps оставляет больше запаса детализации, но увеличивает размер файла.",
             12f, false, C_MUTED,
         ))
-        bitrate = spinner(listOf("48 kbps", "64 kbps", "96 kbps", "128 kbps"), "voice_bitrate", 2)
+        bitrate = spinner(listOf("48 kbps", "64 kbps", "96 kbps", "128 kbps"), "voice_bitrate", 0)
         format.addView(bitrate, matchWidth())
         root.addView(format, matchWidth())
 
