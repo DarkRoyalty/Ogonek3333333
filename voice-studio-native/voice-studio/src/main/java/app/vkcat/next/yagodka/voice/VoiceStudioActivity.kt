@@ -32,14 +32,15 @@ class VoiceStudioActivity : Activity() {
     private var recording = false
     private var paused = false
     private var startedAt = 0L
+    private var elapsedBeforePauseMs = 0L
     private var currentFile: File? = null
 
     private lateinit var status: TextView
     private lateinit var timer: TextView
     private lateinit var filesList: LinearLayout
-    private lateinit var profile: Spinner
+    private lateinit var profileOptions: RadioGroup
     private lateinit var bitrate: Spinner
-    private lateinit var inputRoute: Spinner
+    private lateinit var inputRouteOptions: RadioGroup
     private lateinit var noise: Switch
     private lateinit var echo: Switch
     private lateinit var agc: Switch
@@ -59,7 +60,8 @@ class VoiceStudioActivity : Activity() {
     private val ticker = object : Runnable {
         override fun run() {
             if (recording) {
-                val seconds = ((SystemClock.elapsedRealtime() - startedAt) / 1000L).toInt()
+                val elapsed = elapsedBeforePauseMs + if (paused) 0L else SystemClock.elapsedRealtime() - startedAt
+                val seconds = (elapsed / 1000L).toInt()
                 timer.text = String.format(Locale.US, "%02d:%02d", seconds / 60, seconds % 60)
                 handler.postDelayed(this, 250)
             }
@@ -97,15 +99,15 @@ class VoiceStudioActivity : Activity() {
 
         root.addView(sectionTitle("УЛУЧШЕНИЕ ЗАПИСИ", "Режим фиксируется в начале записи и работает локально до сжатия Opus."))
         val profileCard = card()
-        profile = spinner(
-            listOf("Выключено · исходный PCM", "Мягкий · адаптивная очистка речи", "Высокое качество · 48 кГц / Opus"),
+        profileOptions = radioOptions(
+            listOf(
+                "Выключено" to "Штатный PCM без программной обработки.",
+                "Мягкий" to "Срез гула 80 Гц, адаптивный gate, выравнивание громкости и limiter.",
+                "Высокое качество" to "Моно-захват 48 кГц, мягкая обработка и Opus/Ogg 48 кбит/с.",
+            ),
             "voice_profile", 2,
         )
-        profileCard.addView(profile, matchWidth())
-        profileCard.addView(label(
-            "Выключено — без программной обработки. Мягкий — срез гула 80 Гц, адаптивный gate, выравнивание громкости и limiter. Высокое качество — моно-захват 48 кГц, мягкая обработка и Opus/Ogg 48 кбит/с.",
-            12f, false, C_MUTED,
-        ))
+        profileCard.addView(profileOptions, matchWidth())
         root.addView(profileCard, matchWidth())
 
         root.addView(sectionTitle("БЫСТРЫЕ ПРЕСЕТЫ", "Готовые настройки можно менять вручную"))
@@ -147,7 +149,7 @@ class VoiceStudioActivity : Activity() {
         root.addView(sectionTitle("КОНТРОЛЬ ШУМА И ПИКОВ", "Аккуратная очистка сигнала без жёсткого обрезания речи"))
         val cleanup = card()
         highPass = switchRow(cleanup, "High-pass · 80 Hz", "Ослабляет низкочастотный гул, ветер и вибрации.", "dsp_highpass", true)
-        gateEnabled = switchRow(cleanup, "Noise Gate · шумовой порог", "Мягко уменьшает фон в паузах. Если обрезаются тихие окончания слов — выключи.", "dsp_gate", false)
+        gateEnabled = switchRow(cleanup, "Noise Gate · шумовой порог", "Мягко уменьшает фон в паузах. Если обрезаются тихие окончания слов — выключи.", "dsp_gate", true)
         gateThreshold = sliderRow(cleanup, "Gate Threshold", prefs.getInt("dsp_gate_threshold", 18), 42, "dsp_gate_threshold") {
             "${-72 + it} dBFS"
         }
@@ -163,11 +165,14 @@ class VoiceStudioActivity : Activity() {
 
         root.addView(sectionTitle("ИСТОЧНИК ЗАПИСИ", "Выбор применяется только к новому голосовому сообщению и не меняет маршрут звонков."))
         val source = card()
-        inputRoute = spinner(
-            listOf("Автоматически", "Микрофон телефона"),
+        inputRouteOptions = radioOptions(
+            listOf(
+                "Автоматически" to "Android выбирает доступный микрофон как обычно.",
+                "Микрофон телефона" to "Предпочитать встроенный микрофон для голосового сообщения.",
+            ),
             "voice_input_route", 0,
         )
-        source.addView(inputRoute, matchWidth())
+        source.addView(inputRouteOptions, matchWidth())
         source.addView(label("Режим телефона задаёт предпочтение встроенному микрофону. Фактический маршрут зависит от поддержки устройства и Android.", 11f, false, C_MUTED))
         root.addView(source, matchWidth())
 
@@ -354,6 +359,41 @@ class VoiceStudioActivity : Activity() {
         return seek
     }
 
+    private fun radioOptions(
+        options: List<Pair<String, String>>,
+        key: String,
+        fallback: Int,
+    ) = RadioGroup(this).apply {
+        orientation = RadioGroup.VERTICAL
+        val selected = prefs.getInt(key, fallback).coerceIn(0, options.lastIndex)
+        options.forEachIndexed { index, option ->
+            val radio = RadioButton(this@VoiceStudioActivity).apply {
+                id = index + 1
+                text = "${option.first}\n${option.second}"
+                textSize = 12f
+                setTextColor(C_TEXT)
+                setPadding(dp(10), dp(8), dp(10), dp(8))
+                minHeight = dp(58)
+                isChecked = index == selected
+                buttonTintList = android.content.res.ColorStateList.valueOf(C_PINK)
+                background = rounded(if (isChecked) C_PINK_DARK else C_SURFACE, C_BORDER)
+                setOnClickListener { this@apply.check(id) }
+            }
+            addView(radio, matchWidth().apply { bottomMargin = dp(6) })
+        }
+        setOnCheckedChangeListener { group, checkedId ->
+            if (checkedId > 0) prefs.edit().putInt(key, checkedId - 1).apply()
+            for (index in 0 until childCount) {
+                val child = getChildAt(index) as? RadioButton ?: continue
+                child.background = rounded(
+                    if (child.id == checkedId) C_PINK_DARK else C_SURFACE,
+                    C_BORDER,
+                )
+            }
+        }
+        check(selected + 1)
+    }
+
     private fun spinner(items: List<String>, key: String, fallback: Int) = Spinner(this).apply {
         adapter = ArrayAdapter(this@VoiceStudioActivity, android.R.layout.simple_spinner_dropdown_item, items)
         setSelection(prefs.getInt(key, fallback).coerceIn(0, items.lastIndex))
@@ -386,15 +426,15 @@ class VoiceStudioActivity : Activity() {
     }
 
     private fun startRecording() {
-        val selected = VoiceRecordingProfile.fromId(profile.selectedItemPosition)
-        val kbps = listOf(48, 64, 96, 128).getOrElse(bitrate.selectedItemPosition) { 96 }
+        val selected = VoiceRecordingProfile.fromId((profileOptions.checkedRadioButtonId - 1).coerceIn(0, 2))
+        val kbps = listOf(48, 64, 96, 128).getOrElse(bitrate.selectedItemPosition) { 48 }
         val config = VoiceRecordingConfig(
             profile = selected,
             bitrateKbps = kbps,
             noiseSuppression = noise.isChecked,
             echoCancellation = echo.isChecked,
             automaticGainControl = agc.isChecked,
-            inputRoute = VoiceInputRoute.fromId(inputRoute.selectedItemPosition),
+            inputRoute = VoiceInputRoute.fromId((inputRouteOptions.checkedRadioButtonId - 1).coerceIn(0, 1)),
             dsp = currentDsp(),
         )
         val file = File(folder, "voice_${System.currentTimeMillis()}.ogg")
@@ -404,6 +444,7 @@ class VoiceStudioActivity : Activity() {
             recording = true
             paused = false
             startedAt = SystemClock.elapsedRealtime()
+            elapsedBeforePauseMs = 0L
             recordButton.text = "■  Стоп"
             pauseButton.isEnabled = true
             pauseButton.text = "Пауза"
@@ -419,10 +460,12 @@ class VoiceStudioActivity : Activity() {
         try {
             if (paused) {
                 recorder.resume()
+                startedAt = SystemClock.elapsedRealtime()
                 paused = false
                 pauseButton.text = "Пауза"
                 status.text = "Запись продолжается"
             } else {
+                elapsedBeforePauseMs += SystemClock.elapsedRealtime() - startedAt
                 recorder.pause()
                 paused = true
                 pauseButton.text = "Продолжить"
