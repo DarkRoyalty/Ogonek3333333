@@ -2,6 +2,8 @@ package app.vkcat.next.yagodka.host
 
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
+import java.io.File
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -107,14 +109,88 @@ class VkCatYagodkaHostActivity : Activity() {
         targetPeerId?.takeIf { it != 0L }?.let {
             intent.putExtra(EXTRA_VOICE_TARGET_PEER, it)
         }
-        startActivity(intent)
+        if (targetPeerId != null && targetPeerId != 0L) {
+            startActivityForResult(intent, REQUEST_VOICE_STUDIO)
+        } else {
+            startActivity(intent)
+        }
+    }
+
+    internal fun openAttachmentPicker() {
+        if (selectedPeer == 0L || page != HostPage.CHAT) {
+            showMessage("Сначала откройте диалог.")
+            return
+        }
+        val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        }
+        runCatching { startActivityForResult(picker, REQUEST_CHAT_ATTACHMENTS) }
+            .onFailure { showMessage("Не удалось открыть выбор файлов: ${it.message ?: "ошибка"}") }
     }
 
     internal companion object {
         const val EXTRA_VOICE_TARGET_PEER = "app.vkcat.next.yagodka.extra.VOICE_TARGET_PEER"
+        const val EXTRA_VOICE_RESULT_FILE = "app.vkcat.next.yagodka.extra.VOICE_RESULT_FILE"
+        const val EXTRA_VOICE_DURATION_MS = "app.vkcat.next.yagodka.extra.VOICE_DURATION_MS"
+        private const val REQUEST_VOICE_STUDIO = 7310
+        private const val REQUEST_CHAT_ATTACHMENTS = 7311
     }
 
     internal fun currentPeerId(): Long = selectedPeer
+
+    @Deprecated("Deprecated in Android, retained for compatibility with the host's target SDK")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (resultCode != RESULT_OK || data == null) return
+        when (requestCode) {
+            REQUEST_VOICE_STUDIO -> {
+                val peerId = selectedPeer
+                val path = data.getStringExtra(EXTRA_VOICE_RESULT_FILE).orEmpty()
+                val duration = data.getLongExtra(EXTRA_VOICE_DURATION_MS, 1L)
+                if (peerId == 0L || path.isBlank()) {
+                    showMessage("Файл записи не найден.")
+                    return
+                }
+                bridge.sendRecordedVoice(peerId, File(path), duration) { state ->
+                    handler.post {
+                        when (state) {
+                            "SENT" -> showMessage("Голосовое сообщение отправлено.")
+                            "RETRYABLE", "UNCERTAIN" -> showMessage("Не удалось подтвердить отправку. Проверьте состояние сообщения в чате.")
+                            else -> showMessage("Отправка голосового сообщения: $state")
+                        }
+                        if (!isFinishing && !isDestroyed) render()
+                    }
+                }
+            }
+            REQUEST_CHAT_ATTACHMENTS -> {
+                val selected = mutableListOf<Uri>()
+                data.clipData?.let { clip ->
+                    for (i in 0 until clip.itemCount) clip.getItemAt(i).uri?.let(selected::add)
+                }
+                if (selected.isEmpty()) data.data?.let(selected::add)
+                val unique = selected.distinct()
+                if (unique.isEmpty()) {
+                    showMessage("Файлы не выбраны.")
+                    return
+                }
+                unique.forEach { uri ->
+                    runCatching {
+                        contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                }
+                val peerId = selectedPeer
+                bridge.uploadAndSendAttachments(unique, peerId) { error ->
+                    handler.post {
+                        showMessage(error ?: "Вложения отправлены.")
+                        if (!isFinishing && !isDestroyed) render()
+                    }
+                }
+            }
+        }
+    }
 
     internal fun invalidateHost() = render()
 
