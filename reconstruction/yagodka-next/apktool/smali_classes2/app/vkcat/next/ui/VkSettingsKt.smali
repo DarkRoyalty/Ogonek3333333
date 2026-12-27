@@ -1188,7 +1188,7 @@
 
     move-result-object v3
 
-    const-string v6, "VK CAT 2.2.4-test"
+    const-string v6, "YAGODKA NEXT 2.0"
 
     invoke-virtual {v3, v6}, Lapp/vkcat/next/ui/UiKit;->heading(Ljava/lang/String;)Landroid/widget/TextView;
 
@@ -1233,7 +1233,7 @@
 
     const-string v8, "\u0421\u043a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0432\u0435\u0440\u0441\u0438\u044e"
 
-    const-string v10, "VK CAT 2.2.4-test"
+    const-string v10, "YAGODKA NEXT 2.0"
 
     const/4 v11, 0x0
 
@@ -1274,7 +1274,7 @@
     .line 194
     const-string v0, "\u0412\u0435\u0440\u0441\u0438\u044f"
 
-    const-string v1, "VK CAT 2.2.4-test"
+    const-string v1, "YAGODKA NEXT 2.0"
 
     invoke-static {p0, v0, v1}, Lapp/vkcat/next/ui/VkSettingsKt;->copySetting(Lapp/vkcat/next/ui/MainActivity;Ljava/lang/String;Ljava/lang/String;)V
 
@@ -2047,7 +2047,7 @@
 
     move-result-object v3
 
-    const-string v4, "\u0421\u0435\u0439\u0447\u0430\u0441 \u0432\u044b\u0431\u0440\u0430\u043d\u0430 \u0442\u0435\u043c\u0430 VKCat. \u0412\u044b\u0431\u043e\u0440 \u0441\u0442\u0430\u043d\u0434\u0430\u0440\u0442\u043d\u043e\u0439 \u0442\u0435\u043c\u044b \u0437\u0430\u043c\u0435\u043d\u0438\u0442 \u0435\u0451 \u0446\u0432\u0435\u0442\u0430."
+    const-string v4, "\u0421\u0435\u0439\u0447\u0430\u0441 \u0432\u044b\u0431\u0440\u0430\u043d\u0430 \u0442\u0435\u043c\u0430 YAGODKA NEXT. \u0412\u044b\u0431\u043e\u0440 \u0441\u0442\u0430\u043d\u0434\u0430\u0440\u0442\u043d\u043e\u0439 \u0442\u0435\u043c\u044b \u0437\u0430\u043c\u0435\u043d\u0438\u0442 \u0435\u0451 \u0446\u0432\u0435\u0442\u0430."
 
     invoke-static {v3, v1, v4}, Lapp/vkcat/next/ui/SettingsKitKt;->preferenceNote(Lapp/vkcat/next/ui/UiKit;Landroid/widget/LinearLayout;Ljava/lang/String;)Landroid/widget/TextView;
 
