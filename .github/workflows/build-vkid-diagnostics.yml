@@ -130,7 +130,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs \
             work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk | tee work/report/signature.txt
           ACTUAL_CERT_SHA256="$(sed -n 's/.*SHA-256 digest: //p' work/report/signature.txt | head -1 | tr -d ' :' | tr '[:upper:]' '[:lower:]')"
-          test "$ACTUAL_CERT_SHA256" = "3a60929f29f67f222a301539dad1554fc03f01ac87b373889537eb65fca1a05c"
+          test "$ACTUAL_CERT_SHA256" = "72b7f9cecb7d162a29ecb247ca79d05d2ac6d749d4dafd88d388c7fbd9cf87cd"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging \
             work/YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test.apk | tee work/report/package.txt
           grep -Fq "application-label:'YAGODKA NEXT 2.0'" work/report/package.txt
