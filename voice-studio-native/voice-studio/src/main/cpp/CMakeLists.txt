@@ -118,6 +118,8 @@ if(ANDROID)
     target_compile_features(yagodka_webrtc_apm PRIVATE cxx_std_17)
     target_compile_definitions(yagodka_webrtc_apm PRIVATE WEBRTC_ANDROID WEBRTC_POSIX WEBRTC_ANDROID_PLATFORM_BUILD)
     target_compile_options(yagodka_webrtc_apm PRIVATE -O2 -fvisibility=hidden)
+    # Explicitly emit 16 KiB PT_LOAD alignment for Android 16 KiB page-size devices.
+    target_link_options(yagodka_webrtc_apm PRIVATE "-Wl,-z,max-page-size=16384")
     target_link_libraries(yagodka_webrtc_apm PRIVATE webrtc_apm android log)
 else()
     enable_testing()
