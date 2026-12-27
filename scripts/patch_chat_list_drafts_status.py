@@ -5,7 +5,8 @@ import sys
 
 ROOT = Path(sys.argv[1])
 PAGE = ROOT / "smali_classes2/app/vkcat/next/ui/LiveChatsPage.smali"
-HELPER = ROOT / "smali_classes2/app/vkcat/next/ui/ChatListDraftStatus.smali"\nPREFS = ROOT / "smali_classes2/app/vkcat/next/storage/LiveChatPreferences.smali"
+HELPER = ROOT / "smali_classes2/app/vkcat/next/ui/ChatListDraftStatus.smali"
+PREFS = ROOT / "smali_classes2/app/vkcat/next/storage/LiveChatPreferences.smali"
 
 MARKER = 'invoke-virtual {v2, v3, v4, v0}, Lapp/vkcat/next/network/ChatAlertSession;->listLabel(JLjava/lang/String;)Ljava/lang/String;\n\n    move-result-object v8'
 if not PAGE.is_file():
