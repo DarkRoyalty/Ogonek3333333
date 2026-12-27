@@ -3,6 +3,9 @@ package app.vkcat.next.yagodka.host
 import app.vkcat.next.CatApplication
 import app.vkcat.next.domain.profile.UserProfile
 import app.vkcat.next.domain.profile.UserProfileController
+import app.vkcat.next.domain.community.CommunityAction
+import app.vkcat.next.domain.community.CommunityScope
+import app.vkcat.next.domain.community.CommunityMembershipState
 import app.vkcat.next.domain.privacy.LivePrivacy
 import app.vkcat.next.domain.attachments.AttachmentScope
 import app.vkcat.next.domain.attachments.SelectedFileKind
@@ -39,6 +42,7 @@ internal class VkCatControllerBridge(private val app: CatApplication) {
     val feed: LiveFeedController get() = app.feed
     val profile: UserProfileController get() = app.userProfiles
     val communities: LiveCommunitiesController get() = app.communities
+    val communityMembership get() = app.communityMembership.controller
     val voice: VoicePlaybackSession get() = app.voice
     val recordedComposer: LiveRecordedComposer get() = messages.recordedComposer
     val repository: LocalRepository get() = app.repository
@@ -55,7 +59,8 @@ internal class VkCatControllerBridge(private val app: CatApplication) {
             feed.observe(changed),
             profile.observe(changed),
             communities.observe(changed),
-            app.attachmentOutbox.observe(changed)
+            app.attachmentOutbox.observe(changed),
+            communityMembership.observe(changed)
         )
         return AutoCloseable { handles.forEach { runCatching { it.close() } } }
     }
@@ -184,6 +189,19 @@ internal class VkCatControllerBridge(private val app: CatApplication) {
     fun retryProfile() = profile.retryProfile()
     fun retryProfileWall() = profile.retryWall()
     fun loadMoreProfile(automatic: Boolean) = profile.loadMore(automatic)
+
+    fun openCommunityMembership(groupId: Long) {
+        val account = messages.account ?: return
+        communityMembership.open(CommunityScope(account, groupId))
+    }
+
+    fun communityMembershipSnapshot(): CommunityMembershipState = communityMembership.state
+
+    fun submitCommunityAction(action: CommunityAction, confirmed: Boolean): Boolean {
+        val offer = runCatching { communityMembership.offer(action) }.getOrNull() ?: return false
+        communityMembership.submit(offer, confirmed)
+        return true
+    }
 
     fun loadCommunities(more: Boolean = false) = communities.loadGroups(more)
     fun openCommunity(group: VkGroup) = communities.open(group)
