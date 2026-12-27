@@ -779,7 +779,18 @@ internal class YagodkaScreenRenderer(
 
     private fun communities(): View {
         val root = pageRoot()
-        root.addView(header("Сообщества", "↻" to { bridge.loadCommunities(false) }))
+        val snapshot = bridge.communitiesSnapshot()
+        val search = EditText(context).apply {
+            setSingleLine(true)
+            textSize = 12f
+            setTextColor(YagodkaColors.TEXT)
+            setHintTextColor(YagodkaColors.MUTED)
+            hint = "Поиск по сообществам…"
+            background = roundedDrawable(YagodkaColors.GLASS_STRONG, YagodkaColors.BORDER, 999f, context)
+            setPadding(dp(context, 14f), 0, dp(context, 14f), 0)
+            setText(activity.communitiesSearch)
+        }
+        root.addView(header("Сообщества", "⌕" to { search.requestFocus() }, "↻" to { bridge.loadCommunities(false) }))
         val tabs = horizontal(context)
         tabs.addView(pillText(context, "Ваши", !activity.communitiesRecommendations) {
             activity.communitiesRecommendations = false
@@ -791,57 +802,71 @@ internal class YagodkaScreenRenderer(
         }, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(context, 7f) })
         root.addView(tabs, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(context, 8f) })
         if (activity.communitiesRecommendations) {
-            root.addView(empty("В текущем VK CAT host-контроллере нет источника рекомендаций сообществ. Показываем только реальные сообщества из вашего списка."))
+            root.addView(empty("Рекомендации сообществ недоступны: существующий VK CAT контроллер не предоставляет этот список. Здесь не подменяем рекомендации вашими подписками."))
             return root
         }
-        val snapshot = bridge.communitiesSnapshot()
+        root.addView(search, LinearLayout.LayoutParams(-1, dp(context, 42f)).apply { bottomMargin = dp(context, 7f) })
         val body = vertical(context)
-        if (snapshot.groups.isEmpty()) {
-            val message = when {
-                snapshot.busy || (!snapshot.loaded && snapshot.failure == null) -> "Загружаем сообщества…"
-                snapshot.failure != null -> "Не удалось загрузить сообщества: ${snapshot.failure}"
-                else -> "Сообществ пока нет."
-            }
-            val retry: (() -> Unit)? = if (snapshot.failure != null) ({ bridge.retryCommunities(false) }) else ({ bridge.loadCommunities(false) })
-            body.addView(empty(message, retry))
-        } else {
-            snapshot.groups.forEach { group ->
-                val row = horizontal(context).apply {
-                    gravity = Gravity.CENTER_VERTICAL
-                    setPadding(dp(context, 3f), dp(context, 8f), dp(context, 3f), dp(context, 8f))
-                    setOnClickListener {
-                        bridge.openCommunity(group)
-                        bridge.loadCommunityWall(false)
-                        activity.invalidateHost()
+        fun fillGroups(query: String) {
+            body.removeAllViews()
+            val filtered = snapshot.groups.filter { it.name.contains(query, ignoreCase = true) }
+            if (filtered.isEmpty()) {
+                val message = when {
+                    snapshot.groups.isNotEmpty() -> "По запросу ничего не найдено."
+                    snapshot.busy || (!snapshot.loaded && snapshot.failure == null) -> "Загружаем сообщества…"
+                    snapshot.failure != null -> "Не удалось загрузить сообщества: ${snapshot.failure}"
+                    else -> "Сообществ пока нет."
+                }
+                val retry: (() -> Unit)? = if (snapshot.failure != null) ({ bridge.retryCommunities(false) }) else if (snapshot.groups.isEmpty()) ({ bridge.loadCommunities(false) }) else null
+                body.addView(empty(message, retry))
+            } else {
+                filtered.forEach { group ->
+                    val row = horizontal(context).apply {
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(dp(context, 3f), dp(context, 8f), dp(context, 3f), dp(context, 8f))
+                        setOnClickListener {
+                            bridge.openCommunity(group)
+                            bridge.loadCommunityWall(false)
+                            activity.invalidateHost()
+                        }
                     }
+                    row.addView(avatarView(context, group.photo, 48f, images))
+                    val details = vertical(context).apply {
+                        setPadding(dp(context, 10f), 0, 0, 0)
+                        addView(label(context, group.name, 13f, YagodkaColors.TEXT, true).apply {
+                            maxLines = 1
+                            ellipsize = android.text.TextUtils.TruncateAt.END
+                        })
+                        addView(label(context, "${group.members} участников", 10f, YagodkaColors.MUTED))
+                    }
+                    row.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
+                    row.addView(label(context, "›", 20f, YagodkaColors.MUTED))
+                    body.addView(row)
+                    body.addView(divider())
                 }
-                row.addView(avatarView(context, group.photo, 48f, images))
-                val details = vertical(context).apply {
-                    setPadding(dp(context, 10f), 0, 0, 0)
-                    addView(label(context, group.name, 13f, YagodkaColors.TEXT, true).apply {
-                        maxLines = 1
-                        ellipsize = android.text.TextUtils.TruncateAt.END
-                    })
-                    addView(label(context, "${group.members} участников", 10f, YagodkaColors.MUTED))
+                if (query.isBlank() && snapshot.canLoadMore) body.addView(pillText(context, "Показать ещё ⌄", false) {
+                    bridge.loadCommunities(true)
+                }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 8f) })
+            }
+            if (snapshot.selected != null) {
+                body.addView(section("Стена: ${snapshot.selected.name}"))
+                snapshot.posts.forEach { post ->
+                    val card = glassCard(context, 16f, 12f)
+                    card.addView(label(context, post.text, 12f, YagodkaColors.TEXT))
+                    card.addView(label(context, "♡ ${post.likes}   Комментарии ${post.comments}", 10f, YagodkaColors.MUTED))
+                    body.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 7f) })
                 }
-                row.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
-                row.addView(label(context, "›", 20f, YagodkaColors.MUTED))
-                body.addView(row)
-                body.addView(divider())
-            }
-            if (snapshot.canLoadMore) body.addView(pillText(context, "Показать ещё ⌄", false) {
-                bridge.loadCommunities(true)
-            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 8f) })
-        }
-        if (snapshot.selected != null) {
-            body.addView(section("Стена: ${snapshot.selected.name}"))
-            snapshot.posts.forEach { post ->
-                val card = glassCard(context, 16f, 12f)
-                card.addView(label(context, post.text, 12f, YagodkaColors.TEXT))
-                card.addView(label(context, "♡ ${post.likes}   Комментарии ${post.comments}", 10f, YagodkaColors.MUTED))
-                body.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 7f) })
             }
         }
+        fillGroups(activity.communitiesSearch)
+        search.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                activity.communitiesSearch = s?.toString().orEmpty()
+                fillGroups(activity.communitiesSearch)
+            }
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
         root.addView(scroll(body), LinearLayout.LayoutParams(-1, 0, 1f))
         return root
     }
