@@ -17,7 +17,7 @@ end = source.find(".end method", start)
 if end < 0:
     raise SystemExit("onPostResume end not found")
 method = source[start:end]
-call = "    invoke-static {p0}, Lapp/vkcat/next/ui/QuickActionsPanel;->attach(Lapp/vkcat/next/ui/MainActivity;)V\\n"
+call = "    invoke-static {p0}, Lapp/vkcat/next/ui/QuickActionsPanel;->attach(Lapp/vkcat/next/ui/MainActivity;)V\n"
 if "QuickActionsPanel;->attach" not in method:
     pos = method.rfind("    return-void")
     if pos < 0:
