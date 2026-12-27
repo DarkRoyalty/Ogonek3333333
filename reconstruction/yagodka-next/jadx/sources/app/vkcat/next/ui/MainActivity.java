@@ -1993,7 +1993,7 @@ public final class MainActivity extends ComponentActivity {
         } else if (Intrinsics.areEqual(str9, "friends")) {
             string = "Друзья";
         } else if (Intrinsics.areEqual(str9, "settings")) {
-            string = "Настройки VKCat";
+            string = "Настройки YAGODKA NEXT";
         } else if (Intrinsics.areEqual(str9, "vk_settings")) {
             string = "Настройки ВКонтакте";
         } else if (Intrinsics.areEqual(str9, "vk_appearance")) {
