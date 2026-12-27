@@ -15,19 +15,19 @@ def smali_quote(value):
 
 groups = [
     ("Оформление", [
-        ("Тема и цвета", "Material You, светлая, тёмная и системная тема, акценты", "COLORS", "appearance"),
-        ("Значок, имя и заставка", "Вид YAGODKA NEXT на рабочем столе и при запуске", "PHOTO", "appearance"),
-        ("Интерфейс", "Стартовая страница, навигация, скины и аватары", "APPS", "appearance"),
+        ("Тема и цвета", "Material You, светлая, тёмная и системная тема, акценты", "COLORS", "edit_colors"),
+        ("Значок, имя и заставка", "Вид YAGODKA NEXT на рабочем столе и при запуске", "PHOTO", "vk_application"),
+        ("Интерфейс", "Стартовая страница, навигация, скины и аватары", "APPS", "vk_navigation"),
     ]),
     ("Лента", [
         ("Лента", "Выдача, истории, фильтры и позиция чтения", "HOME", "feed_story_settings"),
-        ("Карточки публикаций", "Компоновка, разделители, дата, текст и действия", "BOOKMARK", "feed_story_settings"),
-        ("Рекомендации", "Предложения сообществ, игр, видео и сервисов", "STAR", "feed_story_settings"),
+        ("Карточки публикаций", "Компоновка, разделители, дата, текст и действия", "BOOKMARK", "vk_wall"),
+        ("Рекомендации", "Предложения сообществ, игр, видео и сервисов", "STAR", "communities"),
         ("Сообщества", "Каталог, подписки и служебные блоки", "COMMUNITY", "communities"),
     ]),
     ("Сообщения", [
         ("Чаты", "Вид, список диалогов, отправка и папки", "CHAT", "edit_chats"),
-        ("Оформление чатов", "Фон, пузыри, время и хвосты сообщений", "COLORS", "appearance"),
+        ("Оформление чатов", "Фон, пузыри, время и хвосты сообщений", "COLORS", "edit_background"),
         ("Голосовые и кружки", "Запись, обработка, скорость и камера кружков", "MIC", "recording"),
         ("Telegram-стикеры", "Импорт наборов и синхронизация", "SMILE", "edit_chats"),
         ("Архив сообщений", "Локальные копии удалённых сообщений и версий", "CACHE", "history"),
@@ -39,7 +39,7 @@ groups = [
     ]),
     ("Приватность и уведомления", [
         ("Приватность", "Нечиталка, неписалка, оффлайн, истории и скриншоты", "SHIELD", "privacy"),
-        ("Друзья и профили", "Дата регистрации, разделы друзей и рекомендации", "PEOPLE", "vk_about"),
+        ("Друзья и профили", "Дата регистрации, разделы друзей и рекомендации", "PEOPLE", "friends"),
         ("Уведомления", "Push-службы, звуки и мониторинг доставки", "BELL", "notifications"),
     ]),
     ("Система", [
@@ -49,7 +49,7 @@ groups = [
         ("Резервная копия", "Экспорт и импорт настроек в файл или Избранное", "LINK", "history"),
         ("Обновления", "Проверка версий и канал обновлений", "LINK", "vk_about"),
         ("О моде", "Версия, проект и поддержка YAGODKA NEXT", "SETTINGS", "vk_about"),
-        ("FAQ", "Установка, возможности и решение проблем", "REPORT", "vk_about"),
+        ("FAQ", "Установка, возможности и решение проблем", "REPORT", "vk_help"),
         ("Быстрая настройка", "Мастер: тема, навигация, лента и приватность", "STEPS", "appearance"),
     ]),
 ]
@@ -80,9 +80,21 @@ for group, rows in groups:
             '    const-string v7, ' + smali_quote(title),
             f"    sget-object v8, Lapp/vkcat/next/ui/UiSymbol;->{icon}:Lapp/vkcat/next/ui/UiSymbol;",
             '    const-string v9, ' + smali_quote(subtitle),
-            "    new-instance v14, Lapp/vkcat/next/ui/YagodkaSettingsRouteAction;",
-            f'    const-string v15, "{route}"',
-            "    invoke-direct {v14, v0, v15}, Lapp/vkcat/next/ui/YagodkaSettingsRouteAction;-><init>(Lapp/vkcat/next/ui/MainActivity;Ljava/lang/String;)V",
+            *(
+                [
+                    "    new-instance v14, Lapp/vkcat/next/yagodka/voice/VoiceStudioSettingsAction;",
+                    "    invoke-direct {v14, v0}, Lapp/vkcat/next/yagodka/voice/VoiceStudioSettingsAction;-><init>(Landroid/content/Context;)V",
+                ] if title == "Голосовые и кружки" else
+                [
+                    "    new-instance v14, Lapp/vkcat/next/ui/GlobalChatWallpaperAction;",
+                    "    invoke-direct {v14, v0}, Lapp/vkcat/next/ui/GlobalChatWallpaperAction;-><init>(Lapp/vkcat/next/ui/MainActivity;)V",
+                ] if title == "Оформление чатов" else
+                [
+                    "    new-instance v14, Lapp/vkcat/next/ui/YagodkaSettingsRouteAction;",
+                    f'    const-string v15, "{route}"',
+                    "    invoke-direct {v14, v0, v15}, Lapp/vkcat/next/ui/YagodkaSettingsRouteAction;-><init>(Lapp/vkcat/next/ui/MainActivity;Ljava/lang/String;)V",
+                ]
+            ),
             "    const/4 v10, 0x0",
             "    const/4 v11, 0x0",
             "    const/4 v12, 0x0",
@@ -91,6 +103,15 @@ for group, rows in groups:
             "    const/16 v16, 0x0",
             "    invoke-static/range {v5 .. v16}, Lapp/vkcat/next/ui/SettingsKitKt;->preferenceRow$default(Lapp/vkcat/next/ui/UiKit;Landroid/widget/LinearLayout;Ljava/lang/String;Lapp/vkcat/next/ui/UiSymbol;Ljava/lang/String;ZZZLandroid/view/View;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Landroid/widget/LinearLayout;",
         ]
+        if title == "Приватность":
+            out += [
+                "    invoke-static {v0}, Lapp/vkcat/next/ui/VisibilitySettings;->hideRoundVideo(Landroid/content/Context;)Z",
+                "    move-result v10",
+                "    new-instance v14, Lapp/vkcat/next/ui/VisibilitySettings$ExternalSyntheticLambda0;",
+                "    invoke-direct {v14, v0}, Lapp/vkcat/next/ui/VisibilitySettings$ExternalSyntheticLambda0;-><init>(Lapp/vkcat/next/ui/MainActivity;)V",
+                '    const-string v7, "Скрыть запись видеокружков"',
+                "    invoke-static {v0, v3, v7, v10, v14}, Lapp/vkcat/next/ui/SettingsScreensKt;->toggle(Lapp/vkcat/next/ui/MainActivity;Landroid/widget/LinearLayout;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V",
+            ]
 out += ["    return-void", ".end method"]
 method = "\n".join(out)
 settings.write_text(source[:start] + method + source[end:], encoding="utf-8")
