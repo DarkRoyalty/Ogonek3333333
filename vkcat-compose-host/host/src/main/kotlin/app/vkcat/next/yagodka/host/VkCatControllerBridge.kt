@@ -3,6 +3,11 @@ package app.vkcat.next.yagodka.host
 import app.vkcat.next.CatApplication
 import app.vkcat.next.domain.profile.UserProfile
 import app.vkcat.next.domain.profile.UserProfileController
+import app.vkcat.next.domain.attachments.AttachmentScope
+import app.vkcat.next.domain.attachments.SelectedFileKind
+import app.vkcat.next.domain.mediaupload.RecordedUploadScope
+import app.vkcat.next.domain.recording.RecordedDelivery
+import app.vkcat.next.domain.recording.RecordingKind
 import app.vkcat.next.domain.service.FeedEntry
 import app.vkcat.next.domain.service.NewsfeedSection
 import app.vkcat.next.domain.service.ServiceFailure
@@ -11,6 +16,7 @@ import app.vkcat.next.domain.service.VkGroup
 import app.vkcat.next.domain.service.VkMessage
 import app.vkcat.next.domain.service.VkPost
 import app.vkcat.next.domain.service.VkUser
+import app.vkcat.next.domain.service.ServiceResult
 import app.vkcat.next.network.LiveCommunitiesController
 import app.vkcat.next.network.LiveFeedController
 import app.vkcat.next.network.LiveMessagesController
@@ -18,6 +24,8 @@ import app.vkcat.next.network.LiveRecordedComposer
 import app.vkcat.next.storage.IntegrationPreferences
 import app.vkcat.next.storage.LocalRepository
 import app.vkcat.next.voice.VoicePlaybackSession
+import android.net.Uri
+import java.io.File
 
 /**
  * Typed facade over the one CatApplication instance owned by VK CAT.
@@ -54,6 +62,89 @@ internal class VkCatControllerBridge(private val app: CatApplication) {
 
     // null means the existing controller accepted the send; non-null is a synchronous validation error.
     fun sendMessage(text: String): String? = messages.sendFromUser(text, emptyList(), null, null)
+
+    /**
+     * Uploads selected files through VK CAT's existing transfer service, then sends
+     * the returned attachment references through the existing messages controller.
+     * Uploads are deliberately sequential to preserve selection order and avoid
+     * racing the host outbox.
+     */
+    fun uploadAndSendAttachments(
+        uris: List<Uri>,
+        peerId: Long,
+        onComplete: (String?) -> Unit
+    ) {
+        if (uris.isEmpty()) {
+            onComplete("Не выбраны файлы.")
+            return
+        }
+        val references = mutableListOf<String>()
+        fun uploadAt(index: Int) {
+            if (index >= uris.size) {
+                val error = messages.sendFromUser("", references, null, null)
+                if (error == null) messages.refreshAfterSend(peerId)
+                onComplete(error)
+                return
+            }
+            app.transfers.uploadSelected(
+                uris[index],
+                AttachmentScope(messages.account, peerId),
+                SelectedFileKind.AUTO
+            ) { result ->
+                when (result) {
+                    is ServiceResult.Value -> {
+                        val reference = result.value.reference
+                        if (reference.isBlank()) {
+                            onComplete("Сервер не вернул ссылку на вложение.")
+                        } else {
+                            references += reference
+                            uploadAt(index + 1)
+                        }
+                    }
+                    is ServiceResult.Failed -> onComplete(result.failure.toString())
+                    else -> onComplete("Неизвестный результат загрузки вложения.")
+                }
+            }
+        }
+        uploadAt(0)
+    }
+
+    /**
+     * Hands a completed Voice Studio file to the native recorded-message composer.
+     * The composer owns upload, delivery confirmation and retry semantics.
+     */
+    fun sendRecordedVoice(
+        peerId: Long,
+        file: File,
+        durationMs: Long,
+        onComplete: (String) -> Unit
+    ) {
+        val composer = recordedComposer
+        composer.visible(peerId)
+        val scope = composer.scope
+        if (scope == null) {
+            onComplete("Не удалось подготовить отправку голосового сообщения.")
+            return
+        }
+        if (!composer.supports(RecordingKind.MIC, "audio/ogg")) {
+            onComplete("Отправка OGG/Opus сейчас недоступна.")
+            return
+        }
+        composer.sendPreview(
+            scope,
+            RecordingKind.MIC,
+            file,
+            "audio/ogg",
+            durationMs.coerceAtLeast(1L),
+            emptyList(),
+            null
+        ) { delivery ->
+            if (delivery == RecordedDelivery.SENT) {
+                messages.refreshAfterSend(peerId)
+            }
+            onComplete(delivery.name)
+        }
+    }
 
     fun refreshFeed() = feed.refresh()
     fun loadMoreFeed(automatic: Boolean) = feed.loadMore(automatic)
