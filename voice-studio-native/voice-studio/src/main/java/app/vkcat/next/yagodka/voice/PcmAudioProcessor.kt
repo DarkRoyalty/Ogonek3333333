@@ -109,7 +109,7 @@ internal class PcmAudioProcessor(
             if (settings.plosiveProtectionEnabled &&
                 lowEnvelope > 0.038f &&
                 lowDominance > 0.58f &&
-                lowDelta > 0.022f
+                lowDelta > 0.008f
             ) {
                 plosiveHoldSamples = (SAMPLE_RATE * 0.055f).toInt()
             }
