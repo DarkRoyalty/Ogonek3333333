@@ -202,7 +202,7 @@
     move-result-object p2
 
     .line 233
-    const-string v1, "VK CAT"
+    const-string v1, "YAGODKA NEXT"
 
     check-cast v1, Ljava/lang/CharSequence;
 
