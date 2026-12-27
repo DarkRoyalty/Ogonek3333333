@@ -44,6 +44,14 @@ jobs:
           set -euo pipefail
           sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
 
+      - name: Validate GitHub Actions workflow syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz -o "$RUNNER_TEMP/actionlint.tar.gz"
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" .github/workflows/build-vkid-diagnostics.yml .github/workflows/build-vkcat-yagodka-voice.yml .github/workflows/voice-studio-quality-ci.yml
+
       - name: Run DSP tests and build release library
         shell: bash
         run: |
