@@ -357,9 +357,11 @@ class VoiceRecorder {
                 NoiseSuppressor.create(audioSessionId)?.apply { enabled = true }
             }.getOrNull()
         }
-        // APM AEC3 stays dormant until render PCM is supplied. Platform AEC is
-        // the fallback during ordinary voice-note capture without a render tap.
-        if (config.echoCancellation && processor?.apmActive != true &&
+        // Keep Android AEC active as the safe fallback while APM has not
+        // received a valid render reference. APM AEC3 is enabled only on the
+        // first accepted reverse frame; submitRenderReference48kMono() releases
+        // this platform effect immediately after AEC3 becomes active.
+        if (config.echoCancellation && processor?.apmEchoCancellationActive != true &&
             AcousticEchoCanceler.isAvailable()
         ) {
             echoCanceler = runCatching {
