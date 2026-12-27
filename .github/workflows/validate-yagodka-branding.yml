@@ -35,6 +35,14 @@ jobs:
           grep -q '<string name="brand_developer">oreo_virus</string>' "$ROOT/res/values/strings.xml"
           grep -q '<string name="brand_developer_url">https://vk.ru/oreo_virus</string>' "$ROOT/res/values/strings.xml"
           grep -q 'android:icon="@mipmap/ic_launcher_yagodka"' "$ROOT/AndroidManifest.xml"
+          grep -q 'VERSION_NAME:Ljava/lang/String; = "YAGODKA NEXT 2.0"' "$ROOT/smali/app/vkcat/next/BuildConfig.smali"
+          grep -q 'versionName: YAGODKA NEXT 2.0' "$ROOT/apktool.yml"
+          grep -q 'YAGODKA NEXT' "$ROOT/smali_classes2/app/vkcat/next/ui/AndroidIntegrationScreensKt.smali"
+          grep -q 'YAGODKA NEXT' "$ROOT/smali_classes2/app/vkcat/next/notifications/MessageNotificationsService.smali"
+          if grep -R -nE 'const-string[^\n]*(VK CAT|VKCat)' "$ROOT"/smali*; then
+            echo "Old visible VK CAT label remains in smali string constants"
+            exit 1
+          fi
           test -s "$ROOT/res/mipmap-anydpi-v26/ic_launcher_yagodka.xml"
           test -s "$ROOT/res/drawable/yagodka_launcher_foreground.xml"
       - name: Rebuild APK with YAGODKA branding
@@ -49,6 +57,10 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump resources work/YAGODKA-NEXT-2.0-unsigned.apk > work/report/resources.txt
           grep -q 'ic_launcher_yagodka' work/report/resources.txt
           grep -q 'yagodka_launcher_foreground' work/report/resources.txt
+          if strings -a work/YAGODKA-NEXT-2.0-unsigned.apk | grep -F 'VK CAT'; then
+            echo "Old VK CAT display string remains in rebuilt APK DEX/resources"
+            exit 1
+          fi
       - name: Align and sign installable test APK
         shell: bash
         run: |
