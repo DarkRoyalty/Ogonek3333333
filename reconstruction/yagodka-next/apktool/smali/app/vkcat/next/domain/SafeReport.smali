@@ -188,7 +188,7 @@
     :goto_2
     new-instance v2, Ljava/lang/StringBuilder;
 
-    const-string v3, "\n            VK CAT \u2014 technical report\n            report_schema=1\n            package=app.vkcat.next\n            version_code="
+    const-string v3, "\n            YAGODKA NEXT \u2014 technical report\n            report_schema=1\n            package=app.vkcat.next\n            version_code="
 
     invoke-direct {v2, v3}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
 
