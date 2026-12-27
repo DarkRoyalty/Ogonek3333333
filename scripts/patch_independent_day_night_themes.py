@@ -259,7 +259,7 @@ screen_patch = """    invoke-static/range {v18 .. v29}, Lapp/vkcat/next/ui/Setti
 
     .line 378
 """
-if "Для дневной темы" not in screens_text:
+if "ThemeModeStore$AssignClick" not in screens_text:
     if screen_anchor not in screens_text:
         raise SystemExit("Saved-theme row anchor missing; refusing incomplete UI patch.")
     screens_text = screens_text.replace(screen_anchor, screen_patch, 1)
