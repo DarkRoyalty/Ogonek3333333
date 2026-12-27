@@ -58,6 +58,55 @@ helper = r""".class public final Lapp/vkcat/next/ui/FeedMixedMediaSupport;
     :media_done
     return-object v0
 .end method
+
+.method public static sizes(Ljava/util/List;Ljava/util/List;)Ljava/util/List;
+    .locals 8
+
+    new-instance v0, Ljava/util/ArrayList;
+    invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
+
+    const/4 v1, 0x0
+
+    invoke-interface {p0}, Ljava/util/List;->size()I
+    move-result v2
+
+    :sizes_loop
+    if-ge v1, v2, :sizes_done
+
+    invoke-interface {p0, v1}, Ljava/util/List;->get(I)Ljava/lang/Object;
+    move-result-object v3
+    check-cast v3, Lapp/vkcat/next/domain/service/VkAttachment;
+
+    invoke-virtual {v3}, Lapp/vkcat/next/domain/service/VkAttachment;->getType()Ljava/lang/String;
+    move-result-object v4
+
+    const-string v5, "photo"
+    invoke-static {v4, v5}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
+    move-result v6
+    if-nez v6, :sizes_add
+
+    const-string v5, "video"
+    invoke-static {v4, v5}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
+    move-result v6
+    if-nez v6, :sizes_add
+
+    const-string v5, "video_message"
+    invoke-static {v4, v5}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
+    move-result v6
+    if-eqz v6, :sizes_next
+
+    :sizes_add
+    invoke-static {p1, v1}, Lkotlin/collections/CollectionsKt;->getOrNull(Ljava/util/List;I)Ljava/lang/Object;
+    move-result-object v7
+    invoke-interface {v0, v7}, Ljava/util/List;->add(Ljava/lang/Object;)Z
+
+    :sizes_next
+    add-int/lit8 v1, v1, 0x1
+    goto :sizes_loop
+
+    :sizes_done
+    return-object v0
+.end method
 """
 
 if helper_path.exists():
@@ -165,7 +214,15 @@ if "FeedMixedMediaSupport;->media" not in method:
 
     check-cast v19, Ljava/util/List;
 """
-    sizes_new = r"""    invoke-static {}, Ljava/util/Collections;->emptyList()Ljava/util/List;
+    sizes_new = r"""    invoke-virtual {v14}, Lapp/vkcat/next/domain/service/FeedEntry;->getAttachments()Ljava/util/List;
+
+    move-result-object v5
+
+    invoke-virtual {v14}, Lapp/vkcat/next/domain/service/FeedEntry;->getPhotoSizes()Ljava/util/List;
+
+    move-result-object v9
+
+    invoke-static {v5, v9}, Lapp/vkcat/next/ui/FeedMixedMediaSupport;->sizes(Ljava/util/List;Ljava/util/List;)Ljava/util/List;
 
     move-result-object v19
 """
