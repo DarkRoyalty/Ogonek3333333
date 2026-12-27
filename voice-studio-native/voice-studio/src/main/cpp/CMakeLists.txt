@@ -22,20 +22,22 @@ endif()
 if(ANDROID)
     add_library(yagodka_webrtc_apm SHARED ApmEngine.cpp apm_jni.cpp)
     target_include_directories(yagodka_webrtc_apm PRIVATE
-        \${CMAKE_CURRENT_SOURCE_DIR}
-        \${webrtc_apm_source_SOURCE_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}
+        ${webrtc_apm_source_SOURCE_DIR}
     )
     target_compile_features(yagodka_webrtc_apm PRIVATE cxx_std_17)
+    target_compile_definitions(yagodka_webrtc_apm PRIVATE WEBRTC_ANDROID WEBRTC_POSIX WEBRTC_ANDROID_PLATFORM_BUILD)
     target_compile_options(yagodka_webrtc_apm PRIVATE -O2 -fvisibility=hidden)
     target_link_libraries(yagodka_webrtc_apm PRIVATE webrtc_apm android log)
 else()
     enable_testing()
     add_executable(apm_smoke_test ApmEngine.cpp apm_smoke_test.cpp)
     target_include_directories(apm_smoke_test PRIVATE
-        \${CMAKE_CURRENT_SOURCE_DIR}
-        \${webrtc_apm_source_SOURCE_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}
+        ${webrtc_apm_source_SOURCE_DIR}
     )
     target_compile_features(apm_smoke_test PRIVATE cxx_std_17)
+    target_compile_definitions(apm_smoke_test PRIVATE WEBRTC_LINUX WEBRTC_POSIX)
     target_link_libraries(apm_smoke_test PRIVATE webrtc_apm)
     add_test(NAME apm_smoke_test COMMAND apm_smoke_test)
 endif()
