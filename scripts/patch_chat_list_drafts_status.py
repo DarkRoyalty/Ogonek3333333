@@ -129,7 +129,7 @@ else:
     HELPER.write_text(helper, encoding="utf-8")
 # Saving/removing a draft changes the local list revision so the projection refreshes immediately.
 prefs = PREFS.read_text(encoding="utf-8")
-apply_marker = '    invoke-interface {v0}, Landroid/content/SharedPreferences$Editor;->apply()V\\n\\n    return-void'
+apply_marker = '    invoke-interface {v0}, Landroid/content/SharedPreferences$Editor;->apply()V\n\n    return-void'
 revision = '''    invoke-interface {v0}, Landroid/content/SharedPreferences$Editor;->apply()V
 
     iget-wide v2, p0, Lapp/vkcat/next/storage/LiveChatPreferences;->listRevision:J
