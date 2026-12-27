@@ -1,4 +1,4 @@
-name: Build YAGODKA NEXT 8 screens on VK CAT host
+name: Build YAGODKA NEXT original UI + Voice Studio
 
 on:
   push:
@@ -7,11 +7,7 @@ on:
       - "base/YAGODKA-NEXT-base.apk"
       - "reconstruction/yagodka-next/apktool/**"
       - "voice-studio-native/**"
-      - "vkcat-compose-host/**"
-      - "scripts/extract_vkcat_abi.py"
       - "scripts/integrate_voice_studio.py"
-      - "scripts/integrate_yagodka_shell.py"
-      - "scripts/package_yagodka_host.py"
       - ".github/workflows/build-yagodka-eight-screens.yml"
   workflow_dispatch:
 
@@ -67,43 +63,14 @@ jobs:
           test -s "$RUNNER_TEMP/apktool.jar"
           java -jar "$RUNNER_TEMP/apktool.jar" --version
 
-      - name: Verify and decode original APK ABI
+      - name: Verify original branded APK baseline
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p work/report
           test -s base/YAGODKA-NEXT-base.apk
           sha256sum base/YAGODKA-NEXT-base.apk | tee work-apk-sha256.txt
           unzip -t base/YAGODKA-NEXT-base.apk >/dev/null
-          java -jar "$RUNNER_TEMP/apktool.jar" d -f base/YAGODKA-NEXT-base.apk -o work/vkcat-decoded
-          python scripts/extract_vkcat_abi.py work/vkcat-decoded --apk base/YAGODKA-NEXT-base.apk --out work/abi
-
-      - name: Build original APK DEX classpath and host ABI JAR
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p work/raw-apk work/dex2jar work/abi-classes vkcat-compose-host/host/libs
-          unzip -oq base/YAGODKA-NEXT-base.apk 'classes*.dex' -d work/raw-apk
-          curl --fail --show-error --location --silent \
-            --connect-timeout 30 --max-time 300 \
-            --retry 8 --retry-all-errors --retry-delay 10 --retry-max-time 900 \
-            https://github.com/pxb1988/dex2jar/releases/download/v2.4/dex-tools-v2.4.zip \
-            --output "$RUNNER_TEMP/dex2jar.zip"
-          test -s "$RUNNER_TEMP/dex2jar.zip"
-          mkdir -p "$RUNNER_TEMP/dex2jar"
-          unzip -oq "$RUNNER_TEMP/dex2jar.zip" -d "$RUNNER_TEMP/dex2jar"
-          D2J="$(find "$RUNNER_TEMP/dex2jar" -name d2j-dex2jar.sh -type f | head -1)"
-          test -n "$D2J"
-          chmod +x "$D2J"
-          for dex in work/raw-apk/classes*.dex; do
-            name="$(basename "$dex" .dex)"
-            "$D2J" --force -o "work/dex2jar/$name.jar" "$dex"
-          done
-          for jar in work/dex2jar/*.jar; do unzip -oq "$jar" -d work/abi-classes; done
-          test -d work/abi-classes/app/vkcat/next
-          find work/abi-classes -mindepth 1 -maxdepth 1 ! -name app -exec rm -rf {} +
-          jar cf work/vkcat-host-abi.jar -C work/abi-classes app/vkcat/next
-          cp work/vkcat-host-abi.jar vkcat-compose-host/host/libs/vkcat-host-abi.jar
-          sha256sum work/vkcat-host-abi.jar > work/abi/host-abi-jar-sha256.txt
 
       - name: Compile native Voice Studio and Opus runtime
         shell: bash
@@ -132,20 +99,7 @@ jobs:
           cp work/voice-dex/classes.dex work/classes5.dex
           sha256sum work/voice-module/classes.jar "$OPUS_JAR" work/classes5.dex | tee work/report/voice-studio-dex.txt
 
-      - name: Compile native VK CAT YAGODKA host
-        shell: bash
-        run: |
-          set -euo pipefail
-          gradle -p vkcat-compose-host :host:assembleRelease --no-daemon
-          python scripts/package_yagodka_host.py \
-            --aar vkcat-compose-host/host/build/outputs/aar/host-release.aar \
-            --d8 "$ANDROID_HOME/build-tools/35.0.0/d8" \
-            --android-jar "$ANDROID_HOME/platforms/android-35/android.jar" \
-            --base-classpath work/dex2jar \
-            --output work/host-dex
-          test -s work/host-dex/classes6.dex
-
-      - name: Integrate both native Activities into original VK CAT
+      - name: Integrate Voice Studio into the original VK CAT interface
         shell: bash
         run: |
           set -euo pipefail
@@ -155,18 +109,19 @@ jobs:
             mv "$ROOT/smali_classes2/com/airbnb/lottie" "$ROOT/smali_classes4/com/airbnb/lottie"
           fi
           python scripts/integrate_voice_studio.py "$ROOT"
-          python scripts/integrate_yagodka_shell.py "$ROOT"
           grep -q "VoiceStudioSettingsAction" "$ROOT/smali_classes4/app/vkcat/next/ui/SettingsScreensKt.smali"
-          grep -q "YagodkaMainEntry;->redirectIfAuthenticated" "$ROOT/smali_classes2/app/vkcat/next/ui/MainActivity.smali"
-          if grep -q "YagodkaHostSettingsAction" "$ROOT/smali_classes4/app/vkcat/next/ui/SettingsScreensKt.smali"; then
-            echo "Legacy Settings launcher must not be present"
+          if grep -q "YagodkaMainEntry;->redirectIfAuthenticated" "$ROOT/smali_classes2/app/vkcat/next/ui/MainActivity.smali"; then
+            echo "Custom YAGODKA shell redirect must not be present"
+            exit 1
+          fi
+          if grep -q "app.vkcat.next.yagodka.host.VkCatYagodkaHostActivity" "$ROOT/AndroidManifest.xml"; then
+            echo "Custom YAGODKA host Activity must not be registered"
             exit 1
           fi
           grep -q "app.vkcat.next.yagodka.voice.VoiceStudioActivity" "$ROOT/AndroidManifest.xml"
-          grep -q "app.vkcat.next.yagodka.host.VkCatYagodkaHostActivity" "$ROOT/AndroidManifest.xml"
           grep -q "voice_studio" "$ROOT/res/xml/report_paths.xml"
 
-      - name: Rebuild, append native DEX files and sign update APK with the permanent YAGODKA key
+      - name: Rebuild original interface, append Voice Studio and sign with permanent YAGODKA key
         shell: bash
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -176,8 +131,7 @@ jobs:
         run: |
           set -euo pipefail
           java -jar "$RUNNER_TEMP/apktool.jar" b reconstruction/yagodka-next/apktool -o work/yagodka-unsigned.apk
-          cp work/host-dex/classes6.dex work/classes6.dex
-          (cd work && zip -q yagodka-unsigned.apk classes5.dex classes6.dex)
+          (cd work && zip -q yagodka-unsigned.apk classes5.dex)
 
           if unzip -Z1 work/yagodka-unsigned.apk | grep -q '^META-INF/'; then
             zip -d work/yagodka-unsigned.apk 'META-INF/*' >/dev/null
@@ -196,25 +150,24 @@ jobs:
             --ks "$RUNNER_TEMP/yagodka-main.keystore" \
             --ks-key-alias "$ANDROID_KEY_ALIAS" \
             --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
-            --out work/YAGODKA-NEXT-2.0-eight-screens-test.apk work/yagodka-aligned.apk
+            --out work/YAGODKA-NEXT-2.0-original-ui-voice-studio-test.apk work/yagodka-aligned.apk
 
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs \
-            work/YAGODKA-NEXT-2.0-eight-screens-test.apk | tee work/report/signature.txt
+            work/YAGODKA-NEXT-2.0-original-ui-voice-studio-test.apk | tee work/report/signature.txt
           ACTUAL_CERT_SHA256="$(sed -n 's/.*SHA-256 digest: //p' work/report/signature.txt | head -1 | tr -d ' :' | tr '[:upper:]' '[:lower:]')"
           test "$ACTUAL_CERT_SHA256" = "72b7f9cecb7d162a29ecb247ca79d05d2ac6d749d4dafd88d388c7fbd9cf87cd"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging \
-            work/YAGODKA-NEXT-2.0-eight-screens-test.apk | tee work/report/package.txt
+            work/YAGODKA-NEXT-2.0-original-ui-voice-studio-test.apk | tee work/report/package.txt
           grep -Fq "application-label:'YAGODKA NEXT 2.0'" work/report/package.txt
           grep -Fq "versionName='YAGODKA NEXT 2.0'" work/report/package.txt
           grep -Fq "versionCode='11'" work/report/package.txt
           grep -Fq "package: name='app.vkcat.next'" work/report/package.txt
-          unzip -t work/YAGODKA-NEXT-2.0-eight-screens-test.apk > work/report/zip-integrity.txt
-          unzip -l work/YAGODKA-NEXT-2.0-eight-screens-test.apk | grep -E 'classes[0-9]*[.]dex' | tee work/report/dex-files.txt
+          unzip -t work/YAGODKA-NEXT-2.0-original-ui-voice-studio-test.apk > work/report/zip-integrity.txt
+          unzip -l work/YAGODKA-NEXT-2.0-original-ui-voice-studio-test.apk | grep -E 'classes[0-9]*[.]dex' | tee work/report/dex-files.txt
           grep -q 'classes5.dex' work/report/dex-files.txt
-          grep -q 'classes6.dex' work/report/dex-files.txt
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump resources work/YAGODKA-NEXT-2.0-eight-screens-test.apk > work/report/resources.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump resources work/YAGODKA-NEXT-2.0-original-ui-voice-studio-test.apk > work/report/resources.txt
           grep -q 'ic_launcher_yagodka' work/report/resources.txt
-          if strings -a work/YAGODKA-NEXT-2.0-eight-screens-test.apk | grep -F 'VK CAT'; then
+          if strings -a work/YAGODKA-NEXT-2.0-original-ui-voice-studio-test.apk | grep -F 'VK CAT'; then
             echo "Old VK CAT display string remains in final APK"
             exit 1
           fi
@@ -222,13 +175,10 @@ jobs:
       - name: Upload signed YAGODKA NEXT APK and verification reports
         uses: actions/upload-artifact@v4
         with:
-          name: YAGODKA-NEXT-2.0-eight-screens-test
+          name: YAGODKA-NEXT-2.0-original-ui-voice-studio-test
           path: |
-            work/YAGODKA-NEXT-2.0-eight-screens-test.apk
+            work/YAGODKA-NEXT-2.0-original-ui-voice-studio-test.apk
             work/report/
-            work/abi/vkcat-abi.md
-            work/abi/vkcat-abi.json
-            work/abi/host-abi-jar-sha256.txt
             work-apk-sha256.txt
           if-no-files-found: error
           retention-days: 14

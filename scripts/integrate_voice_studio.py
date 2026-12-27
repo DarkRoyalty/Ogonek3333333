@@ -29,13 +29,9 @@ if not any(node.get(android + "name") == activity_name for node in app.findall("
     })
 
 host_activity_name = "app.vkcat.next.yagodka.host.VkCatYagodkaHostActivity"
-if not any(node.get(android + "name") == host_activity_name for node in app.findall("activity")):
-    ET.SubElement(app, "activity", {
-        android + "name": host_activity_name,
-        android + "exported": "false",
-        android + "label": "YAGODKA NEXT 2.0",
-        android + "theme": "@android:style/Theme.Material.NoActionBar",
-    })
+for activity in list(app.findall("activity")):
+    if activity.get(android + "name") == host_activity_name:
+        app.remove(activity)
 
 provider_authority = "com.vknofeelings.app.reports"
 providers = app.findall("provider")
