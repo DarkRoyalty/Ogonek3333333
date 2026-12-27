@@ -18,6 +18,15 @@ if(NOT WIN32)
     set_property(TARGET webrtc_apm PROPERTY SOURCES "${_webrtc_apm_platform_sources}")
 endif()
 
+# The upstream Android CPU probe depends on NDK's optional cpufeatures module.
+# Use a small ABI-safe implementation instead: NEON is mandatory on arm64-v8a;
+# armeabi-v7a uses the portable C kernels selected above.
+if(ANDROID)
+    get_target_property(_webrtc_apm_android_sources webrtc_apm SOURCES)
+    list(FILTER _webrtc_apm_android_sources EXCLUDE REGEX "cpu_features_android[.]c$")
+    set_property(TARGET webrtc_apm PROPERTY SOURCES "${_webrtc_apm_android_sources}")
+endif()
+
 # The extraction's UNIX source filter accidentally retains Apple/libevent task queues.
 # Linux uses the stdlib task queue; remove only those two unrelated translation units.
 if(UNIX AND NOT APPLE AND NOT ANDROID)
@@ -72,7 +81,7 @@ if(NOT _task_queue_header_content MATCHES "#include <cstdint>")
 endif()
 
 if(ANDROID)
-    add_library(yagodka_webrtc_apm SHARED ApmEngine.cpp apm_jni.cpp)
+    add_library(yagodka_webrtc_apm SHARED ApmEngine.cpp apm_jni.cpp apm_android_cpu_features.cpp)
     target_include_directories(yagodka_webrtc_apm PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
         ${webrtc_apm_source_SOURCE_DIR}
