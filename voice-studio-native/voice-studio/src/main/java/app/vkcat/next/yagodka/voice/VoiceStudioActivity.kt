@@ -9,6 +9,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.MediaPlayer
+import android.media.MediaMetadataRetriever
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -461,6 +462,9 @@ class VoiceStudioActivity : Activity() {
             val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             buttons.addView(button("▶ Слушать") { play(file) }, LinearLayout.LayoutParams(0, dp(42), 1f))
             buttons.addView(button("Поделиться") { share(file) }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(5) })
+            if (intent.getLongExtra(EXTRA_VOICE_TARGET_PEER, 0L) != 0L) {
+                buttons.addView(button("В чат") { returnToChat(file) }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(5) })
+            }
             buttons.addView(button("Удалить") {
                 if (file == currentFile && recording) return@button
                 if (file.delete()) {
@@ -503,6 +507,26 @@ class VoiceStudioActivity : Activity() {
         }
     }
 
+    private fun returnToChat(file: File) {
+        val peerId = intent.getLongExtra(EXTRA_VOICE_TARGET_PEER, 0L)
+        if (peerId == 0L || !file.isFile || file.length() <= 0L) {
+            status.text = "Не удалось подготовить запись для отправки."
+            return
+        }
+        val retriever = MediaMetadataRetriever()
+        val durationMs = runCatching {
+            retriever.setDataSource(file.absolutePath)
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 1L
+        }.getOrDefault(1L).coerceAtLeast(1L)
+        runCatching { retriever.release() }
+        val result = Intent().apply {
+            putExtra(EXTRA_VOICE_RESULT_FILE, file.absolutePath)
+            putExtra(EXTRA_VOICE_DURATION_MS, durationMs)
+        }
+        setResult(RESULT_OK, result)
+        finish()
+    }
+
     private fun share(file: File) {
         try {
             val uri = FileProvider.getUriForFile(this, "$packageName.reports", file)
@@ -539,6 +563,9 @@ class VoiceStudioActivity : Activity() {
 
     private companion object {
         const val REQUEST_AUDIO = 7104
+        const val EXTRA_VOICE_TARGET_PEER = "app.vkcat.next.yagodka.extra.VOICE_TARGET_PEER"
+        const val EXTRA_VOICE_RESULT_FILE = "app.vkcat.next.yagodka.extra.VOICE_RESULT_FILE"
+        const val EXTRA_VOICE_DURATION_MS = "app.vkcat.next.yagodka.extra.VOICE_DURATION_MS"
         const val PREFS = "yagodka_voice_studio"
         const val C_BG = 0xFF0E0810.toInt()
         const val C_SURFACE = 0xFF1A101D.toInt()
