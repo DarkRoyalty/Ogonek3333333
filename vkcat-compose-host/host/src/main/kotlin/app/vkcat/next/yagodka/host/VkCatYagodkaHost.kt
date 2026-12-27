@@ -262,7 +262,7 @@ private fun YagodkaBottomNavigation(
             val selected = active == target
             Column(
                 Modifier.weight(1f).clip(RoundedCornerShape(17.dp))
-                    .background(if (selected) YagodkaColors.Gradient else Color.Transparent)
+                    .then(if (selected) Modifier.background(YagodkaColors.Gradient) else Modifier.background(Color.Transparent))
                     .clickable { onSelect(target) }
                     .padding(vertical = 7.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
