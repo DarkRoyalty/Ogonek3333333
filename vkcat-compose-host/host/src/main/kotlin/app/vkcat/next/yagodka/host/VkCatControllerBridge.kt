@@ -102,8 +102,10 @@ internal class VkCatControllerBridge(private val app: CatApplication) {
         profiles = profile.profiles,
         groups = profile.groups,
         failure = profile.profileFailure,
+        profileBusy = profile.profileBusy,
         wallBusy = profile.wallBusy,
         wallLoaded = profile.wallLoaded,
+        wallCanLoadMore = profile.canLoadMore,
         wallFailure = profile.wallFailure
     )
 
@@ -149,8 +151,10 @@ internal data class ProfileSnapshot(
     val profiles: Map<Long, VkUser>,
     val groups: Map<Long, VkGroup>,
     val failure: ServiceFailure?,
+    val profileBusy: Boolean,
     val wallBusy: Boolean,
     val wallLoaded: Boolean,
+    val wallCanLoadMore: Boolean,
     val wallFailure: ServiceFailure?
 )
 
