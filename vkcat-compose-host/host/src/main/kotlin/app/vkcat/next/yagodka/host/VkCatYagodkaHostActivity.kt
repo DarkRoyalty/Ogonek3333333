@@ -12,6 +12,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import app.vkcat.next.CatApplication
+import app.vkcat.next.domain.service.NewsfeedSection
 
 internal enum class HostPage {
     HOME, SERVICES, MESSAGES, CHAT, PROFILE, FEED, VOICE, SETTINGS, COMMUNITIES, ABOUT
@@ -35,7 +36,7 @@ class VkCatYagodkaHostActivity : Activity() {
     private var chatDraft = ""
     internal var chatScrollY = 0
     internal var messagesSearch = ""
-    internal var feedSection = app.vkcat.next.domain.service.NewsfeedSection.HOME
+    internal var feedSection = NewsfeedSection.HOME
     internal var communitiesRecommendations = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -97,6 +98,10 @@ class VkCatYagodkaHostActivity : Activity() {
             )
         )
     }
+
+    internal fun currentPeerId(): Long = selectedPeer
+
+    internal fun invalidateHost() = render()
 
     internal fun showMessage(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
