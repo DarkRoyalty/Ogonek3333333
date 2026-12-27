@@ -618,9 +618,9 @@ internal class YagodkaScreenRenderer(
 
     private fun profile(): View {
         val root = pageRoot()
-        root.addView(header("Профиль", "↻" to { bridge.refreshProfile() }, "⋮" to { showProfileActions(profile?.screenName?.takeIf { it.isNotBlank() }?.let { "https://vk.com/$it" }) }, "⚙" to { activity.navigate(HostPage.SETTINGS) }))
         val snapshot = bridge.profileSnapshot()
         val profile = snapshot.profile
+        root.addView(header("Профиль", "↻" to { bridge.refreshProfile() }, "⋮" to { showProfileActions(profile?.screenName?.takeIf { it.isNotBlank() }?.let { "https://vk.com/$it" }) }, "⚙" to { activity.navigate(HostPage.SETTINGS) }))
         val body = vertical(context)
         if (profile == null) {
             val message = when {
