@@ -15,6 +15,9 @@ files = {
     "controller": root / "smali_classes2/app/vkcat/next/network/LiveMessagesController.smali",
     "invite_flow": root / "smali/app/vkcat/next/domain/service/ChatInviteFlow.smali",
     "invite_ui": root / "smali_classes2/app/vkcat/next/ui/ChatInviteDialogKt.smali",
+    "sticker_adapter": root / "smali_classes2/app/vkcat/next/ui/ChatStickerPanel$GridAdapter.smali",
+    "sticker_store": root / "smali_classes2/app/vkcat/next/storage/StickerFavoritesStore.smali",
+    "sticker_listener": root / "smali_classes2/app/vkcat/next/ui/ChatStickerPanel$GridAdapter$ExternalSyntheticLambda1.smali",
 }
 for name, path in files.items():
     if not path.is_file():
@@ -41,6 +44,9 @@ checks = {
     "invite flow exposes start and primary actions": ("invite_flow", ".method public final primary()V"),
     "invite flow checks membership and joins through its state machine": ("invite_flow", "->membership("),
     "invite dialog is bound to the existing session": ("invite_ui", "SessionAuthority;->capture"),
+    "sticker long-press listener is attached": ("sticker_adapter", "setOnLongClickListener"),
+    "sticker favorite toggle persists by pack and sticker id": ("sticker_listener", "StickerFavoritesStore;->toggle"),
+    "sticker favorites use local SharedPreferences": ("sticker_store", "yagodka_sticker_favorites"),
 }
 missing = [label for label, (name, token) in checks.items() if token not in src[name]]
 if missing:
