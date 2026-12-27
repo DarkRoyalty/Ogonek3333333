@@ -64,12 +64,15 @@ elseif(ANDROID AND CMAKE_ANDROID_ARCH_ABI STREQUAL "armeabi-v7a")
     set_property(TARGET webrtc_apm PROPERTY SOURCES "${_webrtc_apm_armv7_sources}")
 endif()
 
-# Android x86 ABIs use the portable C kernels here; avoid requiring optional
-# SSE4/AVX CPU features from emulators and older x86 devices.
+# Android x86 ABIs guarantee SSE2, but not AVX. Keep the baseline SSE/SSE2
+# kernels and exclude only optional AVX/MMX translation units.
 if(ANDROID AND CMAKE_ANDROID_ARCH_ABI MATCHES "^x86")
     get_target_property(_webrtc_apm_x86_sources webrtc_apm SOURCES)
-    list(FILTER _webrtc_apm_x86_sources EXCLUDE REGEX "(_sse|_avx|_mmx)[^/]*[.](cc|c)$")
+    list(FILTER _webrtc_apm_x86_sources EXCLUDE REGEX "(_avx|_mmx)[^/]*[.](cc|c)$")
     set_property(TARGET webrtc_apm PROPERTY SOURCES "${_webrtc_apm_x86_sources}")
+    if(CMAKE_ANDROID_ARCH_ABI STREQUAL "x86")
+        target_compile_options(webrtc_apm PRIVATE -msse2)
+    endif()
 endif()
 
 # The pinned extraction omits <cstddef> in this AEC3 header although it uses
