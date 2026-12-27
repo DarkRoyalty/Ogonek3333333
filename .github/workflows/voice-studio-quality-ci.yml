@@ -1,0 +1,67 @@
+name: YAGODKA Voice Studio DSP Quality CI
+
+on:
+  push:
+    branches:
+      - ui/yagodka-next-eight-screens
+    paths:
+      - "voice-studio-native/**"
+      - ".github/workflows/voice-studio-quality-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: yagodka-voice-studio-dsp-quality
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout Voice Studio sources
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Install Android SDK 35
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android platform
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Run DSP tests and build release library
+        shell: bash
+        run: |
+          set -euo pipefail
+          gradle -p voice-studio-native \
+            :voice-studio:testReleaseUnitTest \
+            :voice-studio:assembleRelease \
+            :voice-studio:copyOpusRuntime \
+            --no-daemon --stacktrace
+
+      - name: Upload Voice Studio test and build outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: yagodka-voice-studio-dsp-quality
+          path: |
+            voice-studio-native/voice-studio/build/reports/tests/testReleaseUnitTest/
+            voice-studio-native/voice-studio/build/test-results/testReleaseUnitTest/
+            voice-studio-native/voice-studio/build/outputs/aar/voice-studio-release.aar
+            voice-studio-native/voice-studio/build/voice-runtime/
+          if-no-files-found: error
+          retention-days: 14
