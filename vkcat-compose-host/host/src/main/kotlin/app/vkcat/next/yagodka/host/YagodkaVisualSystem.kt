@@ -145,7 +145,7 @@ internal fun YagodkaPill(
     Box(
         modifier
             .clip(shape)
-            .background(if (active) YagodkaColors.Gradient else YagodkaColors.GlassStrong)
+            .then(if (active) Modifier.background(YagodkaColors.Gradient, shape) else Modifier.background(YagodkaColors.GlassStrong, shape))
             .border(1.dp, if (active) Color.White.copy(alpha = 0.18f) else YagodkaColors.Border, shape)
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
             .padding(horizontal = 16.dp, vertical = 9.dp),
