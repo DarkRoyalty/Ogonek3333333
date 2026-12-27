@@ -1,5 +1,14 @@
 package app.vkcat.next.yagodka.voice
 
+enum class VoiceInputRoute(val id: Int) {
+    AUTOMATIC(0),
+    PHONE_MICROPHONE(1);
+
+    companion object {
+        fun fromId(id: Int): VoiceInputRoute = values().firstOrNull { it.id == id } ?: AUTOMATIC
+    }
+}
+
 enum class VoiceRecordingProfile(val id: Int, val usesSpeechAudioSource: Boolean) {
     ORIGINAL(0, false),
     CLEAN(1, true),
@@ -17,6 +26,7 @@ data class VoiceRecordingConfig(
     val noiseSuppression: Boolean = true,
     val echoCancellation: Boolean = true,
     val automaticGainControl: Boolean = false,
+    val inputRoute: VoiceInputRoute = VoiceInputRoute.AUTOMATIC,
     val dsp: VoiceDspSettings = VoiceDspSettings(),
 ) {
     init {
