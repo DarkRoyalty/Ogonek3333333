@@ -5,7 +5,7 @@ on:
     branches: [main, ui/yagodka-next-eight-screens]
     paths:
       - "base/YAGODKA-NEXT-base.apk"
-      - "tools/tools/apktool.jar"
+      - "tools/apktool.jar"
       - "scripts/integrate_voice_studio.py"
       - "scripts/integrate_yagodka_visual_theme.py"
       - "voice-studio-native/**"
