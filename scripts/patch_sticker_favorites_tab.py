@@ -18,7 +18,7 @@ if "showFavorites()V" not in p:
     iget-wide v5, p0, Lapp/vkcat/next/ui/ChatStickerPanel;->selectedPack:J
     const-wide/16 v7, -0x1
     cmp-long v5, v5, v7
-    if-nez v5, :favorites_keep
+    if-eqz v5, :favorites_keep
     move-object v5, v3"""
     if marker not in p:
         raise SystemExit("Cannot find selected-pack fallback marker")
