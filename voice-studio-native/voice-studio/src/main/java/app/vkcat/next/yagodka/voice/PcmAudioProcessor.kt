@@ -3,6 +3,8 @@ package app.vkcat.next.yagodka.voice
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.pow
+import cn.enaium.rnnoise.Rnnoise
+import cn.enaium.rnnoise.createRnnoise
 
 /**
  * Real-time speech DSP, applied to microphone PCM before Opus encoding.
@@ -15,6 +17,34 @@ internal class PcmAudioProcessor(
     private val config: VoiceRecordingConfig,
 ) {
     private val settings = config.dsp
+    // RNNoise uses 480-sample / 10 ms frames at 48 kHz. The recorder supplies
+    // 960-sample Opus frames, so process two neural frames per call.
+    private val neuralDenoiser: Rnnoise? = if (
+        settings.neuralNoiseReductionEnabled && config.profile != VoiceRecordingProfile.ORIGINAL
+    ) runCatching { createRnnoise() }.getOrNull() else null
+    val isNeuralNoiseReductionActive: Boolean get() = neuralDenoiser != null
+    private val neuralInput = FloatArray(RNNOISE_FRAME_SAMPLES)
+    private val neuralOutput = FloatArray(RNNOISE_FRAME_SAMPLES)
+
+    fun close() {
+        runCatching { neuralDenoiser?.close() }
+    }
+
+    private fun processNeuralNoiseReduction(samples: ShortArray) {
+        val denoiser = neuralDenoiser ?: return
+        var offset = 0
+        while (offset + RNNOISE_FRAME_SAMPLES <= samples.size) {
+            for (i in 0 until RNNOISE_FRAME_SAMPLES) {
+                neuralInput[i] = samples[offset + i] / 32768f
+            }
+            denoiser.processFrame(neuralInput, neuralOutput)
+            for (i in 0 until RNNOISE_FRAME_SAMPLES) {
+                samples[offset + i] = (neuralOutput[i] * 32767f)
+                    .toInt().coerceIn(-32768, 32767).toShort()
+            }
+            offset += RNNOISE_FRAME_SAMPLES
+        }
+    }
     private val highPass = if (settings.highPassEnabled) Biquad.highPass(SAMPLE_RATE, 78f) else null
     private val characterHighPass = when (settings.voiceCharacter) {
         VoiceCharacter.WARM -> Biquad.highPass(SAMPLE_RATE, 58f)
@@ -126,6 +156,7 @@ internal class PcmAudioProcessor(
 
     fun processInPlace(samples: ShortArray) {
         if (config.profile == VoiceRecordingProfile.ORIGINAL) return
+        processNeuralNoiseReduction(samples)
 
         for (index in samples.indices) {
             val raw = samples[index] / 32768f
@@ -298,5 +329,6 @@ internal class PcmAudioProcessor(
 
     private companion object {
         const val SAMPLE_RATE = 48_000f
+        const val RNNOISE_FRAME_SAMPLES = 480
     }
 }
