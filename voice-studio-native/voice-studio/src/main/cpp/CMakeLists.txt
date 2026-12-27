@@ -10,6 +10,14 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(webrtc_apm_source)
 
+# The extraction's UNIX source filter accidentally retains Apple/libevent task queues.
+# Linux uses the stdlib task queue; remove only those two unrelated translation units.
+if(UNIX AND NOT APPLE AND NOT ANDROID)
+    get_target_property(_webrtc_apm_sources webrtc_apm SOURCES)
+    list(FILTER _webrtc_apm_sources EXCLUDE REGEX "task_queue_(gcd|libevent)[.]cc$")
+    set_property(TARGET webrtc_apm PROPERTY SOURCES "${_webrtc_apm_sources}")
+endif()
+
 # The pinned extraction omits <cstddef> in this AEC3 header although it uses
 # the global size_t type. Apply a minimal deterministic compatibility fix.
 set(_clockdrift_header "${webrtc_apm_source_SOURCE_DIR}/modules/audio_processing/aec3/clockdrift_detector.h")
