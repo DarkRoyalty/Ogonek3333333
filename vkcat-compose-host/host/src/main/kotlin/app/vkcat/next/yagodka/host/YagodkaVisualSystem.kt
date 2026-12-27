@@ -14,7 +14,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import app.vkcat.next.CatApplication
+import app.vkcat.next.network.RemoteImages
 
 internal object YagodkaColors {
     const val BACKGROUND = 0xFF0E0810.toInt()
@@ -104,7 +104,7 @@ internal fun avatarView(
     context: Context,
     url: String?,
     sizeDp: Float,
-    images: CatApplication.Images? = null,
+    images: RemoteImages? = null,
     ring: Boolean = false
 ): FrameLayout {
     val size = dp(context, sizeDp)
