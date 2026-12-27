@@ -389,6 +389,7 @@ internal class YagodkaScreenRenderer(
             })
         }
         composer.addView(input, LinearLayout.LayoutParams(0, dp(context, 38f), 1f))
+        composer.addView(actionButton("＋") { activity.openAttachmentPicker() }, LinearLayout.LayoutParams(dp(context, 34f), dp(context, 34f)))
         composer.addView(actionButton("☺") { input.append("☺") }, LinearLayout.LayoutParams(dp(context, 34f), dp(context, 34f)))
         composer.addView(actionButton("●") { activity.openVoiceStudio(activity.currentPeerId()) }, LinearLayout.LayoutParams(dp(context, 34f), dp(context, 34f)).apply { leftMargin = dp(context, 3f) })
         composer.addView(actionButton("➤") {
