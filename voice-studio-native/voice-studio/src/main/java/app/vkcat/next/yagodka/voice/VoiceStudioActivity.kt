@@ -41,7 +41,6 @@ class VoiceStudioActivity : Activity() {
     private lateinit var noise: Switch
     private lateinit var echo: Switch
     private lateinit var agc: Switch
-    private lateinit var eqEnabled: Switch
     private lateinit var highPass: Switch
     private lateinit var compressorEnabled: Switch
     private lateinit var gateEnabled: Switch
@@ -52,7 +51,6 @@ class VoiceStudioActivity : Activity() {
     private lateinit var compressorRelease: SeekBar
     private lateinit var compressorMakeup: SeekBar
     private lateinit var gateThreshold: SeekBar
-    private val eqBars = mutableListOf<SeekBar>()
     private lateinit var recordButton: Button
     private lateinit var pauseButton: Button
 
@@ -117,24 +115,6 @@ class VoiceStudioActivity : Activity() {
                 })
         }
         root.addView(presets)
-
-        root.addView(sectionTitle("ЭКВАЛАЙЗЕР · 8 ПОЛОС", "Меняет тембр голоса до кодирования сообщения"))
-        val eqCard = card()
-        eqEnabled = switchRow(eqCard, "Включить эквалайзер", "Управляет восемью частотными полосами.", "dsp_eq_enabled", true)
-        val descriptions = listOf(
-            "80 Hz · гул и вибрации", "160 Hz · плотность низа",
-            "315 Hz · тепло / мутность", "630 Hz · корпус голоса",
-            "1.25 kHz · разборчивость", "2.5 kHz · присутствие",
-            "5 kHz · чёткость согласных", "10 kHz · воздушность",
-        )
-        val defaults = loadDsp().equalizerDb
-        descriptions.forEachIndexed { index, description ->
-            eqBars += sliderRow(
-                eqCard, description,
-                (defaults[index] + 12f).toInt().coerceIn(0, 24), 24, "dsp_eq_$index",
-            ) { "${it - 12} dB" }
-        }
-        root.addView(eqCard, matchWidth())
 
         root.addView(sectionTitle("КОМПРЕССОР", "Сглаживает разницу между тихими и громкими фразами"))
         val compCard = card()
@@ -211,14 +191,10 @@ class VoiceStudioActivity : Activity() {
 
     private fun applyPreset(name: String) {
         val dsp = VoiceDspSettings.preset(name)
-        eqEnabled.isChecked = dsp.equalizerEnabled
         highPass.isChecked = dsp.highPassEnabled
         compressorEnabled.isChecked = dsp.compressorEnabled
         gateEnabled.isChecked = dsp.noiseGateEnabled
         limiterEnabled.isChecked = dsp.limiterEnabled
-        eqBars.forEachIndexed { index, bar ->
-            bar.progress = (dsp.equalizerDb[index] + 12f).toInt().coerceIn(0, 24)
-        }
         compressorThreshold.progress = (dsp.compressorThresholdDb + 36f).toInt().coerceIn(0, 30)
         compressorRatio.progress = ((dsp.compressorRatio - 1f) * 10f).toInt().coerceIn(0, 70)
         compressorAttack.progress = (dsp.compressorAttackMs - 1f).toInt().coerceIn(0, 49)
@@ -230,8 +206,8 @@ class VoiceStudioActivity : Activity() {
     }
 
     private fun currentDsp() = VoiceDspSettings(
-        equalizerEnabled = eqEnabled.isChecked,
-        equalizerDb = eqBars.map { (it.progress - 12).toFloat() },
+        equalizerEnabled = false,
+        equalizerDb = List(8) { 0f },
         highPassEnabled = highPass.isChecked,
         compressorEnabled = compressorEnabled.isChecked,
         compressorThresholdDb = (-36 + compressorThreshold.progress).toFloat(),
@@ -247,10 +223,8 @@ class VoiceStudioActivity : Activity() {
     private fun loadDsp(): VoiceDspSettings {
         val defaults = VoiceDspSettings()
         return VoiceDspSettings(
-            equalizerEnabled = prefs.getBoolean("dsp_eq_enabled", defaults.equalizerEnabled),
-            equalizerDb = VoiceDspSettings.BAND_FREQUENCIES.indices.map { index ->
-                prefs.getFloat("dsp_eq_$index", defaults.equalizerDb[index]).coerceIn(-12f, 12f)
-            },
+            equalizerEnabled = false,
+            equalizerDb = List(8) { 0f },
             highPassEnabled = prefs.getBoolean("dsp_highpass", defaults.highPassEnabled),
             compressorEnabled = prefs.getBoolean("dsp_comp_enabled", defaults.compressorEnabled),
             compressorThresholdDb = (-36 + prefs.getInt("dsp_threshold", 18)).toFloat().coerceIn(-36f, -6f),
@@ -265,10 +239,9 @@ class VoiceStudioActivity : Activity() {
     }
 
     private fun saveDsp() {
-        if (!::eqEnabled.isInitialized || eqBars.size != 8) return
+        if (!::highPass.isInitialized || !::compressorEnabled.isInitialized || !::gateEnabled.isInitialized || !::limiterEnabled.isInitialized) return
         val dsp = runCatching { currentDsp() }.getOrNull() ?: return
         val edit = prefs.edit()
-            .putBoolean("dsp_eq_enabled", dsp.equalizerEnabled)
             .putBoolean("dsp_highpass", dsp.highPassEnabled)
             .putBoolean("dsp_comp_enabled", dsp.compressorEnabled)
             .putInt("dsp_threshold", (dsp.compressorThresholdDb + 36f).toInt())
@@ -279,7 +252,6 @@ class VoiceStudioActivity : Activity() {
             .putBoolean("dsp_gate", dsp.noiseGateEnabled)
             .putInt("dsp_gate_threshold", (dsp.noiseGateThresholdDb + 72f).toInt())
             .putBoolean("dsp_limiter", dsp.limiterEnabled)
-        dsp.equalizerDb.forEachIndexed { index, value -> edit.putFloat("dsp_eq_$index", value) }
         edit.apply()
     }
 
