@@ -14,7 +14,7 @@ EXPECTED = {
     "app/vkcat/next/yagodka/host/VkCatYagodkaHostActivity.class",
     "app/vkcat/next/yagodka/host/YagodkaScreenRenderer.class",
     "app/vkcat/next/yagodka/host/VkCatControllerBridge.class",
-    "app/vkcat/next/yagodka/host/YagodkaHostSettingsAction.class",
+    "app/vkcat/next/yagodka/host/YagodkaMainEntry.class",
 }
 FORBIDDEN_PREFIXES = (
     "androidx/compose/",
