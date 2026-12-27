@@ -123,13 +123,15 @@ internal class YagodkaScreenRenderer(
             gravity = Gravity.CENTER_VERTICAL
         }
         val bannerText = vertical(context)
-        bannerText.addView(label(context, "YAGODKA NEXT", 10f, 0xCCFFFFFF.toInt(), true))
-        bannerText.addView(label(context, profile?.user?.displayName?.takeIf { it.isNotBlank() } ?: "Ваш профиль VK", 19f, Color.WHITE, true).apply {
+        bannerText.addView(label(context, "ДОБРО ПОЖАЛОВАТЬ", 10f, 0xCCFFFFFF.toInt(), true))
+        bannerText.addView(label(context, "в YAGODKA NEXT ♡", 20f, Color.WHITE, true).apply {
             setPadding(0, dp(context, 5f), 0, dp(context, 4f))
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
         })
-        bannerText.addView(label(context, profile?.status?.takeIf { it.isNotBlank() } ?: "Главная • сообщения • сообщества", 11f, 0xFFF9EAF6.toInt()))
+        bannerText.addView(label(
+            context,
+            profile?.user?.displayName?.takeIf { it.isNotBlank() }?.let { "Рады видеть, $it ♡" } ?: "Твоя новая VK. Тут красиво. ♡",
+            12f, 0xFFF9EAF6.toInt()
+        ))
         val userRow = horizontal(context).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(context, 11f), 0, 0)
