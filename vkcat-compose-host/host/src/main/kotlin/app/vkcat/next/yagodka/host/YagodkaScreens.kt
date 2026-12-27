@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.Intent
 import android.content.ClipboardManager
 import android.content.Context
+import android.net.Uri
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.text.Editable
@@ -720,13 +721,27 @@ internal class YagodkaScreenRenderer(
             }
         }
         body.addView(section("Разделы"))
-        addProfileMenu(body, "♙", "Друзья", null)
+        addProfileMenu(body, "♙", "Друзья") {
+            val ownerId = profile?.user?.id
+            if (ownerId == null || ownerId <= 0L) {
+                activity.showMessage("Не удалось определить владельца профиля.")
+            } else {
+                openVkPeople("https://vk.com/friends?id=$ownerId")
+            }
+        }
         addProfileMenu(body, "▧", "Фотографии") {
             activity.feedSection = NewsfeedSection.PHOTOS
             bridge.selectFeedSection(NewsfeedSection.PHOTOS)
             activity.navigate(HostPage.FEED)
         }
-        addProfileMenu(body, "♡", "Подписки", null)
+        addProfileMenu(body, "♡", "Подписки") {
+            val ownerId = profile?.user?.id
+            if (ownerId == null || ownerId <= 0L) {
+                activity.showMessage("Не удалось определить владельца профиля.")
+            } else {
+                openVkPeople("https://vk.com/friends?id=$ownerId&section=following")
+            }
+        }
         addProfileMenu(body, "🎙", "Voice Studio") { activity.navigate(HostPage.VOICE) }
         body.addView(section("Записи на стене"))
         when {
@@ -982,7 +997,13 @@ internal class YagodkaScreenRenderer(
         addSettingsRow(body, "◈", "Приватность", "Настройки статуса, прочтения и набора текста") { showPrivacyDialog() }
         addSettingsRow(body, "🎙", "Голосовые сообщения", "Профили обработки и качество записи") { activity.openVoiceStudio() }
         addSettingsSwitch(body, "▣", "Мини-приложения", bridge.integrations.miniApps) { bridge.integrations.miniApps = it }
-        addSettingsRow(body, "▱", "Память и данные", "Раздел host пока не подключён", null)
+        val cacheBytes = cacheDirectories().sumOf(::directoryBytes)
+        addSettingsRow(
+            body,
+            "▱",
+            "Память и данные",
+            "Кэш приложения: ${formatStorageBytes(cacheBytes)}"
+        ) { showStorageDialog() }
         val version = appVersion()
         addSettingsRow(body, "ⓘ", "О приложении", version) { activity.navigate(HostPage.ABOUT) }
         body.addView(glassCard(context, 18f, 14f).apply {
@@ -992,6 +1013,76 @@ internal class YagodkaScreenRenderer(
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 13f) })
         root.addView(scroll(body), LinearLayout.LayoutParams(-1, 0, 1f))
         return root
+    }
+
+
+    private fun cacheDirectories(): List<java.io.File> =
+        listOfNotNull(context.cacheDir, context.externalCacheDir)
+
+    private fun directoryBytes(file: java.io.File): Long {
+        if (!file.exists()) return 0L
+        return runCatching {
+            if (file.isFile) file.length()
+            else file.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+        }.getOrDefault(0L)
+    }
+
+    private fun formatStorageBytes(bytes: Long): String {
+        if (bytes < 1024L) return "$bytes Б"
+        val units = listOf("КБ", "МБ", "ГБ")
+        var value = bytes.toDouble()
+        var unit = -1
+        do {
+            value /= 1024.0
+            unit++
+        } while (value >= 1024.0 && unit < units.lastIndex)
+        return String.format(Locale.getDefault(), "%.1f %s", value, units[unit])
+    }
+
+    private fun showStorageDialog() {
+        val directories = cacheDirectories()
+        val internalBytes = directories.firstOrNull()?.let(::directoryBytes) ?: 0L
+        val externalBytes = directories.getOrNull(1)?.let(::directoryBytes) ?: 0L
+        val total = internalBytes + externalBytes
+        val details = vertical(context, 8f).apply {
+            setPadding(dp(context, 18f), dp(context, 8f), dp(context, 18f), dp(context, 8f))
+            addView(label(context, "Внутренний кэш: ${formatStorageBytes(internalBytes)}", 13f, YagodkaColors.TEXT))
+            addView(label(context, "Внешний кэш: ${formatStorageBytes(externalBytes)}", 13f, YagodkaColors.TEXT))
+            addView(label(context, "Всего можно очистить: ${formatStorageBytes(total)}", 13f, YagodkaColors.PINK, true))
+            addView(label(
+                context,
+                "Будут удалены только временные файлы кэша. Аккаунты, авторизация, настройки, переписки, записи Voice Studio и очередь отправки не затрагиваются.",
+                11f,
+                YagodkaColors.MUTED
+            ))
+        }
+        AlertDialog.Builder(context)
+            .setTitle("Память и данные")
+            .setView(details)
+            .setNeutralButton("Обновить") { _, _ -> activity.invalidateHost(); showStorageDialog() }
+            .setNegativeButton("Закрыть", null)
+            .setPositiveButton("Очистить кэш") { _, _ ->
+                val cleared = directories.fold(true) { success, directory ->
+                    val result = runCatching {
+                        directory.listFiles()?.all { child -> child.deleteRecursively() } ?: true
+                    }.getOrDefault(false)
+                    success && result
+                }
+                activity.showMessage(
+                    if (cleared) "Кэш очищен. Данные аккаунта сохранены."
+                    else "Часть кэша не удалось удалить."
+                )
+                activity.invalidateHost()
+            }
+            .show()
+    }
+
+    private fun openVkPeople(url: String) {
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        }.onFailure {
+            activity.showMessage("Не удалось открыть список VK: ${it.message ?: "ошибка"}")
+        }
     }
 
     private fun showPrivacyDialog() {
