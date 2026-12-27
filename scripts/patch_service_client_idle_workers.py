@@ -22,7 +22,8 @@ timer = """    invoke-virtual {p1, p2}, Ljava/util/concurrent/ScheduledThreadPoo
     const-wide/16 p2, 0x1e
     sget-object v0, Ljava/util/concurrent/TimeUnit;->SECONDS:Ljava/util/concurrent/TimeUnit;
     invoke-virtual {p1, p2, p3, v0}, Ljava/util/concurrent/ScheduledThreadPoolExecutor;->setKeepAliveTime(JLjava/util/concurrent/TimeUnit;)V
-    invoke-virtual {p1, p2}, Ljava/util/concurrent/ScheduledThreadPoolExecutor;->allowCoreThreadTimeOut(Z)V
+    const/4 p4, 0x1
+    invoke-virtual {p1, p4}, Ljava/util/concurrent/ScheduledThreadPoolExecutor;->allowCoreThreadTimeOut(Z)V
 """
 if "->allowCoreThreadTimeOut(Z)V" in text:
     print("ServiceClient idle timeout already installed.")
