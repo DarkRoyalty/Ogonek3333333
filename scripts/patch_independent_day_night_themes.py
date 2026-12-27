@@ -113,6 +113,13 @@ store_text = r""".class public final Lapp/vkcat/next/ui/ThemeModeStore;
     move-result v6
     if-eqz v6, :apply_theme
 
+    invoke-virtual {v7}, Lapp/vkcat/next/domain/Appearance;->getBackground()Lapp/vkcat/next/domain/BackgroundStyle;
+    move-result-object v8
+    invoke-virtual {v8}, Lapp/vkcat/next/domain/BackgroundStyle;->getKind()Lapp/vkcat/next/domain/BackgroundKind;
+    move-result-object v8
+    sget-object v9, Lapp/vkcat/next/domain/BackgroundKind;->PHOTO:Lapp/vkcat/next/domain/BackgroundKind;
+    if-ne v8, v9, :done
+
     invoke-virtual {v3}, Lapp/vkcat/next/domain/Preferences;->getWallpaperId()Ljava/lang/String;
     move-result-object v6
     invoke-virtual {v5}, Lapp/vkcat/next/domain/SavedTheme;->getWallpaperId()Ljava/lang/String;
