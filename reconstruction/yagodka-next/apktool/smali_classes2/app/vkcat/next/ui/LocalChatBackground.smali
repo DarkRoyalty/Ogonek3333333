@@ -83,6 +83,7 @@
     move-result-object p1
 
     iput-object p1, p0, Lapp/vkcat/next/ui/LocalChatBackground;->prefs:Landroid/content/SharedPreferences;
+    move-object v1, p2
 
     .line 14
     new-instance p1, Ljava/lang/StringBuilder;
@@ -119,7 +120,7 @@
 
     const-string p2, "_0"
 
-    invoke-virtual {p1, p2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {p1, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
     move-result-object p1
 
