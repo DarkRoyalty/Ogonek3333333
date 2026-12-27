@@ -377,7 +377,6 @@ class VoiceStudioActivity : Activity() {
                 isChecked = index == selected
                 buttonTintList = android.content.res.ColorStateList.valueOf(C_PINK)
                 background = rounded(if (isChecked) C_PINK_DARK else C_SURFACE, C_BORDER)
-                setOnClickListener { this@apply.check(id) }
             }
             addView(radio, matchWidth().apply { bottomMargin = dp(6) })
         }
