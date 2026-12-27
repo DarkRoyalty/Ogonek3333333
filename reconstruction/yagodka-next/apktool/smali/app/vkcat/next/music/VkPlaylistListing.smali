@@ -421,7 +421,7 @@
 
     const/4 v4, 0x2
 
-    const-string v5, "VK CAT 2.2.4-test"
+    const-string v5, "YAGODKA NEXT 2.0"
 
     const/16 v6, 0x20
 
