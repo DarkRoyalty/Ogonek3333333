@@ -166,7 +166,7 @@ public final class CatalogVideoLibraryDownloads implements AutoCloseable {
                 final List list = (List) pair.component1();
                 Long l = (Long) pair.component2();
                 if (list.isEmpty()) {
-                    negativeButton.setMessage("Здесь пока нет видео, сохранённых VK CAT.");
+                    negativeButton.setMessage("Здесь пока нет видео, сохранённых YAGODKA NEXT.");
                 } else {
                     List list2 = list;
                     ArrayList arrayList = new ArrayList(CollectionsKt.collectionSizeOrDefault(list2, 10));
