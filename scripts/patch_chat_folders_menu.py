@@ -17,7 +17,7 @@ if "ChatFoldersMenuLambda" not in text:
     sget-object v7, Lapp/vkcat/next/domain/chats/ChatDialogAction;->FOLDER:Lapp/vkcat/next/domain/chats/ChatDialogAction;
     new-instance v8, Lapp/vkcat/next/ui/ChatFoldersMenuLambda;
     invoke-direct {v8, p0, p1}, Lapp/vkcat/next/ui/ChatFoldersMenuLambda;-><init>(Lapp/vkcat/next/ui/LiveChatsPage;Lapp/vkcat/next/domain/service/VkConversation;)V
-    const-string v9, "\\u041f\\u0430\\u043f\\u043a\\u0438 \\u0434\\u0438\\u0430\\u043b\\u043e\\u0433\\u0430"
+    const-string v9, "\u041f\u0430\u043f\u043a\u0438 \u0434\u0438\u0430\u043b\u043e\u0433\u0430"
     invoke-direct {v6, v7, v9, v8}, Lapp/vkcat/next/ui/ChatDialogMenuItem;-><init>(Lapp/vkcat/next/domain/chats/ChatDialogAction;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
     invoke-interface {v0, v6}, Ljava/util/Collection;->add(Ljava/lang/Object;)Z
 
@@ -68,21 +68,21 @@ dialog_source = r""".class public final Lapp/vkcat/next/ui/ChatFoldersDialog;
     invoke-direct {v0, p0}, Landroid/widget/EditText;-><init>(Landroid/content/Context;)V
     const/4 v1, 0x1
     invoke-virtual {v0, v1}, Landroid/widget/EditText;->setSingleLine(Z)V
-    const-string v1, "\\u041d\\u0430\\u0437\\u0432\\u0430\\u043d\\u0438\\u0435 \\u043f\\u0430\\u043f\\u043a\\u0438"
+    const-string v1, "\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435 \u043f\u0430\u043f\u043a\u0438"
     invoke-virtual {v0, v1}, Landroid/widget/EditText;->setHint(Ljava/lang/CharSequence;)V
     new-instance v1, Lapp/vkcat/next/ui/ChatFoldersDialog$SaveListener;
     invoke-direct {v1, p0, p1, p2, v0}, Lapp/vkcat/next/ui/ChatFoldersDialog$SaveListener;-><init>(Landroid/content/Context;JLandroid/widget/EditText;)V
     new-instance v2, Landroid/app/AlertDialog$Builder;
     invoke-direct {v2, p0}, Landroid/app/AlertDialog$Builder;-><init>(Landroid/content/Context;)V
-    const-string v3, "\\u041f\\u0430\\u043f\\u043a\\u0430 \\u0434\\u043b\\u044f \\u0447\\u0430\\u0442\\u0430"
+    const-string v3, "\u041f\u0430\u043f\u043a\u0430 \u0434\u043b\u044f \u0447\u0430\u0442\u0430"
     invoke-virtual {v2, v3}, Landroid/app/AlertDialog$Builder;->setTitle(Ljava/lang/CharSequence;)Landroid/app/AlertDialog$Builder;
     move-result-object v2
     invoke-virtual {v2, v0}, Landroid/app/AlertDialog$Builder;->setView(Landroid/view/View;)Landroid/app/AlertDialog$Builder;
     move-result-object v2
-    const-string v3, "\\u0414\\u043e\\u0431\\u0430\\u0432\\u0438\\u0442\\u044c / \\u0443\\u0431\\u0440\\u0430\\u0442\\u044c"
+    const-string v3, "\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c / \u0443\u0431\u0440\u0430\u0442\u044c"
     invoke-virtual {v2, v3, v1}, Landroid/app/AlertDialog$Builder;->setPositiveButton(Ljava/lang/CharSequence;Landroid/content/DialogInterface$OnClickListener;)Landroid/app/AlertDialog$Builder;
     move-result-object v2
-    const-string v3, "\\u041e\\u0442\\u043c\\u0435\\u043d\\u0430"
+    const-string v3, "\u041e\u0442\u043c\u0435\u043d\u0430"
     const/4 v4, 0x0
     invoke-virtual {v2, v3, v4}, Landroid/app/AlertDialog$Builder;->setNegativeButton(Ljava/lang/CharSequence;Landroid/content/DialogInterface$OnClickListener;)Landroid/app/AlertDialog$Builder;
     move-result-object v2
