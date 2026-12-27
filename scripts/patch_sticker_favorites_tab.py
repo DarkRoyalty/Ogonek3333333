@@ -144,6 +144,7 @@ if "method public static filter(" not in s:
     return-object v0
 .end method
 """
+    store.write_text(s, encoding="utf-8")
 
 # The tab's click callback is a tiny Function0 adapter.
 if not lambda_file.exists():
