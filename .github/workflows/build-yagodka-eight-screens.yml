@@ -10,6 +10,7 @@ on:
       - "vkcat-compose-host/**"
       - "scripts/extract_vkcat_abi.py"
       - "scripts/integrate_voice_studio.py"
+      - "scripts/integrate_yagodka_shell.py"
       - "scripts/package_yagodka_host.py"
       - ".github/workflows/build-yagodka-eight-screens.yml"
   workflow_dispatch:
@@ -140,14 +141,24 @@ jobs:
             mv "$ROOT/smali_classes2/com/airbnb/lottie" "$ROOT/smali_classes4/com/airbnb/lottie"
           fi
           python scripts/integrate_voice_studio.py "$ROOT"
+          python scripts/integrate_yagodka_shell.py "$ROOT"
           grep -q "VoiceStudioSettingsAction" "$ROOT/smali_classes4/app/vkcat/next/ui/SettingsScreensKt.smali"
-          grep -q "YagodkaHostSettingsAction" "$ROOT/smali_classes4/app/vkcat/next/ui/SettingsScreensKt.smali"
+          grep -q "YagodkaMainEntry;->redirectIfAuthenticated" "$ROOT/smali_classes2/app/vkcat/next/ui/MainActivity.smali"
+          if grep -q "YagodkaHostSettingsAction" "$ROOT/smali_classes4/app/vkcat/next/ui/SettingsScreensKt.smali"; then
+            echo "Legacy Settings launcher must not be present"
+            exit 1
+          fi
           grep -q "app.vkcat.next.yagodka.voice.VoiceStudioActivity" "$ROOT/AndroidManifest.xml"
           grep -q "app.vkcat.next.yagodka.host.VkCatYagodkaHostActivity" "$ROOT/AndroidManifest.xml"
           grep -q "voice_studio" "$ROOT/res/xml/report_paths.xml"
 
-      - name: Rebuild, append native DEX files and sign test APK
+      - name: Rebuild, append native DEX files and sign update APK with the permanent YAGODKA key
         shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           java -jar "$RUNNER_TEMP/apktool.jar" b reconstruction/yagodka-next/apktool -o work/yagodka-unsigned.apk
@@ -159,21 +170,30 @@ jobs:
           fi
 
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -p 4 work/yagodka-unsigned.apk work/yagodka-aligned.apk
-          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/yagodka-eight-screens-test.keystore" \
-            -storepass android -keypass android -alias yagodka-eight-screens \
-            -dname "CN=YAGODKA NEXT Test,O=YAGODKA,C=FR" -keyalg RSA -keysize 2048 -validity 3650
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/yagodka-main.keystore"
+          keytool -list -keystore "$RUNNER_TEMP/yagodka-main.keystore" \
+            -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
 
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --verbose \
-            --ks "$RUNNER_TEMP/yagodka-eight-screens-test.keystore" \
-            --ks-pass pass:android --key-pass pass:android \
+            --ks "$RUNNER_TEMP/yagodka-main.keystore" \
+            --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
             --out work/YAGODKA-NEXT-2.0-eight-screens-test.apk work/yagodka-aligned.apk
 
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs \
             work/YAGODKA-NEXT-2.0-eight-screens-test.apk | tee work/report/signature.txt
+          ACTUAL_CERT_SHA256="$(sed -n 's/.*SHA-256 digest: //p' work/report/signature.txt | head -1 | tr -d ' :' | tr '[:upper:]' '[:lower:]')"
+          test "$ACTUAL_CERT_SHA256" = "3a60929f29f67f222a301539dad1554fc03f01ac87b373889537eb65fca1a05c"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging \
             work/YAGODKA-NEXT-2.0-eight-screens-test.apk | tee work/report/package.txt
           grep -Fq "application-label:'YAGODKA NEXT 2.0'" work/report/package.txt
           grep -Fq "versionName='YAGODKA NEXT 2.0'" work/report/package.txt
+          grep -Fq "versionCode='11'" work/report/package.txt
+          grep -Fq "package: name='app.vkcat.next'" work/report/package.txt
           unzip -t work/YAGODKA-NEXT-2.0-eight-screens-test.apk > work/report/zip-integrity.txt
           unzip -l work/YAGODKA-NEXT-2.0-eight-screens-test.apk | grep -E 'classes[0-9]*[.]dex' | tee work/report/dex-files.txt
           grep -q 'classes5.dex' work/report/dex-files.txt
