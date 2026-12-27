@@ -19,6 +19,8 @@ if "globalKey:Ljava/lang/String;" not in text:
         ".field private final key:Ljava/lang/String;\n\n.field private final globalKey:Ljava/lang/String;\n",
         1,
     )
+    prefs_anchor = "    iput-object p1, p0, Lapp/vkcat/next/ui/LocalChatBackground;->prefs:Landroid/content/SharedPreferences;\\n"
+    text = text.replace(prefs_anchor, prefs_anchor + "    move-object v1, p2\\n", 1)
     anchor = "    iput-object p1, p0, Lapp/vkcat/next/ui/LocalChatBackground;->key:Ljava/lang/String;\n"
     insert = anchor + """
     new-instance p1, Ljava/lang/StringBuilder;
@@ -31,7 +33,7 @@ if "globalKey:Ljava/lang/String;" not in text:
 
     const-string p2, "_0"
 
-    invoke-virtual {p1, p2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {p1, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
     move-result-object p1
 
