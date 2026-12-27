@@ -85,7 +85,8 @@ endif()
 if(ANDROID)
     set(_platform_thread_types_file "${webrtc_apm_source_SOURCE_DIR}/rtc_base/platform_thread_types.cc")
     file(READ "${_platform_thread_types_file}" _platform_thread_types_content)
-    if(NOT _platform_thread_types_content MATCHES "#include <sys/prctl[.]h>")
+    string(FIND "${_platform_thread_types_content}" "#if defined(WEBRTC_ANDROID)" _android_prctl_guard)
+    if(_android_prctl_guard EQUAL -1)
         string(REPLACE
             "#include \"rtc_base/platform_thread_types.h\""
             "#include \"rtc_base/platform_thread_types.h\"\n#if defined(WEBRTC_ANDROID)\n#include <sys/prctl.h>\n#endif"
