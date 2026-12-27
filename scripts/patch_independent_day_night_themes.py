@@ -233,7 +233,7 @@ resume_patch = """    invoke-super {p0}, Landroidx/activity/ComponentActivity;->
 
     .line 754
 """
-if "ThemeModeStore;->applyForCurrentMode" not in main_text:
+if "ThemeModeStore;->applyForCurrentMode" not in main_text.split(".method protected onResume()V", 1)[1]:
     if resume_anchor not in main_text:
         raise SystemExit("MainActivity onResume anchor missing; refusing partial theme mode patch.")
     main_text = main_text.replace(resume_anchor, resume_patch, 1)
