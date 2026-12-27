@@ -28,6 +28,8 @@ on:
       - "scripts/patch_service_client_idle_workers.py"
       - "scripts/patch_snapshot_theme_merge_by_id.py"
       - "scripts/validate_theme_merge.py"
+      - "scripts/patch_independent_day_night_themes.py"
+      - "scripts/validate_theme_system.py"
       - ".github/workflows/build-vkid-diagnostics.yml"
   workflow_dispatch:
 
@@ -157,6 +159,8 @@ jobs:
           python scripts/patch_service_client_idle_workers.py "$ROOT"
           python scripts/patch_snapshot_theme_merge_by_id.py "$ROOT"
           python scripts/validate_theme_merge.py "$ROOT"
+          python scripts/patch_independent_day_night_themes.py "$ROOT"
+          python scripts/validate_theme_system.py "$ROOT"
           python scripts/validate_performance_lifecycle.py reconstruction/yagodka-next
           python scripts/replace_clips_with_notifications.py "$ROOT"
           python scripts/patch_chat_wallpapers.py "$ROOT"
