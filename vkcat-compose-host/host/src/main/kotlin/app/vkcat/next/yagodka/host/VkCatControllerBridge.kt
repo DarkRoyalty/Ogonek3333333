@@ -10,6 +10,7 @@ import app.vkcat.next.domain.service.VkConversation
 import app.vkcat.next.domain.service.VkGroup
 import app.vkcat.next.domain.service.VkMessage
 import app.vkcat.next.domain.service.VkPost
+import app.vkcat.next.domain.service.VkUser
 import app.vkcat.next.network.LiveCommunitiesController
 import app.vkcat.next.network.LiveFeedController
 import app.vkcat.next.network.LiveMessagesController
@@ -20,12 +21,9 @@ import app.vkcat.next.voice.VoicePlaybackSession
 
 /**
  * Typed facade over the one CatApplication instance owned by VK CAT.
- *
- * This class never constructs a service, API client, repository, or controller.
- * It only exposes the already-created application-scoped objects and forwards
- * operations to them.
+ * No API client, repository, or controller is created here.
  */
-class VkCatControllerBridge(private val app: CatApplication) {
+internal class VkCatControllerBridge(private val app: CatApplication) {
     val messages: LiveMessagesController get() = app.liveMessages
     val feed: LiveFeedController get() = app.feed
     val profile: UserProfileController get() = app.userProfiles
@@ -35,17 +33,12 @@ class VkCatControllerBridge(private val app: CatApplication) {
     val repository: LocalRepository get() = app.repository
     val integrations: IntegrationPreferences get() = app.integrations
 
-    fun observeMessages(changed: () -> Unit): AutoCloseable = messages.observe(changed)
-    fun observeFeed(changed: () -> Unit): AutoCloseable = feed.observe(changed)
-    fun observeProfile(changed: () -> Unit): AutoCloseable = profile.observe(changed)
-    fun observeCommunities(changed: () -> Unit): AutoCloseable = communities.observe(changed)
-
     fun observeAll(changed: () -> Unit): AutoCloseable {
         val handles = listOf(
-            observeMessages(changed),
-            observeFeed(changed),
-            observeProfile(changed),
-            observeCommunities(changed)
+            messages.observe(changed),
+            feed.observe(changed),
+            profile.observe(changed),
+            communities.observe(changed)
         )
         return AutoCloseable { handles.forEach { runCatching { it.close() } } }
     }
@@ -54,8 +47,7 @@ class VkCatControllerBridge(private val app: CatApplication) {
     fun openConversation(peerId: Long) = messages.open(peerId)
     fun closeConversation(peerId: Long) = messages.conversationClosed(peerId)
     fun setMessagesVisible(visible: Boolean, history: Boolean) = messages.visible(visible, history)
-    fun updateHistoryViewport(peerId: Long, atBottom: Boolean) =
-        messages.historyViewport(peerId, atBottom)
+    fun updateHistoryViewport(peerId: Long, atBottom: Boolean) = messages.historyViewport(peerId, atBottom)
     fun refreshHistory() = messages.refreshHistory()
     fun sendMessage(text: String, attachments: List<String> = emptyList()): String =
         messages.sendFromUser(text, attachments, null, null) ?: ""
@@ -65,7 +57,6 @@ class VkCatControllerBridge(private val app: CatApplication) {
     fun retryFeed() = feed.retry()
     fun selectFeedSection(section: NewsfeedSection) = feed.selectSection(section)
 
-    fun openProfile(userId: Long) = profile.open(userId)
     fun ensureProfileLoaded() = profile.ensureLoaded()
     fun refreshProfile() = profile.refresh()
     fun retryProfile() = profile.retryProfile()
@@ -91,6 +82,8 @@ class VkCatControllerBridge(private val app: CatApplication) {
 
     fun feedSnapshot() = FeedSnapshot(
         items = feed.items,
+        profiles = feed.profiles,
+        groups = feed.groups,
         section = feed.section,
         canLoadMore = feed.canLoadMore
     )
@@ -104,11 +97,15 @@ class VkCatControllerBridge(private val app: CatApplication) {
     fun communitiesSnapshot() = CommunitiesSnapshot(
         groups = communities.groups,
         posts = communities.posts,
-        selected = communities.selected
+        selected = communities.selected,
+        canLoadMore = communities.nextGroups != null,
+        busy = communities.busy,
+        loaded = communities.loaded,
+        failure = communities.failure
     )
 }
 
-data class MessagesSnapshot(
+internal data class MessagesSnapshot(
     val conversations: List<VkConversation>,
     val messages: List<VkMessage>,
     val listLoaded: Boolean,
@@ -120,20 +117,26 @@ data class MessagesSnapshot(
     val sendFailure: ServiceFailure?
 )
 
-data class FeedSnapshot(
+internal data class FeedSnapshot(
     val items: List<FeedEntry>,
+    val profiles: Map<Long, VkUser>,
+    val groups: Map<Long, VkGroup>,
     val section: NewsfeedSection,
     val canLoadMore: Boolean
 )
 
-data class ProfileSnapshot(
+internal data class ProfileSnapshot(
     val profile: UserProfile?,
     val posts: List<FeedEntry>,
     val failure: ServiceFailure?
 )
 
-data class CommunitiesSnapshot(
+internal data class CommunitiesSnapshot(
     val groups: List<VkGroup>,
     val posts: List<VkPost>,
-    val selected: VkGroup?
+    val selected: VkGroup?,
+    val canLoadMore: Boolean,
+    val busy: Boolean,
+    val loaded: Boolean,
+    val failure: ServiceFailure?
 )
