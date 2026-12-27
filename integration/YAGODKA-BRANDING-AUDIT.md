@@ -76,3 +76,17 @@ No changes were made to classic phone/email-password login, QR login, session re
 - ZIP integrity, DEX inventory and APK signature checks remain enabled.
 
 A successful workflow run is still required before treating the rebranded APK as build-verified. Device runtime testing is a separate step.
+
+
+## Final signed APK verification
+
+- GitHub Actions run: [52030748718](https://github.com/DarkRoyalty/Ogonek3333333/actions/runs/52030748718) — successful.
+- Artifact: `YAGODKA-NEXT-CLASSIC-AUTH-VOICE-STUDIO-test` (artifact ID `17944256839`).
+- APK package: `app.vkcat.next`; versionCode `10`; versionName `YAGODKA NEXT 2.0`.
+- Android label and application icon both resolve to YAGODKA NEXT 2.0 / `ic_launcher_yagodka`.
+- Final DEX string scan: no `VK CAT` or `VKCat.` display strings remain.
+- APK Signature Scheme v3 verification: successful; one YAGODKA NEXT Test signer.
+- ZIP integrity: successful.
+- Voice Studio DSP remains in `classes5.dex`; the original classic-auth and QR paths were not modified by the branding pass.
+
+Runtime testing on a physical Android device has not been performed. The signed APK is build-verified, not yet device-runtime-verified.
