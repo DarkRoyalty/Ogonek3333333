@@ -6,6 +6,8 @@ import app.vkcat.next.domain.profile.UserProfileController
 import app.vkcat.next.domain.privacy.LivePrivacy
 import app.vkcat.next.domain.attachments.AttachmentScope
 import app.vkcat.next.domain.attachments.SelectedFileKind
+import app.vkcat.next.domain.attachments.OutboxItem
+import app.vkcat.next.domain.attachments.OutboxPart
 import app.vkcat.next.domain.mediaupload.RecordedUploadScope
 import app.vkcat.next.domain.recording.RecordedDelivery
 import app.vkcat.next.domain.recording.RecordingKind
@@ -52,7 +54,8 @@ internal class VkCatControllerBridge(private val app: CatApplication) {
             },
             feed.observe(changed),
             profile.observe(changed),
-            communities.observe(changed)
+            communities.observe(changed),
+            app.attachmentOutbox.observe(changed)
         )
         return AutoCloseable { handles.forEach { runCatching { it.close() } } }
     }
@@ -80,10 +83,8 @@ internal class VkCatControllerBridge(private val app: CatApplication) {
     fun sendMessage(text: String): String? = messages.sendFromUser(text, emptyList(), null, null)
 
     /**
-     * Uploads selected files through VK CAT's existing transfer service, then sends
-     * the returned attachment references through the existing messages controller.
-     * Uploads are deliberately sequential to preserve selection order and avoid
-     * racing the host outbox.
+     * Enqueues selected files in VK CAT's existing durable attachment outbox.
+     * The outbox owns staging, upload progress, retry and delivery reconciliation.
      */
     fun uploadAndSendAttachments(
         uris: List<Uri>,
@@ -99,35 +100,41 @@ internal class VkCatControllerBridge(private val app: CatApplication) {
             onComplete("Нет активного аккаунта для загрузки вложений.")
             return
         }
-        val references = mutableListOf<String>()
-        fun uploadAt(index: Int) {
-            if (index >= uris.size) {
-                val error = messages.sendFromUser("", references, null, null)
-                if (error == null) messages.refreshHistory()
-                onComplete(error)
-                return
-            }
-            app.transfers.uploadSelected(
-                uris[index],
-                AttachmentScope(account, peerId),
-                SelectedFileKind.AUTO
-            ) { result ->
-                when (result) {
-                    is ServiceResult.Value -> {
-                        val reference = result.value.reference
-                        if (reference.isBlank()) {
-                            onComplete("Сервер не вернул ссылку на вложение.")
-                        } else {
-                            references += reference
-                            uploadAt(index + 1)
-                        }
-                    }
-                    is ServiceResult.Failed -> onComplete(result.failure.toString())
-                    else -> onComplete("Неизвестный результат загрузки вложения.")
-                }
-            }
+        val parts = uris.map { uri ->
+            val label = uri.lastPathSegment
+                ?.substringAfterLast('/')
+                ?.takeIf { it.isNotBlank() }
+                ?: "Вложение"
+            OutboxPart.Local(uri.toString(), SelectedFileKind.AUTO, label, false)
         }
-        uploadAt(0)
+        val accepted = runCatching {
+            app.attachmentOutbox.enqueue(
+                AttachmentScope(account, peerId),
+                "",
+                parts,
+                null
+            )
+        }.getOrDefault(false)
+        if (!accepted) {
+            onComplete("Не удалось добавить вложения в очередь. Проверьте активный аккаунт и повторите.")
+            return
+        }
+        onComplete(null)
+    }
+
+    fun attachmentRows(peerId: Long): List<OutboxItem> {
+        val account = messages.account ?: return emptyList()
+        return app.attachmentOutbox.rows(AttachmentScope(account, peerId))
+    }
+
+    fun retryAttachment(peerId: Long, id: Int): Boolean {
+        val account = messages.account ?: return false
+        return app.attachmentOutbox.retry(AttachmentScope(account, peerId), id)
+    }
+
+    fun cancelAttachment(peerId: Long, id: Int): Boolean {
+        val account = messages.account ?: return false
+        return app.attachmentOutbox.cancel(AttachmentScope(account, peerId), id)
     }
 
     /**
