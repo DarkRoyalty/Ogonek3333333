@@ -18,6 +18,14 @@ if(UNIX AND NOT APPLE AND NOT ANDROID)
     set_property(TARGET webrtc_apm PROPERTY SOURCES "${_webrtc_apm_sources}")
 endif()
 
+# Its source glob misses the generic SSE filename filter on ARM targets.
+# Keep ARM NEON sources and remove x86-only SSE/MMX translation units.
+if(ANDROID AND CMAKE_ANDROID_ARCH_ABI MATCHES "^arm")
+    get_target_property(_webrtc_apm_arm_sources webrtc_apm SOURCES)
+    list(FILTER _webrtc_apm_arm_sources EXCLUDE REGEX "(_sse|_avx|_mmx)[^/]*[.](cc|c)$")
+    set_property(TARGET webrtc_apm PROPERTY SOURCES "${_webrtc_apm_arm_sources}")
+endif()
+
 # The pinned extraction omits <cstddef> in this AEC3 header although it uses
 # the global size_t type. Apply a minimal deterministic compatibility fix.
 set(_clockdrift_header "${webrtc_apm_source_SOURCE_DIR}/modules/audio_processing/aec3/clockdrift_detector.h")
