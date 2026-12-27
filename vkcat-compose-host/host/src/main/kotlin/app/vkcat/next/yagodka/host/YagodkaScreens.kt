@@ -132,17 +132,6 @@ internal class YagodkaScreenRenderer(
             profile?.user?.displayName?.takeIf { it.isNotBlank() }?.let { "Рады видеть, $it ♡" } ?: "Твоя новая VK. Тут красиво. ♡",
             12f, 0xFFF9EAF6.toInt()
         ))
-        val userRow = horizontal(context).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(context, 11f), 0, 0)
-        }
-        userRow.addView(avatarView(context, profile?.user?.photo, 29f, images, true))
-        userRow.addView(label(context, profile?.user?.displayName.orEmpty().ifBlank { "Профиль не загружен" }, 10f, Color.WHITE, true).apply {
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            setPadding(dp(context, 7f), 0, 0, 0)
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-        bannerText.addView(userRow)
         banner.addView(bannerText, LinearLayout.LayoutParams(0, -2, 1f))
         banner.addView(YagodkaAnimeArtView(context), LinearLayout.LayoutParams(dp(context, 110f), dp(context, 112f)))
         body.addView(banner, LinearLayout.LayoutParams(-1, -2))
