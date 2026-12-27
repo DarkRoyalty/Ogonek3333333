@@ -398,7 +398,7 @@
 
     move-result-object v2
 
-    const-string v4, "\u041f\u043e\u0434\u0435\u043b\u0438\u0442\u044c\u0441\u044f \u0432 VK CAT"
+    const-string v4, "\u041f\u043e\u0434\u0435\u043b\u0438\u0442\u044c\u0441\u044f \u0432 YAGODKA NEXT"
 
     invoke-static {v2, v4}, Lapp/vkcat/next/ui/ForwardingUiKt;->forwardSheetTitle(Lapp/vkcat/next/ui/UiKit;Ljava/lang/String;)Landroid/widget/TextView;
 
@@ -1756,7 +1756,7 @@
 
     const/4 v11, 0x0
 
-    const-string v6, "\u041e\u0442\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0432\u043d\u0443\u0442\u0440\u0438 VK CAT"
+    const-string v6, "\u041e\u0442\u043a\u0440\u044b\u0432\u0430\u0442\u044c \u0432\u043d\u0443\u0442\u0440\u0438 YAGODKA NEXT"
 
     const/4 v8, 0x0
 
