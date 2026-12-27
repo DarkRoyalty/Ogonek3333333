@@ -169,8 +169,10 @@ class VkCatYagodkaHostActivity : Activity() {
         val active = when (page) {
             HostPage.HOME -> HostPage.HOME
             HostPage.MESSAGES, HostPage.VOICE -> HostPage.MESSAGES
+            HostPage.FEED -> HostPage.FEED
             HostPage.PROFILE, HostPage.SETTINGS, HostPage.ABOUT -> HostPage.PROFILE
-            else -> HostPage.SERVICES
+            HostPage.COMMUNITIES -> HostPage.COMMUNITIES
+            else -> HostPage.HOME
         }
         val nav = horizontal(this).apply {
             gravity = Gravity.CENTER
@@ -180,9 +182,10 @@ class VkCatYagodkaHostActivity : Activity() {
         }
         val items = listOf(
             Triple(HostPage.HOME, "⌂", "Главная"),
-            Triple(HostPage.SERVICES, "✧", "Сервисы"),
             Triple(HostPage.MESSAGES, "✉", "Сообщения"),
-            Triple(HostPage.PROFILE, "♙", "Профиль")
+            Triple(HostPage.FEED, "▤", "Лента"),
+            Triple(HostPage.PROFILE, "♙", "Профиль"),
+            Triple(HostPage.COMMUNITIES, "♧", "Сообщества")
         )
         items.forEach { (target, icon, title) ->
             val selected = active == target
