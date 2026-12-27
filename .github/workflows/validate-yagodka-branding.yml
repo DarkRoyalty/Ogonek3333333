@@ -2,10 +2,9 @@ name: Validate YAGODKA NEXT 2.0 branding APK
 
 on:
   push:
-    branches: [ui/yagodka-next-eight-screens]
+    branches: [main]
     paths:
       - "reconstruction/yagodka-next/apktool/**"
-      - ".github/workflows/validate-yagodka-branding.yml"
       - ".github/workflows/validate-yagodka-branding.yml"
   workflow_dispatch:
 
@@ -46,6 +45,14 @@ jobs:
           fi
           if grep -R -nF 'VKCat.' "$ROOT"/smali*; then
             echo "Old VKCat settings label remains in smali string constants"
+            exit 1
+          fi
+          if grep -R -nE 'VK CAT|VKCat\.' "$ROOT/res"; then
+            echo "Old visible VK CAT branding remains in Android resources"
+            exit 1
+          fi
+          if grep -R -nE '"[^"]*(VK CAT|VKCat\.)[^"]*"' reconstruction/yagodka-next/jadx/sources; then
+            echo "Old visible VK CAT branding remains in the reconstructed Java source mirror"
             exit 1
           fi
           test -s "$ROOT/res/mipmap-anydpi-v26/ic_launcher_yagodka.xml"
