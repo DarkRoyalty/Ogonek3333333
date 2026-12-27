@@ -1,38 +1,210 @@
 package app.vkcat.next.yagodka.host
 
+import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.compose.ui.graphics.Color
-import androidx.core.view.WindowCompat
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import app.vkcat.next.CatApplication
+
+internal enum class HostPage {
+    HOME, SERVICES, MESSAGES, CHAT, PROFILE, FEED, VOICE, SETTINGS, COMMUNITIES, ABOUT
+}
 
 /**
- * APK-side entry point for the YAGODKA Compose surface.
- *
- * The original VK CAT MainActivity remains responsible for authentication,
- * session restoration, notifications and deep links. This Activity is only
- * entered after the existing app navigation has decided to show the UI.
+ * Native Android host for the YAGODKA surfaces.
+ * VK CAT remains the owner of auth, session, network, images and domain controllers.
  */
-class VkCatYagodkaHostActivity : ComponentActivity() {
+class VkCatYagodkaHostActivity : Activity() {
+    internal lateinit var app: CatApplication
+        private set
+    internal lateinit var bridge: VkCatControllerBridge
+        private set
+
+    private val handler = Handler(Looper.getMainLooper())
+    private var observation: AutoCloseable? = null
+    private var page = HostPage.HOME
+    private var selectedPeer = 0L
+    private var rootContent: LinearLayout? = null
+    private var chatDraft = ""
+    internal var chatScrollY = 0
+    internal var messagesSearch = ""
+    internal var feedSection = app.vkcat.next.domain.service.NewsfeedSection.HOME
+    internal var communitiesRecommendations = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.rgb(14, 8, 16)
-        window.navigationBarColor = android.graphics.Color.rgb(14, 8, 16)
-        WindowCompat.setDecorFitsSystemWindows(window, true)
+        app = application as CatApplication
+        bridge = VkCatControllerBridge(app)
+        window.statusBarColor = YagodkaColors.BACKGROUND
+        window.navigationBarColor = YagodkaColors.BACKGROUND
+        window.decorView.systemUiVisibility = 0
 
-        setContent {
-            VkCatYagodkaHost(
-                onOpenVoiceStudio = {
-                    startActivity(
-                        Intent().setClassName(
-                            packageName,
-                            "app.vkcat.next.yagodka.voice.VoiceStudioActivity"
-                        )
-                    )
-                }
-            )
+        val frame = FrameLayout(this)
+        frame.addView(YagodkaGlowBackgroundView(this), FrameLayout.LayoutParams(-1, -1))
+        val content = vertical(this).apply {
+            setPadding(dp(this@VkCatYagodkaHostActivity, 14f), dp(this@VkCatYagodkaHostActivity, 9f), dp(this@VkCatYagodkaHostActivity, 14f), dp(this@VkCatYagodkaHostActivity, 7f))
         }
+        rootContent = content
+        frame.addView(content, FrameLayout.LayoutParams(-1, -1))
+        setContentView(frame)
+
+        observation = bridge.observeAll {
+            handler.post {
+                if (!isFinishing && !isDestroyed) render()
+            }
+        }
+        loadForPage()
+        render()
+    }
+
+    internal fun navigate(next: HostPage) {
+        if (page == HostPage.CHAT && selectedPeer != 0L) {
+            bridge.closeConversation(selectedPeer)
+            bridge.setMessagesVisible(false, false)
+            selectedPeer = 0L
+        } else if (page == HostPage.MESSAGES) {
+            bridge.setMessagesVisible(false, false)
+        }
+        page = next
+        loadForPage()
+        render()
+    }
+
+    internal fun openChat(peerId: Long) {
+        if (page == HostPage.CHAT && selectedPeer != 0L && selectedPeer != peerId) {
+            bridge.closeConversation(selectedPeer)
+        }
+        selectedPeer = peerId
+        page = HostPage.CHAT
+        chatDraft = ""
+        chatScrollY = 0
+        loadForPage()
+        render()
+    }
+
+    internal fun openVoiceStudio() {
+        startActivity(
+            Intent().setClassName(
+                packageName,
+                "app.vkcat.next.yagodka.voice.VoiceStudioActivity"
+            )
+        )
+    }
+
+    internal fun showMessage(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun loadForPage() {
+        when (page) {
+            HostPage.HOME -> {
+                bridge.ensureProfileLoaded()
+                bridge.refreshMessages()
+                bridge.refreshFeed()
+            }
+            HostPage.SERVICES, HostPage.ABOUT -> Unit
+            HostPage.MESSAGES -> {
+                bridge.setMessagesVisible(true, false)
+                bridge.refreshMessages()
+            }
+            HostPage.CHAT -> if (selectedPeer != 0L) {
+                bridge.setMessagesVisible(true, true)
+                bridge.openConversation(selectedPeer)
+                bridge.refreshHistory()
+                bridge.updateHistoryViewport(selectedPeer, true)
+            }
+            HostPage.PROFILE, HostPage.SETTINGS -> bridge.ensureProfileLoaded()
+            HostPage.FEED -> bridge.refreshFeed()
+            HostPage.VOICE -> Unit
+            HostPage.COMMUNITIES -> bridge.loadCommunities(false)
+        }
+    }
+
+    private fun render() {
+        val content = rootContent ?: return
+        content.removeAllViews()
+        val renderer = YagodkaScreenRenderer(this, bridge)
+        val screen = renderer.build(page)
+        content.addView(screen, LinearLayout.LayoutParams(-1, 0, 1f))
+        if (page != HostPage.CHAT) {
+            content.addView(buildBottomNavigation(), LinearLayout.LayoutParams(-1, -2))
+        }
+    }
+
+    private fun buildBottomNavigation(): View {
+        val unread = bridge.messagesSnapshot().conversations.sumOf { it.unreadCount.coerceAtLeast(0) }
+        val active = when (page) {
+            HostPage.HOME -> HostPage.HOME
+            HostPage.MESSAGES, HostPage.VOICE -> HostPage.MESSAGES
+            HostPage.PROFILE, HostPage.SETTINGS, HostPage.ABOUT -> HostPage.PROFILE
+            else -> HostPage.SERVICES
+        }
+        val nav = horizontal(this).apply {
+            gravity = Gravity.CENTER
+            background = roundedDrawable(0xE61A101D.toInt(), YagodkaColors.BORDER, 22f, this@VkCatYagodkaHostActivity)
+            elevation = dp(this@VkCatYagodkaHostActivity, 9f).toFloat()
+            setPadding(dp(this@VkCatYagodkaHostActivity, 4f), dp(this@VkCatYagodkaHostActivity, 5f), dp(this@VkCatYagodkaHostActivity, 4f), dp(this@VkCatYagodkaHostActivity, 5f))
+        }
+        val items = listOf(
+            Triple(HostPage.HOME, "⌂", "Главная"),
+            Triple(HostPage.SERVICES, "✧", "Сервисы"),
+            Triple(HostPage.MESSAGES, "✉", "Сообщения"),
+            Triple(HostPage.PROFILE, "♙", "Профиль")
+        )
+        items.forEach { (target, icon, title) ->
+            val selected = active == target
+            val item = vertical(this).apply {
+                gravity = Gravity.CENTER
+                setPadding(dp(this@VkCatYagodkaHostActivity, 4f), dp(this@VkCatYagodkaHostActivity, 6f), dp(this@VkCatYagodkaHostActivity, 4f), dp(this@VkCatYagodkaHostActivity, 6f))
+                if (selected) background = gradientDrawable(this@VkCatYagodkaHostActivity, 17f)
+                setOnClickListener { navigate(target) }
+            }
+            val iconRow = FrameLayout(this)
+            val iconView = label(this, icon, 20f, if (selected) 0xFFFFFFFF.toInt() else YagodkaColors.MUTED, true).apply {
+                gravity = Gravity.CENTER
+            }
+            iconRow.addView(iconView, FrameLayout.LayoutParams(-1, dp(this, 24f)))
+            if (target == HostPage.MESSAGES && unread > 0) {
+                val dot = View(this).apply {
+                    background = roundedDrawable(YagodkaColors.PINK, YagodkaColors.PINK, 20f, this@VkCatYagodkaHostActivity)
+                }
+                val dotSize = dp(this, 7f)
+                val lp = FrameLayout.LayoutParams(dotSize, dotSize, Gravity.TOP or Gravity.END)
+                iconRow.addView(dot, lp)
+            }
+            item.addView(iconRow)
+            item.addView(label(this, title, 9f, if (selected) 0xFFFFFFFF.toInt() else YagodkaColors.MUTED, true).apply {
+                gravity = Gravity.CENTER
+            })
+            if (target == HostPage.MESSAGES && unread > 0) {
+                item.addView(label(this, if (unread > 99) "99+" else unread.toString(), 8f, YagodkaColors.PINK, true).apply { gravity = Gravity.CENTER })
+            }
+            nav.addView(item, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        return nav
+    }
+
+    override fun onBackPressed() {
+        when {
+            page == HostPage.CHAT -> navigate(HostPage.MESSAGES)
+            page != HostPage.HOME -> navigate(HostPage.HOME)
+            else -> super.onBackPressed()
+        }
+    }
+
+    override fun onDestroy() {
+        observation?.let { runCatching { it.close() } }
+        observation = null
+        if (selectedPeer != 0L) runCatching { bridge.closeConversation(selectedPeer) }
+        runCatching { bridge.setMessagesVisible(false, false) }
+        handler.removeCallbacksAndMessages(null)
+        super.onDestroy()
     }
 }
