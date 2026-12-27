@@ -53,22 +53,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gradle -p voice-studio-native :voice-studio:testReleaseUnitTest :voice-studio:assembleRelease :voice-studio:copyOpusRuntime :voice-studio:copyRnnoiseRuntime --no-daemon
+          gradle -p voice-studio-native :voice-studio:testReleaseUnitTest :voice-studio:assembleRelease :voice-studio:copyOpusRuntime --no-daemon
           mkdir -p work/module work/deps work/dex work/report
           unzip -oq voice-studio-native/voice-studio/build/outputs/aar/voice-studio-release.aar classes.jar -d work/module
 
           OPUS_JAR="$(find voice-studio-native/voice-studio/build/voice-runtime -name 'concentus-*.jar' -type f | head -1)"
           CORE_AAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/androidx.core/core/1.13.1" -name '*.aar' -type f | head -1)"
           KOTLIN_JAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.0.21" -name '*.jar' -type f | head -1)"
-          RNNOISE_AAR="$(find voice-studio-native/voice-studio/build/voice-runtime-rnnoise -name 'rnnoise-kmp-*.aar' -type f | head -1)"
-          test -s "$OPUS_JAR"
-          test -s "$RNNOISE_AAR"
-          mkdir -p work/rnnoise-aar
-          unzip -oq "$RNNOISE_AAR" -d work/rnnoise-aar
-          test -s work/rnnoise-aar/classes.jar
-          test -s work/rnnoise-aar/jni/arm64-v8a/librnnoise_jni.so
-          test -s work/rnnoise-aar/jni/armeabi-v7a/librnnoise_jni.so
-          cp work/rnnoise-aar/classes.jar work/deps/rnnoise-kmp.jar
           test -s "$CORE_AAR"
           test -s "$KOTLIN_JAR"
 
@@ -80,14 +71,14 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 26 \
             --lib "$ANDROID_HOME/platforms/android-35/android.jar" \
             --classpath work/deps/voice-studio-classpath.jar \
-            --output work/dex work/module/classes.jar "$OPUS_JAR" work/deps/rnnoise-kmp.jar
+            --output work/dex work/module/classes.jar "$OPUS_JAR"
           test -s work/dex/classes.dex
           cp work/dex/classes.dex work/classes5.dex
 
           {
             echo "Voice Studio DEX: classes5.dex"
             echo "Minimum Android API: 26"
-            echo "DSP: RNNoise neural suppression, Android AEC when available, high-pass, wind/plosive protection, compressor, gate and limiter; EQ disabled"
+            echo "DSP: adaptive multiband noise reduction, Android AEC when available, high-pass, wind/plosive protection, compressor, gate and limiter; EQ disabled"
             sha256sum work/module/classes.jar "$OPUS_JAR" work/classes5.dex
           } | tee work/report/voice-studio-dsp.txt
 
@@ -96,10 +87,6 @@ jobs:
         run: |
           set -euo pipefail
           ROOT="reconstruction/yagodka-next/apktool"
-          mkdir -p "$ROOT/lib"
-          cp -R work/rnnoise-aar/jni/. "$ROOT/lib/"
-          test -s "$ROOT/lib/arm64-v8a/librnnoise_jni.so"
-          test -s "$ROOT/lib/armeabi-v7a/librnnoise_jni.so"
 
           # Keep the nearly full DEX2 below the 65,536 method-reference limit.
           mkdir -p "$ROOT/smali_classes4/com/airbnb"
