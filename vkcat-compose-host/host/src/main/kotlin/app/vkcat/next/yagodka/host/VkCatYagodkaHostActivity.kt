@@ -34,6 +34,7 @@ class VkCatYagodkaHostActivity : Activity() {
     private var selectedPeer = 0L
     private var rootContent: LinearLayout? = null
     internal var chatDraft = ""
+    internal var pendingSentDraft: String? = null
     internal var chatScrollY = 0
     internal var messagesSearch = ""
     internal var feedSection = NewsfeedSection.HOME
@@ -90,7 +91,8 @@ class VkCatYagodkaHostActivity : Activity() {
         }
         selectedPeer = peerId
         page = HostPage.CHAT
-        chatDraft = ""
+        chatDraft = bridge.draft(peerId)
+        pendingSentDraft = null
         chatScrollY = 0
         loadForPage()
         render()
@@ -140,6 +142,19 @@ class VkCatYagodkaHostActivity : Activity() {
 
     private fun render() {
         val content = rootContent ?: return
+        if (page == HostPage.CHAT && pendingSentDraft != null) {
+            val snapshot = bridge.messagesSnapshot()
+            if (snapshot.sendConfirmed) {
+                if (chatDraft == pendingSentDraft) {
+                    chatDraft = ""
+                    bridge.userDraftEdited(selectedPeer, "")
+                }
+                pendingSentDraft = null
+            } else if (!snapshot.sending && snapshot.sendFailure != null) {
+                // Keep the text in the composer after a server-side failure.
+                pendingSentDraft = null
+            }
+        }
         content.removeAllViews()
         val renderer = YagodkaScreenRenderer(this, bridge)
         val screen = renderer.build(page)
