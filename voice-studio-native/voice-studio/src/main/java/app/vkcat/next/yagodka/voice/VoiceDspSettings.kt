@@ -67,7 +67,6 @@ data class VoiceDspSettings(
         fun preset(name: String): VoiceDspSettings = when (name) {
             "Studio Original" -> VoiceDspSettings(
                 multibandNoiseReductionEnabled = false,
-                neuralNoiseReductionEnabled = false,
                 highPassEnabled = false, windReductionEnabled = false,
                 plosiveProtectionEnabled = false, deEsserEnabled = false,
                 compressorEnabled = false, compressorRatio = 1f,

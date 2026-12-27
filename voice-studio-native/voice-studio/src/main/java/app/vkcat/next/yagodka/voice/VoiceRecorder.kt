@@ -347,7 +347,6 @@ class VoiceRecorder {
         originalWriter = null
         originalEncoder = null
         encoder = null
-        runCatching { processor?.close() }
         processor = null
         captureThread = null
         frameFill = 0
