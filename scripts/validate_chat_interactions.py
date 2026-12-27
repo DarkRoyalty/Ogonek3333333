@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""Fail the APK build if core chat reply/forward/invite routes become disconnected."""
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1])
+files = {
+    "page": root / "smali_classes2/app/vkcat/next/ui/LiveConversationPage.smali",
+    "row": root / "smali_classes2/app/vkcat/next/ui/ChatMessageRowKt.smali",
+    "gesture": root / "smali_classes2/app/vkcat/next/ui/ChatReplyGesture.smali",
+    "selection": root / "smali_classes2/app/vkcat/next/ui/ChatSelectionActions.smali",
+    "forward_ui": root / "smali_classes2/app/vkcat/next/ui/LiveChatActionsKt.smali",
+    "forward_view": root / "smali_classes2/app/vkcat/next/ui/ForwardedMessageView.smali",
+    "controller": root / "smali_classes2/app/vkcat/next/network/LiveMessagesController.smali",
+    "invite_flow": root / "smali/app/vkcat/next/domain/service/ChatInviteFlow.smali",
+    "invite_ui": root / "smali_classes2/app/vkcat/next/ui/ChatInviteDialogKt.smali",
+}
+for name, path in files.items():
+    if not path.is_file():
+        raise SystemExit(f"Missing chat interaction component ({name}): {path}")
+
+src = {name: path.read_text(encoding="utf-8") for name, path in files.items()}
+
+checks = {
+    "reply gesture is attached to the live conversation": ("page", "ChatReplyGesture;-><init>"),
+    "reply swipe callback resolves the selected message": ("page", "replySwipe$lambda$97"),
+    "reply action stores the source message in the controller": ("page", "LiveMessagesController;->setReply"),
+    "reply preview renders quoted source content": ("row", "replyExcerpt"),
+    "reply navigation can use hidden reply links": ("row", "HiddenReplyLinks"),
+    "reply gesture invokes the supplied reply callback": ("gesture", "->reply:Lkotlin/jvm/functions/Function1;"),
+    "message menu exposes REPLY": ("page", "MessageMenuAction;->REPLY"),
+    "message menu exposes FORWARD": ("page", "MessageMenuAction;->FORWARD"),
+    "single-message forwarding opens recipient flow": ("forward_ui", "forwardLiveMessage"),
+    "multi-message forwarding preserves selected order": ("selection", "ChatMessageSelection;->ordered"),
+    "multi-message forwarding uses recipient flow": ("selection", "forwardLiveMessages"),
+    "forward UI dispatches the existing send flow": ("forward_ui", "sendForwardFromUser"),
+    "forward controller exposes retry after failure": ("controller", "retryForwardFromUser"),
+    "forwarded original can focus an already loaded message": ("forward_view", "loadedForwardOriginalTarget"),
+    "forwarded original can load from history when absent": ("forward_view", "getOpenHistory"),
+    "invite flow has preview/start and primary action": ("invite_flow", "->primary()V"),
+    "invite flow checks membership and joins through its state machine": ("invite_flow", "->membership("),
+    "invite dialog is bound to the existing session": ("invite_ui", "SessionAuthority;->capture"),
+}
+missing = [label for label, (name, token) in checks.items() if token not in src[name]]
+if missing:
+    raise SystemExit("Chat interaction integration checks failed:\n- " + "\n- ".join(missing))
+
+# Ensure the patch remains in the APK build pipeline and its path triggers rebuilds.
+workflow = (root.parent.parent.parent / ".github/workflows/build-vkid-diagnostics.yml")
+if workflow.is_file():
+    w = workflow.read_text(encoding="utf-8")
+    if "patch_forwarded_message_lookup.py" not in w:
+        raise SystemExit("Forwarded-original navigation patch is not wired into the build workflow")
+print(f"Validated {len(checks)} chat reply/forward/invite integration points.")
