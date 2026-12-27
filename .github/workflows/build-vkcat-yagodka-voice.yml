@@ -2,7 +2,7 @@ name: Build VK CAT with YAGODKA Voice Studio
 
 on:
   push:
-    branches: [main]
+    branches: [main, ui/yagodka-next-eight-screens]
     paths:
       - "VK CAT 2.2.4-test.apk"
       - "apktool.jar"
