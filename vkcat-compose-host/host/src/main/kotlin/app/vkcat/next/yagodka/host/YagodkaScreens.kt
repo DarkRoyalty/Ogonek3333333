@@ -39,7 +39,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,7 +54,6 @@ import app.vkcat.next.domain.service.VkMessage
 import app.vkcat.next.domain.service.VkPost
 import app.vkcat.next.domain.service.VkUser
 import app.vkcat.next.storage.IntegrationPreferences
-import coil.compose.AsyncImage
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -403,11 +401,10 @@ private fun MessageAttachment(attachment: VkAttachment) {
     when {
         type.contains("photo") && !attachment.url.isNullOrBlank() -> {
             Spacer(Modifier.height(5.dp))
-            AsyncImage(
-                model = attachment.url,
-                contentDescription = "Фото",
+            YagodkaRemoteImage(
+                url = attachment.url,
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).aspectRatio(1.25f),
-                contentScale = ContentScale.Crop
+                sidePx = 720
             )
         }
         type.contains("audio_message") || type.contains("voice") -> {
@@ -451,11 +448,10 @@ internal fun ProfileScreen(
                     Column(Modifier.fillMaxWidth().padding(15.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("♛", color = YagodkaColors.Pink, fontSize = 29.sp, fontWeight = FontWeight.Bold)
                         if (!profile?.coverUrl.isNullOrBlank()) {
-                            AsyncImage(
-                                model = profile?.coverUrl,
-                                contentDescription = "Обложка профиля",
+                            YagodkaRemoteImage(
+                                url = profile?.coverUrl,
                                 modifier = Modifier.fillMaxWidth().height(94.dp).clip(RoundedCornerShape(15.dp)),
-                                contentScale = ContentScale.Crop
+                                sidePx = 960
                             )
                         }
                         Spacer(Modifier.height(8.dp))
@@ -602,11 +598,10 @@ private fun FeedPostCard(post: FeedEntry, profiles: Map<Long, VkUser>, groups: M
                 val url = attachment.url ?: attachment.preview
                 if (!url.isNullOrBlank()) {
                     Spacer(Modifier.height(7.dp))
-                    AsyncImage(
-                        model = url,
-                        contentDescription = "Фото в записи",
+                    YagodkaRemoteImage(
+                        url = url,
                         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).aspectRatio(1.45f),
-                        contentScale = ContentScale.Crop
+                        sidePx = 960
                     )
                 }
             }
