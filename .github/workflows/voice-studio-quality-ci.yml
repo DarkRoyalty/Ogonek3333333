@@ -52,6 +52,7 @@ jobs:
             :voice-studio:testReleaseUnitTest \
             :voice-studio:assembleRelease \
             :voice-studio:copyOpusRuntime \
+            :voice-studio:copyRnnoiseRuntime \
             --no-daemon --stacktrace
 
       - name: Upload Voice Studio test and build outputs
@@ -63,5 +64,6 @@ jobs:
             voice-studio-native/voice-studio/build/test-results/testReleaseUnitTest/
             voice-studio-native/voice-studio/build/outputs/aar/voice-studio-release.aar
             voice-studio-native/voice-studio/build/voice-runtime/
+            voice-studio-native/voice-studio/build/voice-runtime-rnnoise/
           if-no-files-found: error
           retention-days: 14
