@@ -44,6 +44,53 @@ store_text = r""".class public final Lapp/vkcat/next/ui/ThemeModeStore;
     return-void
 .end method
 
+.method public static toggleAssignedThemes(Lapp/vkcat/next/ui/MainActivity;)V
+    .locals 8
+
+    move-object v7, p0
+    check-cast v7, Landroid/content/Context;
+    invoke-virtual {v7}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+    move-result-object v0
+    invoke-virtual {v0}, Landroid/content/res/Resources;->getConfiguration()Landroid/content/res/Configuration;
+    move-result-object v0
+    iget v0, v0, Landroid/content/res/Configuration;->uiMode:I
+    and-int/lit8 v0, v0, 0x30
+    const/16 v1, 0x20
+    if-ne v0, v1, :day_mode_toggle
+
+    const-string v1, "night_theme_id"
+    const-string v2, "day_theme_id"
+    goto :read_toggle
+
+    :day_mode_toggle
+    const-string v1, "day_theme_id"
+    const-string v2, "night_theme_id"
+
+    :read_toggle
+    const-string v3, "yagodka_theme_modes"
+    const/4 v4, 0x0
+    invoke-virtual {v7, v3, v4}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
+    move-result-object v3
+    invoke-interface {v3, v1, v4}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v5
+    invoke-interface {v3, v2, v4}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v6
+    if-eqz v5, :toggle_done
+    if-eqz v6, :toggle_done
+
+    invoke-interface {v3}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
+    move-result-object v3
+    invoke-interface {v3, v1, v6}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+    move-result-object v3
+    invoke-interface {v3, v2, v5}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+    move-result-object v3
+    invoke-interface {v3}, Landroid/content/SharedPreferences$Editor;->apply()V
+    invoke-static {p0}, Lapp/vkcat/next/ui/ThemeModeStore;->applyForCurrentMode(Lapp/vkcat/next/ui/MainActivity;)V
+
+    :toggle_done
+    return-void
+.end method
+
 .method public static applyForCurrentMode(Lapp/vkcat/next/ui/MainActivity;)V
     .locals 10
 
