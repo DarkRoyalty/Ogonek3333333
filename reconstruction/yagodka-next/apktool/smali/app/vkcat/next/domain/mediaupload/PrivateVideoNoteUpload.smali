@@ -329,7 +329,7 @@
 
     const-string v8, "name"
 
-    const-string/jumbo v10, "\u0412\u0438\u0434\u0435\u043e\u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435 \u00b7 VK CAT"
+    const-string/jumbo v10, "\u0412\u0438\u0434\u0435\u043e\u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435 \u00b7 YAGODKA NEXT"
 
     invoke-static {v8, v10}, Lkotlin/TuplesKt;->to(Ljava/lang/Object;Ljava/lang/Object;)Lkotlin/Pair;
 
