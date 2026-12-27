@@ -478,19 +478,34 @@ internal class YagodkaScreenRenderer(
             val retry: (() -> Unit)? = if (snapshot.failure != null) bridge::retryProfile else null
             body.addView(empty(message, retry))
         }
-        val card = glassCard(context, 22f, 14f).apply { gravity = Gravity.CENTER_HORIZONTAL }
-        card.addView(label(context, "♛", 29f, YagodkaColors.PINK, true).apply { gravity = Gravity.CENTER })
-        if (!profile?.coverUrl.isNullOrBlank()) {
-            val cover = ImageView(context).apply {
-                scaleType = ImageView.ScaleType.CENTER_CROP
-                background = roundedDrawable(YagodkaColors.SURFACE, YagodkaColors.BORDER, 15f, context)
-                clipToOutline = true
-            }
-            card.addView(cover, LinearLayout.LayoutParams(-1, dp(context, 92f)).apply { topMargin = dp(context, 7f) })
-            profile?.coverUrl?.let { url -> runCatching { images.load(cover, url, dp(context, 900f)) } }
+        val card = glassCard(context, 22f, 12f).apply { gravity = Gravity.CENTER_HORIZONTAL }
+        val coverFrame = FrameLayout(context).apply {
+            background = roundedDrawable(YagodkaColors.SURFACE, YagodkaColors.BORDER, 17f, context)
+            clipToOutline = true
         }
-        card.addView(avatarView(context, profile?.user?.photo, 100f, images, true), LinearLayout.LayoutParams(dp(context, 100f), dp(context, 100f)).apply {
-            topMargin = dp(context, 8f)
+        val cover = ImageView(context).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = gradientDrawable(context, 17f)
+        }
+        coverFrame.addView(cover, FrameLayout.LayoutParams(-1, dp(context, 132f)))
+        profile?.coverUrl?.takeIf { it.isNotBlank() }?.let { url ->
+            runCatching { images.load(cover, url, dp(context, 1200f)) }
+        }
+        val coverShade = View(context).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.BOTTOM_TOP,
+                intArrayOf(0xB8000000.toInt(), 0x00000000)
+            )
+        }
+        coverFrame.addView(coverShade, FrameLayout.LayoutParams(-1, dp(context, 132f)))
+        card.addView(coverFrame, LinearLayout.LayoutParams(-1, dp(context, 132f)))
+        val avatar = avatarView(context, profile?.user?.photo, 104f, images, true)
+        card.addView(avatar, LinearLayout.LayoutParams(dp(context, 104f), dp(context, 104f)).apply {
+            topMargin = dp(context, -48f)
+        })
+        card.addView(label(context, "♛", 18f, YagodkaColors.PINK, true).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(context, 3f), 0, 0)
         })
         card.addView(label(context, profile?.user?.displayName.orEmpty().ifBlank { "Профиль не загружен" }, 20f, YagodkaColors.TEXT, true).apply {
             gravity = Gravity.CENTER
