@@ -9,19 +9,19 @@ if not main.exists():
     raise SystemExit("MainActivity.smali not found")
 
 source = main.read_text(encoding="utf-8")
-marker = ".method public final render$app_release()V"
+marker = ".method protected onPostResume()V"
 start = source.find(marker)
 if start < 0:
-    raise SystemExit("MainActivity.render$app_release() not found")
+    raise SystemExit("MainActivity.onPostResume() not found")
 end = source.find(".end method", start)
 if end < 0:
-    raise SystemExit("MainActivity.render$app_release() end not found")
+    raise SystemExit("onPostResume end not found")
 method = source[start:end]
-call = "    invoke-static {p0}, Lapp/vkcat/next/ui/QuickActionsPanel;->attach(Lapp/vkcat/next/ui/MainActivity;)V\n\n"
+call = "    invoke-static {p0}, Lapp/vkcat/next/ui/QuickActionsPanel;->attach(Lapp/vkcat/next/ui/MainActivity;)V\\n"
 if "QuickActionsPanel;->attach" not in method:
     pos = method.rfind("    return-void")
     if pos < 0:
-        raise SystemExit("render$app_release return anchor not found")
+        raise SystemExit("onPostResume return anchor not found")
     method = method[:pos] + call + method[pos:]
     source = source[:start] + method + source[end:]
     main.write_text(source, encoding="utf-8")
@@ -64,8 +64,15 @@ panel.write_text(r""".class public final Lapp/vkcat/next/ui/QuickActionsPanel;
     move-result-object v0
     if-eqz v0, :done
 
+    const-string v1, "yagodka_quick_actions"
+    invoke-virtual {v0, v1}, Landroid/widget/FrameLayout;->findViewWithTag(Ljava/lang/Object;)Landroid/view/View;
+    move-result-object v1
+    if-nez v1, :done
+
     new-instance v1, Landroid/widget/TextView;
     invoke-direct {v1, p0}, Landroid/widget/TextView;-><init>(Landroid/content/Context;)V
+    const-string v2, "yagodka_quick_actions"
+    invoke-virtual {v1, v2}, Landroid/view/View;->setTag(Ljava/lang/Object;)V
     const-string v2, "✦"
     invoke-virtual {v1, v2}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
     const/high16 v2, 0x41b00000    # 22.0f
@@ -247,6 +254,6 @@ action.write_text(r""".class public final Lapp/vkcat/next/ui/QuickActionsPanel$A
 .end method
 """, encoding="utf-8")
 
-print("Installed YAGODKA floating quick-actions panel.")
+print("Installed YAGODKA floating quick-actions panel via onPostResume.")
 assert "QuickActionsPanel;->attach" in main.read_text(encoding="utf-8")
 assert panel.exists() and opener.exists() and action.exists()
