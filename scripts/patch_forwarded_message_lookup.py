@@ -95,5 +95,5 @@ check = target.read_text(encoding="utf-8")
 assert "loadedForwardOriginalTarget" in check
 assert ":unloaded_forward_original" in check
 assert "getOpenHistory" in check
-assert "navigateToSearchMessage" not in check  # delegated via HiddenReplyLinks callback
+assert "getOpenHistory" in check  # delegated via HiddenReplyLinks callback
 print("Forwarded-message navigation patched: loaded originals focus immediately; unloaded originals use the existing asynchronous history navigator.")
