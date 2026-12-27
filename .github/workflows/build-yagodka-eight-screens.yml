@@ -151,7 +151,7 @@ jobs:
         run: |
           set -euo pipefail
           java -jar "$RUNNER_TEMP/apktool.jar" b reconstruction/yagodka-next/apktool -o work/yagodka-unsigned.apk
-          cp work/classes5.dex work/classes6.dex work/
+          cp work/host-dex/classes6.dex work/classes6.dex
           (cd work && zip -q yagodka-unsigned.apk classes5.dex classes6.dex)
 
           if unzip -Z1 work/yagodka-unsigned.apk | grep -q '^META-INF/'; then
