@@ -43,6 +43,8 @@ internal class PcmAudioProcessor(
     private val gateReleaseCoefficient = coefficient(95f)
     private val noiseFloorCoefficient = coefficient(1_200f)
     private val compressorReleaseCoefficient = coefficient(settings.compressorReleaseMs)
+    private val broadbandAttackCoefficient = coefficient(8f)
+    private val broadbandReleaseCoefficient = coefficient(75f)
     private val windAttackCoefficient = coefficient(18f)
     private val windReleaseCoefficient = coefficient(320f)
     private val lowEnvelopeAttack = coefficient(3f)
@@ -79,8 +81,8 @@ internal class PcmAudioProcessor(
                 (1f - slowLowCoefficient) * lowLevel
 
             val broadbandCoefficient = if (broadbandLevel > broadbandEnvelope) {
-                coefficient(8f)
-            } else coefficient(75f)
+                broadbandAttackCoefficient
+            } else broadbandReleaseCoefficient
             broadbandEnvelope = broadbandCoefficient * broadbandEnvelope +
                 (1f - broadbandCoefficient) * broadbandLevel
 
