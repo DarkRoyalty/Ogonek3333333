@@ -18,6 +18,8 @@ files = {
     "sticker_adapter": root / "smali_classes2/app/vkcat/next/ui/ChatStickerPanel$GridAdapter.smali",
     "sticker_store": root / "smali_classes2/app/vkcat/next/storage/StickerFavoritesStore.smali",
     "sticker_listener": root / "smali_classes2/app/vkcat/next/ui/ChatStickerPanel$GridAdapter$ExternalSyntheticLambda1.smali",
+    "sticker_panel": root / "smali_classes2/app/vkcat/next/ui/ChatStickerPanel.smali",
+    "sticker_favorites_click": root / "smali_classes2/app/vkcat/next/ui/ChatStickerPanel$FavoritesClick.smali",
 }
 for name, path in files.items():
     if not path.is_file():
