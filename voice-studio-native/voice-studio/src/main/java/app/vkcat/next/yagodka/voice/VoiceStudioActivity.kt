@@ -180,7 +180,7 @@ class VoiceStudioActivity : Activity() {
         val format = card()
         format.addView(label("48 000 Hz · Mono · OGG/Opus", 15f, true, C_TEXT))
         format.addView(label(
-            "64–96 kbps обычно достаточно для речи. 128 kbps оставляет больше запаса детализации, но увеличивает размер файла.",
+            "Для голосовых по умолчанию используется 48 кбит/с. Более высокий битрейт можно выбрать вручную, увеличив размер файла.",
             12f, false, C_MUTED,
         ))
         bitrate = spinner(listOf("48 kbps", "64 kbps", "96 kbps", "128 kbps"), "voice_bitrate", 0)
@@ -430,9 +430,9 @@ class VoiceStudioActivity : Activity() {
         val config = VoiceRecordingConfig(
             profile = selected,
             bitrateKbps = kbps,
-            noiseSuppression = noise.isChecked,
-            echoCancellation = echo.isChecked,
-            automaticGainControl = agc.isChecked,
+            noiseSuppression = selected != VoiceRecordingProfile.ORIGINAL && noise.isChecked,
+            echoCancellation = selected != VoiceRecordingProfile.ORIGINAL && echo.isChecked,
+            automaticGainControl = selected != VoiceRecordingProfile.ORIGINAL && agc.isChecked,
             inputRoute = VoiceInputRoute.fromId((inputRouteOptions.checkedRadioButtonId - 1).coerceIn(0, 1)),
             dsp = currentDsp(),
         )
