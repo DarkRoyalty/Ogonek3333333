@@ -1,7 +1,6 @@
 plugins {
     id("com.android.library")
     id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
@@ -10,8 +9,6 @@ android {
 
     defaultConfig { minSdk = 26 }
 
-    buildFeatures { compose = true }
-
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -19,20 +16,8 @@ android {
     kotlinOptions { jvmTarget = "17" }
 }
 
-tasks.register<Copy>("copyReleaseRuntimeDependencies") {
-    from(configurations.getByName("releaseRuntimeClasspath"))
-    into(layout.buildDirectory.dir("runtime-dependencies"))
-}
-
 dependencies {
     // Compile-only ABI extracted from the original VK CAT APK.
-    // Runtime classes remain owned by the original application.
+    // Runtime classes, image cache and controllers remain owned by VK CAT.
     compileOnly(files("libs/vkcat-host-abi.jar"))
-
-    implementation(platform("androidx.compose:compose-bom:2024.12.01"))
-    implementation("androidx.activity:activity-compose:1.9.3")
-    implementation("androidx.compose.runtime:runtime")
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.foundation:foundation")
-    implementation("androidx.compose.material3:material3")
 }
