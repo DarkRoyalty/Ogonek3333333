@@ -16,7 +16,6 @@ data class VoiceDspSettings(
     val equalizerDb: List<Float> = List(8) { 0f },
     val voiceCharacter: VoiceCharacter = VoiceCharacter.CLEAN,
     val multibandNoiseReductionEnabled: Boolean = true,
-    val neuralNoiseReductionEnabled: Boolean = true,
     val highPassEnabled: Boolean = true,
     val windReductionEnabled: Boolean = true,
     val plosiveProtectionEnabled: Boolean = true,
