@@ -94,7 +94,7 @@ jobs:
           (cd work/deps/classpath && unzip -oq ../androidx-core.jar && unzip -oq "$KOTLIN_JAR")
           (cd work/deps/classpath && jar cf ../voice-studio-classpath.jar .)
           test -s work/deps/voice-studio-classpath.jar
-          java -cp "$RUNNER_TEMP/r8lib.jar" com.android.tools.r8.D8 --min-api 28 --lib "$ANDROID_HOME/platforms/android-35/android.jar" \
+          java -cp "$RUNNER_TEMP/r8lib.jar" com.android.tools.r8.D8 --min-api 26 --lib "$ANDROID_HOME/platforms/android-35/android.jar" \
             --classpath work/deps/voice-studio-classpath.jar \
             --output work/dex work/module/classes.jar work/module/rnnoise-kmp.jar "$OPUS_JAR"
           test -s work/dex/classes.dex
@@ -152,9 +152,15 @@ jobs:
             --ks-key-alias "$ANDROID_KEY_ALIAS" \
             --ks-pass env:SIGNING_KEYSTORE_PASSWORD \
             --key-pass env:SIGNING_KEY_PASSWORD \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
             --out work/YAGODKA-NEXT-test-signed.apk \
             work/VK-CAT-YAGODKA-unsigned-aligned.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs work/YAGODKA-NEXT-test-signed.apk > work/report/signature-verification.txt
+          grep -q "Verified using v1 scheme (JAR signing): true" work/report/signature-verification.txt
+          grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" work/report/signature-verification.txt
+          grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" work/report/signature-verification.txt
           grep -qi "72:b7:f9:ce:cb:7d:16:2a:29:ec:b2:47:ca:79:d0:5d:2a:c6:d7:49:d4:da:fd:88:d3:88:c7:fb:d9:cf:87:cd" work/report/signature-verification.txt
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c 4 work/YAGODKA-NEXT-test-signed.apk
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging work/YAGODKA-NEXT-test-signed.apk > work/report/final-badging.txt
