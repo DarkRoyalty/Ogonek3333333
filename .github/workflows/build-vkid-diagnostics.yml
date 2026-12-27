@@ -53,7 +53,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gradle -p voice-studio-native :voice-studio:assembleRelease :voice-studio:copyOpusRuntime --no-daemon
+          gradle -p voice-studio-native :voice-studio:testReleaseUnitTest :voice-studio:assembleRelease :voice-studio:copyOpusRuntime --no-daemon
           mkdir -p work/module work/deps work/dex work/report
           unzip -oq voice-studio-native/voice-studio/build/outputs/aar/voice-studio-release.aar classes.jar -d work/module
 
