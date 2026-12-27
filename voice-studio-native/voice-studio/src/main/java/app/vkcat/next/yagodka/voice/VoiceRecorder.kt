@@ -1,6 +1,9 @@
 package app.vkcat.next.yagodka.voice
 
+import android.content.Context
+import android.media.AudioDeviceInfo
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.media.audiofx.AcousticEchoCanceler
@@ -66,6 +69,7 @@ class VoiceRecorder {
         file: File,
         profile: VoiceRecordingProfile = VoiceRecordingProfile.CLEAN,
         config: VoiceRecordingConfig = VoiceRecordingConfig(profile = profile),
+        context: Context? = null,
     ): File {
         check(!recording && audioRecord == null) { "A voice recording is already active." }
         file.parentFile?.mkdirs()
@@ -100,6 +104,13 @@ class VoiceRecorder {
         }
 
         try {
+            if (config.inputRoute == VoiceInputRoute.PHONE_MICROPHONE && context != null) {
+                val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                val builtInMicrophone = audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)
+                    .firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_MIC }
+                if (builtInMicrophone != null) capture.setPreferredDevice(builtInMicrophone)
+            }
+
             val opus = OpusEncoder(SAMPLE_RATE, CHANNELS, OpusApplication.OPUS_APPLICATION_VOIP).apply {
                 setBitrate(config.bitrateKbps.coerceIn(48, 128) * 1_000)
                 setComplexity(if (profile == VoiceRecordingProfile.STUDIO) 10 else 8)
