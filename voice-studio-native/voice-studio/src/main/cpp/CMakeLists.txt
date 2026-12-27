@@ -54,6 +54,10 @@ endif()
 # armeabi-v7a is not guaranteed to run NEON, so keep its portable C fallback.
 if(ANDROID AND CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a")
     target_compile_definitions(webrtc_apm PUBLIC WEBRTC_HAS_NEON)
+    # This upstream source collector excludes the NEON cross-correlation kernel
+    # even when WEBRTC_HAS_NEON is enabled in spl_init.c.
+    target_sources(webrtc_apm PRIVATE
+        "${webrtc_apm_source_SOURCE_DIR}/common_audio/signal_processing/cross_correlation_neon.c")
 elseif(ANDROID AND CMAKE_ANDROID_ARCH_ABI STREQUAL "armeabi-v7a")
     get_target_property(_webrtc_apm_armv7_sources webrtc_apm SOURCES)
     list(FILTER _webrtc_apm_armv7_sources EXCLUDE REGEX "(_neon|/neon/)[^/]*[.](cc|c)$")
@@ -103,7 +107,7 @@ if(ANDROID)
 endif()
 
 if(ANDROID)
-    add_library(yagodka_webrtc_apm SHARED ApmEngine.cpp apm_jni.cpp apm_android_cpu_features.cpp)
+    add_library(yagodka_webrtc_apm SHARED ApmEngine.cpp apm_jni.cpp apm_android_cpu_features.cpp apm_webrtc_compat.cpp)
     target_include_directories(yagodka_webrtc_apm PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
         ${webrtc_apm_source_SOURCE_DIR}
