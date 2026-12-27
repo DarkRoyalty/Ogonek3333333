@@ -123,15 +123,13 @@ internal class YagodkaScreenRenderer(
             gravity = Gravity.CENTER_VERTICAL
         }
         val bannerText = vertical(context)
-        bannerText.addView(label(context, "ДОБРО ПОЖАЛОВАТЬ", 10f, 0xCCFFFFFF.toInt(), true))
-        bannerText.addView(label(context, "в YAGODKA NEXT ♡", 20f, Color.WHITE, true).apply {
+        bannerText.addView(label(context, "YAGODKA NEXT", 10f, 0xCCFFFFFF.toInt(), true))
+        bannerText.addView(label(context, profile?.user?.displayName?.takeIf { it.isNotBlank() } ?: "Ваш профиль VK", 19f, Color.WHITE, true).apply {
             setPadding(0, dp(context, 5f), 0, dp(context, 4f))
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
         })
-        bannerText.addView(label(
-            context,
-            profile?.user?.displayName?.takeIf { it.isNotBlank() }?.let { "Рады видеть, $it ♡" } ?: "Твоя новая VK. Тут красиво. ♡",
-            12f, 0xFFF9EAF6.toInt()
-        ))
+        bannerText.addView(label(context, profile?.status?.takeIf { it.isNotBlank() } ?: "Главная • сообщения • сообщества", 11f, 0xFFF9EAF6.toInt()))
         val userRow = horizontal(context).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(context, 11f), 0, 0)
@@ -542,13 +540,13 @@ internal class YagodkaScreenRenderer(
             body.addView(status)
         }
         body.addView(section("Разделы"))
-        addProfileMenu(body, "♙", "Друзья") { activity.showMessage("Список друзей открывается штатным экраном VK CAT") }
+        addProfileMenu(body, "♙", "Друзья", null)
         addProfileMenu(body, "▧", "Фотографии") {
             activity.feedSection = NewsfeedSection.PHOTOS
             bridge.selectFeedSection(NewsfeedSection.PHOTOS)
             activity.navigate(HostPage.FEED)
         }
-        addProfileMenu(body, "♡", "Подписки") { activity.showMessage("Подписки доступны через штатный профиль VK CAT") }
+        addProfileMenu(body, "♡", "Подписки", null)
         addProfileMenu(body, "🎙", "Voice Studio") { activity.navigate(HostPage.VOICE) }
         body.addView(section("Записи на стене"))
         when {
@@ -580,17 +578,18 @@ internal class YagodkaScreenRenderer(
         addView(label(context, title, 10f, YagodkaColors.MUTED).apply { gravity = Gravity.CENTER })
     }
 
-    private fun addProfileMenu(parent: LinearLayout, icon: String, title: String, action: () -> Unit) {
+    private fun addProfileMenu(parent: LinearLayout, icon: String, title: String, action: (() -> Unit)?) {
         val row = horizontal(context).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(context, 12f), dp(context, 12f), dp(context, 10f), dp(context, 12f))
-            setOnClickListener { action() }
+            if (action != null) setOnClickListener { action() }
+            alpha = if (action == null) 0.62f else 1f
         }
         row.addView(label(context, icon, 19f, YagodkaColors.PINK, true))
         row.addView(label(context, title, 13f, YagodkaColors.TEXT, true), LinearLayout.LayoutParams(0, -2, 1f).apply {
             leftMargin = dp(context, 12f)
         })
-        row.addView(label(context, "›", 20f, YagodkaColors.MUTED))
+        if (action != null) row.addView(label(context, "›", 20f, YagodkaColors.MUTED))
         parent.addView(row)
         parent.addView(divider())
     }
@@ -653,7 +652,7 @@ internal class YagodkaScreenRenderer(
             addView(label(context, formatDate(post.dateSeconds), 10f, YagodkaColors.MUTED))
         }
         head.addView(meta, LinearLayout.LayoutParams(0, -2, 1f))
-        head.addView(label(context, "⋮", 18f, YagodkaColors.MUTED))
+
         card.addView(head)
         if (post.text.isNotBlank()) card.addView(label(context, post.text, 13f, YagodkaColors.TEXT).apply {
             setPadding(0, dp(context, 9f), 0, dp(context, 2f))
@@ -735,7 +734,7 @@ internal class YagodkaScreenRenderer(
 
     private fun settings(): View {
         val root = pageRoot()
-        root.addView(header("Настройки", "⌕" to { activity.showMessage("Поиск настроек пока не подключён") }))
+        root.addView(header("Настройки"))
         val body = vertical(context)
         val profile = bridge.profileSnapshot().profile
         val profileCard = horizontal(context).apply {
@@ -750,20 +749,15 @@ internal class YagodkaScreenRenderer(
             addView(label(context, "Профиль VK", 10f, YagodkaColors.MUTED))
         }
         profileCard.addView(name, LinearLayout.LayoutParams(0, -2, 1f))
-        profileCard.addView(label(context, "›", 20f, YagodkaColors.MUTED))
         body.addView(profileCard)
         body.addView(section("Основные"))
-        addSettingsRow(body, "✧", "Оформление", "Тёмная тема YAGODKA NEXT") {}
+        addSettingsRow(body, "✧", "Оформление", "Тёмная тема YAGODKA NEXT", null)
         addSettingsSwitch(body, "♧", "Уведомления", bridge.integrations.notifications) { bridge.integrations.notifications = it }
         addSettingsSwitch(body, "▤", "Текст уведомлений", bridge.integrations.notificationText) { bridge.integrations.notificationText = it }
-        addSettingsRow(body, "◈", "Приватность", "Управляется штатными настройками VK CAT") {
-            activity.showMessage("Открой штатный раздел приватности VK CAT")
-        }
+        addSettingsRow(body, "◈", "Приватность", "Открывается в штатном VK CAT", null)
         addSettingsRow(body, "🎙", "Голосовые сообщения", "Профили обработки и качество записи") { activity.openVoiceStudio() }
         addSettingsSwitch(body, "▣", "Мини-приложения", bridge.integrations.miniApps) { bridge.integrations.miniApps = it }
-        addSettingsRow(body, "▱", "Память и данные", "Отдельный host-контроллер не подключён") {
-            activity.showMessage("Управление данными остаётся в штатных настройках VK CAT")
-        }
+        addSettingsRow(body, "▱", "Память и данные", "Раздел host пока не подключён", null)
         val version = appVersion()
         addSettingsRow(body, "ⓘ", "О приложении", version) { activity.navigate(HostPage.ABOUT) }
         body.addView(glassCard(context, 18f, 14f).apply {
@@ -775,11 +769,12 @@ internal class YagodkaScreenRenderer(
         return root
     }
 
-    private fun addSettingsRow(parent: LinearLayout, icon: String, title: String, subtitle: String = "", action: () -> Unit) {
+    private fun addSettingsRow(parent: LinearLayout, icon: String, title: String, subtitle: String = "", action: (() -> Unit)?) {
         val row = horizontal(context).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(context, 12f), dp(context, 12f), dp(context, 10f), dp(context, 12f))
-            setOnClickListener { action() }
+            if (action != null) setOnClickListener { action() }
+            alpha = if (action == null) 0.72f else 1f
         }
         row.addView(label(context, icon, 19f, YagodkaColors.PINK, true))
         val text = vertical(context).apply {
@@ -788,7 +783,7 @@ internal class YagodkaScreenRenderer(
             if (subtitle.isNotBlank()) addView(label(context, subtitle, 10f, YagodkaColors.MUTED))
         }
         row.addView(text, LinearLayout.LayoutParams(0, -2, 1f))
-        row.addView(label(context, "›", 20f, YagodkaColors.MUTED))
+        if (action != null) row.addView(label(context, "›", 20f, YagodkaColors.MUTED))
         parent.addView(row)
         parent.addView(divider())
     }
