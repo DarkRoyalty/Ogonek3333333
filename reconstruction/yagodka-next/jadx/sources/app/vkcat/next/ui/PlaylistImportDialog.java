@@ -99,7 +99,7 @@ public final class PlaylistImportDialog {
             return;
         }
         final Pending pending = new Pending(kit, music, labelTargetLabelTarget$app_release);
-        AlertDialog alertDialogShow = new AlertDialog.Builder(this.host).setTitle("Найти недостающие треки").setMessage("Выбери список в исходном порядке. Подойдёт M3U с длительностью или TXT, по одной песне в строке.\n\nИсполнитель — Название 3:25\n\nФайл останется на устройстве. При воспроизведении VK CAT ищет песню в VK по исполнителю и названию и сверяет длительность.").setNegativeButton("Отмена", (DialogInterface.OnClickListener) null).setPositiveButton("Выбрать файл", new DialogInterface.OnClickListener() { // from class: app.vkcat.next.ui.PlaylistImportDialog$$ExternalSyntheticLambda2
+        AlertDialog alertDialogShow = new AlertDialog.Builder(this.host).setTitle("Найти недостающие треки").setMessage("Выбери список в исходном порядке. Подойдёт M3U с длительностью или TXT, по одной песне в строке.\n\nИсполнитель — Название 3:25\n\nФайл останется на устройстве. При воспроизведении YAGODKA NEXT ищет песню в VK по исполнителю и названию и сверяет длительность.").setNegativeButton("Отмена", (DialogInterface.OnClickListener) null).setPositiveButton("Выбрать файл", new DialogInterface.OnClickListener() { // from class: app.vkcat.next.ui.PlaylistImportDialog$$ExternalSyntheticLambda2
             @Override // android.content.DialogInterface.OnClickListener
             public final void onClick(DialogInterface dialogInterface, int i) {
                 PlaylistImportDialog.open$lambda$1(this.f$0, pending, dialogInterface, i);
