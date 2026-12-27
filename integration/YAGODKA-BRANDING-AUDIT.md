@@ -23,7 +23,7 @@ Findings:
 
 Changes:
 - Replaced both visible labels with YAGODKA NEXT.
-- Updated the old theme-status note in `VkSettingsKt` to YAGODKA NEXT.
+- Updated the old theme-status note in `VkSettingsKt` and the mini-app integration hint (`Включить их можно в настройках VKCat.`) to YAGODKA NEXT.
 - Removed hard-coded `VK CAT 2.2.4-test` version copies from `VkSettingsKt` and `VkPlaylistListing` in addition to the BuildConfig value.
 - Did not alter incoming `ACTION_SEND` / `ACTION_SEND_MULTIPLE` handling, URI permission grants, recipient selection, file forwarding or send callbacks.
 - The launcher label is also used by Android's external app chooser, so the existing correct `app_name` resource remains the source of the chooser's app name.
@@ -44,6 +44,7 @@ Changes:
 
 Changes:
 - Updated the reconstructed source mirror's stale settings title and local read-status explanation to YAGODKA NEXT.
+- Replaced the remaining `VK CAT` labels in video-note upload/preview, chat display-name guidance, the external-share instruction, browser-return hint, local video library, playlist import guidance and technical-report header.
 - Replaced the old Telegram updates destination with the supplied author page `https://vk.ru/oreo_virus`.
 - Updated the reconstructed source mirror's settings index keyword from `vkcat` to `yagodka`.
 - Changed the default generated video export filename prefix from `VKCAT-` to `YAGODKA-`. Existing legacy filename recognition is intentionally retained where it is used for compatibility.
