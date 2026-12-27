@@ -63,6 +63,44 @@ class PcmAudioProcessorTest {
         assertTrue(cinematicDifference > 100_000L)
     }
     @Test
+    fun multibandNoiseReductionAttenuatesSteadyBroadbandNoise() {
+        val noise = ShortArray(96_000) { index ->
+            val a = sin(2.0 * PI * 180.0 * index / 48_000.0)
+            val b = sin(2.0 * PI * 1_400.0 * index / 48_000.0)
+            val c = sin(2.0 * PI * 6_200.0 * index / 48_000.0)
+            ((a + b + c) * 360.0).toInt().toShort()
+        }
+        val untouched = noise.copyOf()
+        val dsp = VoiceDspSettings(
+            highPassEnabled = false, windReductionEnabled = false,
+            plosiveProtectionEnabled = false, deEsserEnabled = false,
+            compressorEnabled = false, compressorRatio = 1f, compressorMakeupDb = 0f,
+            noiseGateEnabled = false, limiterEnabled = false,
+            multibandNoiseReductionEnabled = true,
+        )
+        PcmAudioProcessor(VoiceRecordingConfig(dsp = dsp)).processInPlace(noise)
+        assertTrue(rms(noise) < rms(untouched) * 0.88)
+    }
+
+    @Test
+    fun multibandNoiseReductionLeavesStrongSpeechMostlyIntact() {
+        val speech = ShortArray(48_000) { index ->
+            (5_000.0 * sin(2.0 * PI * 180.0 * index / 48_000.0) +
+             3_000.0 * sin(2.0 * PI * 1_100.0 * index / 48_000.0)).toInt().toShort()
+        }
+        val untreated = speech.copyOf()
+        val dsp = VoiceDspSettings(
+            highPassEnabled = false, windReductionEnabled = false,
+            plosiveProtectionEnabled = false, deEsserEnabled = false,
+            compressorEnabled = false, compressorRatio = 1f, compressorMakeupDb = 0f,
+            noiseGateEnabled = false, limiterEnabled = false,
+            multibandNoiseReductionEnabled = true,
+        )
+        PcmAudioProcessor(VoiceRecordingConfig(dsp = dsp)).processInPlace(speech)
+        assertTrue(rms(speech) > rms(untreated) * 0.82)
+    }
+
+    @Test
     fun windGuardReducesAChangingLowFrequencyBurst() {
         val input = signal { sample ->
             val t = sample / 48_000.0

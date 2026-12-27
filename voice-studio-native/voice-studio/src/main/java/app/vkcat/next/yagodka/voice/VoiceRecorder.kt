@@ -25,6 +25,9 @@ class VoiceRecorder {
     private var audioRecord: AudioRecord? = null
     private var encoder: OpusEncoder? = null
     private var oggWriter: OggOpusWriter? = null
+    private var originalEncoder: OpusEncoder? = null
+    private var originalWriter: OggOpusWriter? = null
+    private var originalFileValue: File? = null
     private var processor: PcmAudioProcessor? = null
     private var captureThread: Thread? = null
     private var outputFile: File? = null
@@ -46,6 +49,7 @@ class VoiceRecorder {
     private val waveform = ArrayList<Int>(512)
 
     val durationMs: Long get() = capturedSamples * 1_000L / SAMPLE_RATE
+    val originalPreviewFile: File? get() = originalFileValue?.takeIf { it.isFile && it.length() > 0L }
     val waveformPeaks: List<Int> get() = synchronized(waveform) { waveform.toList() }
 
     val isRecording: Boolean get() = recording
@@ -72,6 +76,7 @@ class VoiceRecorder {
         profile: VoiceRecordingProfile = VoiceRecordingProfile.STUDIO,
         config: VoiceRecordingConfig = VoiceRecordingConfig(profile = profile),
         context: Context? = null,
+        keepOriginalPreview: Boolean = false,
     ): File {
         check(!recording && audioRecord == null) { "A voice recording is already active." }
         file.parentFile?.mkdirs()
@@ -119,10 +124,24 @@ class VoiceRecorder {
                 setSignalType(OpusSignal.OPUS_SIGNAL_VOICE)
             }
             val writer = OggOpusWriter(file, opus)
+            val abFile = if (keepOriginalPreview) {
+                File(file.parentFile, "${file.nameWithoutExtension}.ab-original.ogg").apply { delete() }
+            } else null
+            val abEncoder = if (abFile != null) {
+                OpusEncoder(SAMPLE_RATE, CHANNELS, OpusApplication.OPUS_APPLICATION_VOIP).apply {
+                    setBitrate(config.bitrateKbps.coerceIn(48, 128) * 1_000)
+                    setComplexity(if (profile == VoiceRecordingProfile.STUDIO) 10 else 8)
+                    setSignalType(OpusSignal.OPUS_SIGNAL_VOICE)
+                }
+            } else null
+            val abWriter = if (abFile != null && abEncoder != null) OggOpusWriter(abFile, abEncoder) else null
 
             audioRecord = capture
             encoder = opus
             oggWriter = writer
+            originalEncoder = abEncoder
+            originalWriter = abWriter
+            originalFileValue = abFile
             processor = PcmAudioProcessor(config)
             outputFile = file
             capturedSamples = 0L
@@ -145,6 +164,7 @@ class VoiceRecorder {
             recording = false
             releaseResources()
             file.delete()
+            originalFileValue?.delete()
             throw error
         }
     }
@@ -175,6 +195,8 @@ class VoiceRecorder {
             }
 
             checkNotNull(oggWriter).finish(capturedSamples)
+            originalWriter?.finish(capturedSamples)
+            originalFileValue?.let { check(OggOpusValidator.validate(it)) { "Original A/B preview failed OGG validation." } }
             check(OggOpusValidator.validate(file)) { "The finalized OGG/Opus recording failed container validation." }
             return file
         } catch (error: Throwable) {
@@ -182,6 +204,7 @@ class VoiceRecorder {
             throw error
         } finally {
             outputFile = null
+            originalFileValue = null
             releaseResources()
         }
     }
@@ -194,7 +217,9 @@ class VoiceRecorder {
             joinCaptureThread()
         } finally {
             outputFile?.delete()
+            originalFileValue?.delete()
             outputFile = null
+            originalFileValue = null
             releaseResources()
         }
     }
@@ -238,6 +263,14 @@ class VoiceRecorder {
 
     private fun encodeFrame() {
         val pcm = frameBuffer
+        originalEncoder?.let { abEncoder ->
+            val originalPacket = ByteArray(MAX_OPUS_PACKET_BYTES)
+            val originalSize = abEncoder.encode(
+                pcm, 0, FRAME_SAMPLES, originalPacket, 0, originalPacket.size,
+            )
+            check(originalSize > 0) { "Original Opus preview encoder returned an invalid packet." }
+            originalWriter?.writePacket(originalPacket.copyOf(originalSize))
+        }
         processor?.processInPlace(pcm)
         var peak = 0
         for (sample in pcm) peak = maxOf(peak, kotlin.math.abs(sample.toInt()))
@@ -308,6 +341,9 @@ class VoiceRecorder {
         audioRecord = null
         runCatching { oggWriter?.close() }
         oggWriter = null
+        runCatching { originalWriter?.close() }
+        originalWriter = null
+        originalEncoder = null
         encoder = null
         processor = null
         captureThread = null

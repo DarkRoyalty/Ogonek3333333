@@ -69,6 +69,17 @@ internal class PcmAudioProcessor(
     private val windLowPass = Biquad.lowPass(SAMPLE_RATE, 180f)
     private val windLowCut = Biquad.lowPass(SAMPLE_RATE, 68f)
     private val sibilanceLowPass = Biquad.lowPass(SAMPLE_RATE, 5_200f)
+    // Four adaptive bands provide broadband noise reduction without a high-latency FFT.
+    private val nrLow = Biquad.lowPass(SAMPLE_RATE, 320f)
+    private val nrMid = Biquad.lowPass(SAMPLE_RATE, 1_250f)
+    private val nrPresence = Biquad.lowPass(SAMPLE_RATE, 4_800f)
+    private val nrHigh = Biquad.lowPass(SAMPLE_RATE, 9_500f)
+    private val nrNoiseFloor = FloatArray(5) { dbToLinear(-58f) }
+    private val nrEnvelope = FloatArray(5)
+    private val nrGain = FloatArray(5) { 1f }
+    private val nrFloorCoefficient = coefficient(1_100f)
+    private val nrAttackCoefficient = coefficient(12f)
+    private val nrReleaseCoefficient = coefficient(180f)
     private val equalizer = if (settings.equalizerEnabled) {
         VoiceDspSettings.BAND_FREQUENCIES.mapIndexed { index, frequency ->
             Biquad.peaking(SAMPLE_RATE, frequency.toFloat(), settings.equalizerDb[index])
@@ -131,6 +142,42 @@ internal class PcmAudioProcessor(
                 value = value * (1f - roomDelayMix) + delayed * roomDelayMix
             }
             for (filter in equalizer) value = filter.process(value)
+
+            if (settings.multibandNoiseReductionEnabled) {
+                val low = nrLow.process(raw)
+                val mid = nrMid.process(raw) - low
+                val presence = nrPresence.process(raw) - nrMid.process(raw)
+                val high = nrHigh.process(raw) - nrPresence.process(raw)
+                val air = raw - nrHigh.process(raw)
+                val bands = floatArrayOf(low, mid, presence, high, air)
+                for (bandIndex in bands.indices) {
+                    val bandLevel = abs(bands[bandIndex])
+                    val previousEnvelope = nrEnvelope[bandIndex]
+                    val envelopeCoefficient = if (bandLevel > previousEnvelope) {
+                        nrAttackCoefficient
+                    } else nrReleaseCoefficient
+                    nrEnvelope[bandIndex] = envelopeCoefficient * previousEnvelope +
+                        (1f - envelopeCoefficient) * bandLevel
+                    // Learn only during low-energy intervals, so speech is not learned as noise.
+                    if (broadbandEnvelope < 0.035f) {
+                        nrNoiseFloor[bandIndex] = nrFloorCoefficient * nrNoiseFloor[bandIndex] +
+                            (1f - nrFloorCoefficient) * nrEnvelope[bandIndex].coerceAtMost(0.035f)
+                    }
+                    val floor = nrNoiseFloor[bandIndex].coerceAtLeast(0.0007f)
+                    val ratio = nrEnvelope[bandIndex] / floor
+                    val target = when {
+                        ratio <= 1.65f -> 0.34f
+                        ratio >= 4.2f -> 1f
+                        else -> 0.34f + ((ratio - 1.65f) / (4.2f - 1.65f)) * 0.66f
+                    }
+                    val gainCoefficient = if (target < nrGain[bandIndex]) {
+                        nrAttackCoefficient
+                    } else nrReleaseCoefficient
+                    nrGain[bandIndex] = gainCoefficient * nrGain[bandIndex] +
+                        (1f - gainCoefficient) * target
+                    value -= bands[bandIndex] * (1f - nrGain[bandIndex])
+                }
+            }
 
             val lowLevel = abs(lowBand)
             val broadbandLevel = abs(value)

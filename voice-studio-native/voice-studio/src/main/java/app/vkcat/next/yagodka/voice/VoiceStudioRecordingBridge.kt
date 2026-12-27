@@ -75,6 +75,7 @@ object VoiceStudioRecordingBridge {
             noiseGateEnabled = preferences.getBoolean("dsp_gate", defaults.noiseGateEnabled),
             noiseGateThresholdDb = (-72 + preferences.getInt("dsp_gate_threshold", 18)).toFloat().coerceIn(-72f, -30f),
             limiterEnabled = preferences.getBoolean("dsp_limiter", defaults.limiterEnabled),
+            multibandNoiseReductionEnabled = preferences.getBoolean("dsp_multiband_nr", defaults.multibandNoiseReductionEnabled),
         )
         val config = VoiceRecordingConfig(
             profile = profile,

@@ -6,6 +6,11 @@ import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.app.AlertDialog
+import android.text.InputType
+import android.widget.EditText
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.MediaPlayer
@@ -39,6 +44,8 @@ class VoiceStudioActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var timer: TextView
     private lateinit var filesList: LinearLayout
+    private lateinit var waveformView: VoiceWaveformView
+    private lateinit var customPresets: LinearLayout
     private lateinit var profileOptions: RadioGroup
     private lateinit var bitrate: Spinner
     private lateinit var inputRouteOptions: RadioGroup
@@ -67,6 +74,7 @@ class VoiceStudioActivity : Activity() {
                 val elapsed = elapsedBeforePauseMs + if (paused) 0L else SystemClock.elapsedRealtime() - startedAt
                 val seconds = (elapsed / 1000L).toInt()
                 timer.text = String.format(Locale.US, "%02d:%02d", seconds / 60, seconds % 60)
+                waveformView.setPeaks(recorder.waveformPeaks)
                 handler.postDelayed(this, 250)
             }
         }
@@ -100,6 +108,8 @@ class VoiceStudioActivity : Activity() {
             addView(timer)
             status = label("Готово к записи", 13f, false, C_TEXT).apply { gravity = Gravity.CENTER }
             addView(status)
+            waveformView = VoiceWaveformView(this).apply { layoutParams = matchWidth() }
+            addView(waveformView, matchWidth())
         }, matchWidth())
 
         root.addView(sectionTitle("УЛУЧШЕНИЕ ЗАПИСИ", "Режим фиксируется в начале записи и работает локально до сжатия Opus."))
@@ -131,6 +141,12 @@ class VoiceStudioActivity : Activity() {
             presets.addView(row, matchWidth().apply { bottomMargin = dp(6) })
         }
         root.addView(presets, matchWidth())
+        val customCard = card()
+        customCard.addView(button("＋ Сохранить свой пресет") { saveCustomPreset() }, matchWidth())
+        customPresets = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        customCard.addView(customPresets, matchWidth())
+        root.addView(customCard, matchWidth())
+        refreshCustomPresets()
 
         root.addView(sectionTitle("КОМПРЕССОР", "Сглаживает разницу между тихими и громкими фразами"))
         val compCard = card()
@@ -164,6 +180,7 @@ class VoiceStudioActivity : Activity() {
         windProtection = switchRow(cleanup, "Wind Guard · защита от ветра", "Адаптивно ослабляет порывы и низкочастотные воздушные удары, сохраняя основной тембр голоса.", "dsp_wind_protection", true)
         plosiveProtection = switchRow(cleanup, "Plosive Guard · защита от «п» и «б»", "Смягчает короткие басовые всплески от близкой речи, не вырезая сами согласные.", "dsp_plosive_protection", true)
         deEsser = switchRow(cleanup, "De-Esser · контроль резкости", "Умеренно смягчает избыточные свистящие и шипящие звуки.", "dsp_deesser", true)
+        switchRow(cleanup, "Adaptive Multiband NR · широкополосная очистка", "Адаптивно ослабляет фон в пяти частотных полосах, обучаясь на паузах и сохраняя речь.", "dsp_multiband_nr", true)
         gateEnabled = switchRow(cleanup, "Noise Gate · шумовой порог", "Мягко уменьшает фон в паузах. Если обрезаются тихие окончания слов — выключи.", "dsp_gate", true)
         gateThreshold = sliderRow(cleanup, "Gate Threshold", prefs.getInt("dsp_gate_threshold", 18), 42, "dsp_gate_threshold") {
             "${-72 + it} dBFS"
@@ -280,6 +297,7 @@ class VoiceStudioActivity : Activity() {
             noiseGateEnabled = prefs.getBoolean("dsp_gate", defaults.noiseGateEnabled),
             noiseGateThresholdDb = (-72 + prefs.getInt("dsp_gate_threshold", 18)).toFloat().coerceIn(-72f, -30f),
             limiterEnabled = prefs.getBoolean("dsp_limiter", defaults.limiterEnabled),
+            multibandNoiseReductionEnabled = prefs.getBoolean("dsp_multiband_nr", defaults.multibandNoiseReductionEnabled),
         )
     }
 
@@ -301,6 +319,7 @@ class VoiceStudioActivity : Activity() {
             .putBoolean("dsp_gate", dsp.noiseGateEnabled)
             .putInt("dsp_gate_threshold", (dsp.noiseGateThresholdDb + 72f).toInt())
             .putBoolean("dsp_limiter", dsp.limiterEnabled)
+            .putBoolean("dsp_multiband_nr", dsp.multibandNoiseReductionEnabled)
         edit.apply()
     }
 
@@ -470,7 +489,7 @@ class VoiceStudioActivity : Activity() {
         )
         val file = File(folder, "voice_${System.currentTimeMillis()}.ogg")
         try {
-            recorder.start(file, selected, config, this)
+            recorder.start(file, selected, config, this, keepOriginalPreview = true)
             currentFile = file
             recording = true
             paused = false
@@ -524,7 +543,8 @@ class VoiceStudioActivity : Activity() {
                 timer.text = "00:00"
                 result.onSuccess {
                     currentFile = it
-                    status.text = "Запись сохранена · OGG/Opus"
+                    waveformView.setPeaks(recorder.waveformPeaks)
+                    status.text = "Запись сохранена · A/B оригинал и обработка готовы"
                     refreshFiles()
                 }.onFailure {
                     status.text = "Ошибка сохранения: ${it.message ?: "неизвестная ошибка"}"
@@ -536,7 +556,7 @@ class VoiceStudioActivity : Activity() {
     private fun refreshFiles() {
         if (!::filesList.isInitialized) return
         filesList.removeAllViews()
-        val files = folder.listFiles()?.filter { it.isFile && it.extension.equals("ogg", true) }
+        val files = folder.listFiles()?.filter { it.isFile && it.extension.equals("ogg", true) && !it.name.endsWith(".ab-original.ogg") }
             ?.sortedByDescending { it.lastModified() }.orEmpty()
         if (files.isEmpty()) {
             filesList.addView(label("Пока нет записей", 13f, false, C_MUTED))
@@ -546,7 +566,12 @@ class VoiceStudioActivity : Activity() {
             val row = card()
             row.addView(label(file.name, 13f, true, C_TEXT))
             val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            buttons.addView(button("▶ Слушать") { play(file) }, LinearLayout.LayoutParams(0, dp(42), 1f))
+            buttons.addView(button("A · Оригинал") {
+                val original = originalPreviewFor(file)
+                if (original?.isFile == true) play(original, "A/B · исходник") else status.text = "Оригинал для A/B не найден"
+            }, LinearLayout.LayoutParams(0, dp(42), 1f))
+            buttons.addView(button("B · Обработка") { play(file, "A/B · обработка") },
+                LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(4) })
             buttons.addView(button("Поделиться") { share(file) }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(5) })
             if (intent.getLongExtra(EXTRA_VOICE_TARGET_PEER, 0L) != 0L) {
                 buttons.addView(button("В чат") { returnToChat(file) }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(5) })
@@ -554,6 +579,7 @@ class VoiceStudioActivity : Activity() {
             buttons.addView(button("Удалить") {
                 if (file == currentFile && recording) return@button
                 if (file.delete()) {
+                    originalPreviewFor(file)?.delete()
                     if (currentFile == file) currentFile = null
                     status.text = "Запись удалена"
                     refreshFiles()
@@ -564,7 +590,7 @@ class VoiceStudioActivity : Activity() {
         }
     }
 
-    private fun play(file: File) {
+    private fun play(file: File, label: String = "Воспроизведение") {
         runCatching { player?.release() }
         player = null
         try {
@@ -572,7 +598,7 @@ class VoiceStudioActivity : Activity() {
                 setDataSource(file.absolutePath)
                 setOnPreparedListener {
                     it.start()
-                    status.text = "Воспроизведение: ${file.name}"
+                    status.text = "$label: ${file.name}"
                 }
                 setOnCompletionListener {
                     it.release()
@@ -591,6 +617,70 @@ class VoiceStudioActivity : Activity() {
         } catch (error: Exception) {
             status.text = "Ошибка плеера: ${error.message ?: "неизвестно"}"
         }
+    }
+
+    private fun originalPreviewFor(file: File): File? =
+        File(folder, "${file.nameWithoutExtension}.ab-original.ogg").takeIf { it.exists() }
+
+    private fun saveCustomPreset() {
+        val input = EditText(this).apply {
+            hint = "Название пресета"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            setSingleLine(true)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Сохранить пресет")
+            .setMessage("Сохраним текущие параметры обработки и характер звучания.")
+            .setView(input)
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton("Сохранить") { _, _ ->
+                val name = input.text.toString().trim().take(32)
+                if (name.isBlank()) {
+                    status.text = "Укажи название пресета"
+                } else {
+                    val saved = VoicePresetStore.save(prefs, name, currentDsp())
+                    refreshCustomPresets()
+                    status.text = if (saved) "Пресет «$name» сохранён" else "Не удалось сохранить пресет"
+                }
+            }.show()
+    }
+
+    private fun refreshCustomPresets() {
+        if (!::customPresets.isInitialized) return
+        customPresets.removeAllViews()
+        VoicePresetStore.loadAll(prefs).forEach { (name, dsp) ->
+            customPresets.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(label(name, 12f, true, C_TEXT), LinearLayout.LayoutParams(0, -2, 1f))
+                addView(button("Применить") { applyCustomPreset(name, dsp) })
+                addView(button("Удалить") {
+                    VoicePresetStore.delete(prefs, name)
+                    refreshCustomPresets()
+                })
+            }, matchWidth())
+        }
+        if (customPresets.childCount == 0) customPresets.addView(label("Пока нет пользовательских пресетов", 11f, false, C_MUTED))
+    }
+
+    private fun applyCustomPreset(name: String, dsp: VoiceDspSettings) {
+        selectedVoiceCharacter = dsp.voiceCharacter
+        highPass.isChecked = dsp.highPassEnabled
+        windProtection.isChecked = dsp.windReductionEnabled
+        plosiveProtection.isChecked = dsp.plosiveProtectionEnabled
+        deEsser.isChecked = dsp.deEsserEnabled
+        compressorEnabled.isChecked = dsp.compressorEnabled
+        gateEnabled.isChecked = dsp.noiseGateEnabled
+        limiterEnabled.isChecked = dsp.limiterEnabled
+        compressorThreshold.progress = (dsp.compressorThresholdDb + 36f).toInt().coerceIn(0, 30)
+        compressorRatio.progress = ((dsp.compressorRatio - 1f) * 10f).toInt().coerceIn(0, 70)
+        compressorAttack.progress = (dsp.compressorAttackMs - 1f).toInt().coerceIn(0, 49)
+        compressorRelease.progress = (dsp.compressorReleaseMs - 20f).toInt().coerceIn(0, 280)
+        compressorMakeup.progress = dsp.compressorMakeupDb.toInt().coerceIn(0, 12)
+        gateThreshold.progress = (dsp.noiseGateThresholdDb + 72f).toInt().coerceIn(0, 42)
+        prefs.edit().putBoolean("dsp_multiband_nr", dsp.multibandNoiseReductionEnabled).apply()
+        saveDsp()
+        status.text = "Пользовательский пресет «$name» применён"
     }
 
     private fun returnToChat(file: File) {
