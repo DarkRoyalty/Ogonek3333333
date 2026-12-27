@@ -151,7 +151,7 @@ jobs:
           python scripts/replace_clips_with_notifications.py "$ROOT"
           python scripts/patch_chat_wallpapers.py "$ROOT"
           python scripts/rewrite_settings_catalog.py "$ROOT"
-          python scripts/patch_quick_actions_panel.py "$ROOT"
+          # Quick actions panel is temporarily deferred until its MainActivity hook is structurally safe.
 
           test -s "$ROOT/smali_classes4/app/vkcat/next/ui/SettingsScreensKt.smali"
           grep -q "VoiceStudioSettingsAction" "$ROOT/smali_classes4/app/vkcat/next/ui/SettingsScreensKt.smali"
