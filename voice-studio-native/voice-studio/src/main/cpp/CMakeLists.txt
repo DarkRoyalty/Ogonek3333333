@@ -10,6 +10,13 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(webrtc_apm_source)
 
+# Android's pthread API is provided by bionic libc; the NDK has no -lpthread.
+if(ANDROID)
+    get_target_property(_webrtc_apm_android_link_libs webrtc_apm INTERFACE_LINK_LIBRARIES)
+    list(REMOVE_ITEM _webrtc_apm_android_link_libs pthread)
+    set_property(TARGET webrtc_apm PROPERTY INTERFACE_LINK_LIBRARIES "${_webrtc_apm_android_link_libs}")
+endif()
+
 # The pinned source collector includes the Windows-only rtc_base/win32.cc on
 # non-Windows platforms. Remove that translation unit for Android and host builds.
 if(NOT WIN32)
