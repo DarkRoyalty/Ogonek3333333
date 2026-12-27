@@ -17,9 +17,6 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
-import app.vkcat.next.CatApplication
-import app.vkcat.next.domain.recording.RecordedDelivery
-import app.vkcat.next.domain.recording.RecordingKind
 import androidx.core.content.FileProvider
 import java.io.File
 import java.util.Locale
@@ -492,9 +489,6 @@ class VoiceStudioActivity : Activity() {
             val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             buttons.addView(button("▶ Слушать") { play(file) }, LinearLayout.LayoutParams(0, dp(42), 1f))
             buttons.addView(button("Поделиться") { share(file) }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(5) })
-            if (file == currentFile && intent.getLongExtra("app.vkcat.next.yagodka.extra.VOICE_TARGET_PEER", 0L) != 0L) {
-                buttons.addView(button("В чат") { sendToChat(file) }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(5) })
-            }
             buttons.addView(button("Удалить") {
                 if (file == currentFile && recording) return@button
                 if (file.delete()) {
@@ -534,51 +528,6 @@ class VoiceStudioActivity : Activity() {
             status.text = "Подготовка воспроизведения…"
         } catch (error: Exception) {
             status.text = "Ошибка плеера: ${error.message ?: "неизвестно"}"
-        }
-    }
-
-    private fun sendToChat(file: File) {
-        val peerId = intent.getLongExtra("app.vkcat.next.yagodka.extra.VOICE_TARGET_PEER", 0L)
-        if (peerId == 0L || file != currentFile) {
-            status.text = "Откройте Voice Studio из нужного чата и выберите текущую запись"
-            return
-        }
-        val app = application as? CatApplication
-        if (app == null) {
-            status.text = "Не удалось получить активный контроллер VK CAT"
-            return
-        }
-        val composer = app.liveMessages.recordedComposer
-        val scope = composer.scope
-        if (scope == null || scope.peer != peerId) {
-            status.text = "Чат больше не активен. Вернитесь в переписку и откройте Voice Studio заново."
-            return
-        }
-        val duration = recorder.durationMs
-        if (duration <= 0L) {
-            status.text = "Не удалось определить длительность записи"
-            return
-        }
-        try {
-            status.text = "Передаём запись штатному отправителю VK CAT…"
-            composer.sendPreview(
-                scope,
-                RecordingKind.MIC,
-                file,
-                "audio/ogg",
-                duration,
-                recorder.waveformPeaks,
-                null,
-            ) { delivery ->
-                status.text = when (delivery) {
-                    RecordedDelivery.SENT -> "Голосовое сообщение отправлено"
-                    RecordedDelivery.RETRYABLE -> "Не удалось отправить. Запись сохранена — можно повторить."
-                    RecordedDelivery.UNCERTAIN -> "Статус отправки не подтверждён. Проверьте чат перед повтором."
-                    RecordedDelivery.DISCARDED -> "Отправка отменена; локальная запись сохранена."
-                }
-            }
-        } catch (error: Throwable) {
-            status.text = "Ошибка передачи записи: ${error.message ?: "неизвестная ошибка"}"
         }
     }
 
