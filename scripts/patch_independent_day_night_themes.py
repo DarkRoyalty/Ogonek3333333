@@ -218,11 +218,29 @@ storage_patch = """    iput-boolean p1, p0, Lapp/vkcat/next/ui/MainActivity;->st
     return-void
 .end method
 """
-if "ThemeModeStore;->applyForCurrentMode" not in main_text.split(".method protected onResume()V", 1)[0]:
-    if storage_anchor not in main_text:
-        raise SystemExit("MainActivity storage-ready setter anchor missing; refusing partial theme mode patch.")
-    main_text = main_text.replace(storage_anchor, storage_patch, 1)
+setter_start = ".method public final setStorageReady$app_release(Z)V"
+setter_end = ".end method"
+setter_pos = main_text.find(setter_start)
+if setter_pos < 0:
+    raise SystemExit("MainActivity storage-ready setter missing.")
+setter_end_pos = main_text.find(setter_end, setter_pos)
+if setter_end_pos < 0:
+    raise SystemExit("MainActivity storage-ready setter is malformed.")
+setter_body = main_text[setter_pos:setter_end_pos]
+if "ThemeModeStore;->applyForCurrentMode" not in setter_body:
+    if storage_anchor not in setter_body:
+        raise SystemExit("Storage-ready setter anchor missing; refusing partial patch.")
+    setter_body = setter_body.replace(storage_anchor, storage_patch, 1)
+    main_text = main_text[:setter_pos] + setter_body + main_text[setter_end_pos:]
 
+resume_start = ".method protected onResume()V"
+resume_pos = main_text.find(resume_start)
+if resume_pos < 0:
+    raise SystemExit("MainActivity onResume missing.")
+resume_end_pos = main_text.find(".end method", resume_pos)
+if resume_end_pos < 0:
+    raise SystemExit("MainActivity onResume is malformed.")
+resume_body = main_text[resume_pos:resume_end_pos]
 resume_anchor = """    invoke-super {p0}, Landroidx/activity/ComponentActivity;->onResume()V
 
     .line 754
@@ -233,11 +251,13 @@ resume_patch = """    invoke-super {p0}, Landroidx/activity/ComponentActivity;->
 
     .line 754
 """
-if "ThemeModeStore;->applyForCurrentMode" not in main_text.split(".method protected onResume()V", 1)[1]:
-    if resume_anchor not in main_text:
-        raise SystemExit("MainActivity onResume anchor missing; refusing partial theme mode patch.")
-    main_text = main_text.replace(resume_anchor, resume_patch, 1)
-    main.write_text(main_text, encoding="utf-8")
+if "ThemeModeStore;->applyForCurrentMode" not in resume_body:
+    if resume_anchor not in resume_body:
+        raise SystemExit("MainActivity onResume anchor missing; refusing partial patch.")
+    resume_body = resume_body.replace(resume_anchor, resume_patch, 1)
+    main_text = main_text[:resume_pos] + resume_body + main_text[resume_end_pos:]
+
+main.write_text(main_text, encoding="utf-8")
 
 screen_anchor = """    invoke-static/range {v18 .. v29}, Lapp/vkcat/next/ui/SettingsKitKt;->preferenceRow$default(Lapp/vkcat/next/ui/UiKit;Landroid/widget/LinearLayout;Ljava/lang/String;Lapp/vkcat/next/ui/UiSymbol;Ljava/lang/String;ZZZLandroid/view/View;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Landroid/widget/LinearLayout;
 
