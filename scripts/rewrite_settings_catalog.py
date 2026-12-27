@@ -27,7 +27,7 @@ groups = [
     ]),
     ("Сообщения", [
         ("Чаты", "Вид, список диалогов, отправка и папки", "CHAT", "edit_chats"),
-        ("Оформление чатов", "Фон, пузыри, время и хвосты сообщений", "COLORS", "edit_background"),
+        ("Оформление чатов", "Фон, пузыри, время и хвосты сообщений", "COLORS", "appearance"),
         ("Голосовые и кружки", "Запись, обработка, скорость и камера кружков", "MIC", "recording"),
         ("Telegram-стикеры", "Импорт наборов и синхронизация", "SMILE", "edit_chats"),
         ("Архив сообщений", "Локальные копии удалённых сообщений и версий", "CACHE", "history"),
@@ -85,10 +85,6 @@ for group, rows in groups:
                     "    new-instance v14, Lapp/vkcat/next/yagodka/voice/VoiceStudioSettingsAction;",
                     "    invoke-direct {v14, v0}, Lapp/vkcat/next/yagodka/voice/VoiceStudioSettingsAction;-><init>(Landroid/content/Context;)V",
                 ] if title == "Голосовые и кружки" else
-                [
-                    "    new-instance v14, Lapp/vkcat/next/ui/GlobalChatWallpaperAction;",
-                    "    invoke-direct {v14, v0}, Lapp/vkcat/next/ui/GlobalChatWallpaperAction;-><init>(Lapp/vkcat/next/ui/MainActivity;)V",
-                ] if title == "Оформление чатов" else
                 [
                     "    new-instance v14, Lapp/vkcat/next/ui/YagodkaSettingsRouteAction;",
                     f'    const-string v15, "{route}"',
