@@ -162,15 +162,15 @@ if "FeedMixedMediaSupport;->media" not in method:
     inserted = r"""    :cond_1
     check-cast v4, Ljava/util/List;
 
-    const-string v6, "photo"
-
     invoke-interface {v4}, Ljava/util/List;->isEmpty()Z
 
     move-result v24
 
-    if-eqz v24, :feed_has_photos
+    move/from16 v15, v24
 
-    const/4 v24, 0x0
+    if-eqz v15, :feed_has_photos
+
+    const/16 v24, 0x0
 
     goto :feed_suppress_ready
 
@@ -179,14 +179,16 @@ if "FeedMixedMediaSupport;->media" not in method:
 
     move-result v24
 
-    move/from16 v15, v24\n\n    if-eqz v15, :feed_regular_photo_post
+    move/from16 v15, v24
 
-    const/4 v24, 0x0
+    if-eqz v15, :feed_regular_photo_post
+
+    const/16 v24, 0x0
 
     goto :feed_suppress_ready
 
     :feed_regular_photo_post
-    const/4 v24, 0x1
+    const/16 v24, 0x1
 
     :feed_suppress_ready
 """
