@@ -358,7 +358,10 @@ internal class YagodkaScreenRenderer(
             setText(activity.chatDraft)
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { activity.chatDraft = s?.toString().orEmpty() }
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    activity.chatDraft = s?.toString().orEmpty()
+                    bridge.userDraftEdited(activity.currentPeerId(), activity.chatDraft)
+                }
                 override fun afterTextChanged(s: Editable?) = Unit
             })
         }
@@ -368,11 +371,13 @@ internal class YagodkaScreenRenderer(
         composer.addView(actionButton("➤") {
             val value = input.text?.toString().orEmpty()
             if (value.isNotBlank()) {
-                val accepted = bridge.sendMessage(value)
-                if (accepted.isNotBlank()) {
-                    input.setText("")
-                    activity.chatDraft = ""
-                    bridge.refreshHistory()
+                val error = bridge.sendMessage(value)
+                if (error != null) {
+                    activity.showMessage(error)
+                } else {
+                    // The controller clears its persisted draft only after server confirmation.
+                    // Keep the text visible while sending and preserve it if the request fails.
+                    activity.pendingSentDraft = value
                 }
             }
         }, LinearLayout.LayoutParams(dp(context, 36f), dp(context, 36f)).apply { leftMargin = dp(context, 3f) })
