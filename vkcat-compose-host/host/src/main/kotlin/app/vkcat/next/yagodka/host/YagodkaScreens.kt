@@ -208,7 +208,13 @@ internal class YagodkaScreenRenderer(
         val feedSnapshot = bridge.feedSnapshot()
         body.addView(section("Последние публикации", "Вся лента ›") { activity.navigate(HostPage.FEED) })
         if (feedSnapshot.items.isEmpty()) {
-            body.addView(empty("Публикации появятся после загрузки ленты.", bridge::refreshFeed))
+            val message = when {
+                feedSnapshot.busy || !feedSnapshot.loaded -> "Загружаем публикации…"
+                feedSnapshot.failure != null -> "Не удалось загрузить ленту: ${feedSnapshot.failure}"
+                else -> "Публикаций пока нет."
+            }
+            val retry: (() -> Unit)? = if (feedSnapshot.failure != null) bridge::retryFeed else bridge::refreshFeed
+            body.addView(empty(message, retry))
         } else {
             feedSnapshot.items.take(2).forEach { entry ->
                 body.addView(feedPost(entry, feedSnapshot.profiles, feedSnapshot.groups),
@@ -501,6 +507,26 @@ internal class YagodkaScreenRenderer(
         }
         addProfileMenu(body, "♡", "Подписки") { activity.showMessage("Подписки доступны через штатный профиль VK CAT") }
         addProfileMenu(body, "🎙", "Voice Studio") { activity.navigate(HostPage.VOICE) }
+        body.addView(section("Записи на стене"))
+        when {
+            snapshot.wallBusy && snapshot.posts.isEmpty() ->
+                body.addView(empty("Загружаем записи профиля…"))
+            snapshot.wallFailure != null && snapshot.posts.isEmpty() ->
+                body.addView(empty("Не удалось загрузить стену: ${snapshot.wallFailure}", bridge::retryProfileWall))
+            snapshot.posts.isEmpty() ->
+                body.addView(empty("Записей пока нет."))
+            else -> {
+                snapshot.posts.forEach { post ->
+                    body.addView(feedPost(post, snapshot.profiles, snapshot.groups),
+                        LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(context, 8f) })
+                }
+                if (bridge.profileSnapshot().posts.isNotEmpty()) {
+                    body.addView(pillText(context, "Показать ещё ⌄", false) {
+                        bridge.loadMoreProfile(true)
+                    }, LinearLayout.LayoutParams(-1, -2))
+                }
+            }
+        }
         root.addView(scroll(body), LinearLayout.LayoutParams(-1, 0, 1f))
         return root
     }
@@ -548,7 +574,13 @@ internal class YagodkaScreenRenderer(
         val snapshot = bridge.feedSnapshot()
         val body = vertical(context)
         if (snapshot.items.isEmpty()) {
-            body.addView(empty("Публикаций пока нет. Здесь появятся реальные записи из ленты.", bridge::refreshFeed))
+            val message = when {
+                snapshot.busy || !snapshot.loaded -> "Загружаем публикации…"
+                snapshot.failure != null -> "Не удалось загрузить ленту: ${snapshot.failure}"
+                else -> "Публикаций пока нет."
+            }
+            val retry: (() -> Unit)? = if (snapshot.failure != null) bridge::retryFeed else bridge::refreshFeed
+            body.addView(empty(message, retry))
         } else {
             snapshot.items.forEach { post ->
                 body.addView(feedPost(post, snapshot.profiles, snapshot.groups), LinearLayout.LayoutParams(-1, -2).apply {
