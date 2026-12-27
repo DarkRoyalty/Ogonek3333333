@@ -37,7 +37,7 @@ checks = {
     "forward controller exposes retry after failure": ("controller", "retryForwardFromUser"),
     "forwarded original can focus an already loaded message": ("forward_view", "loadedForwardOriginalTarget"),
     "forwarded original can load from history when absent": ("forward_view", "getOpenHistory"),
-    "invite flow has preview/start and primary action": ("invite_flow", "->primary()V"),
+    "invite flow exposes start and primary actions": ("invite_flow", ".method public final primary()V"),
     "invite flow checks membership and joins through its state machine": ("invite_flow", "->membership("),
     "invite dialog is bound to the existing session": ("invite_ui", "SessionAuthority;->capture"),
 }
