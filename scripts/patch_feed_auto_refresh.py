@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add opt-in, lifecycle-aware 15-minute feed auto-refresh."""
+"""Add opt-in, lifecycle-aware 10-minute feed auto-refresh."""
 from pathlib import Path
 import sys
 
