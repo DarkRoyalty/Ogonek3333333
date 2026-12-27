@@ -195,8 +195,23 @@ jobs:
             zip -d work/yagodka-unsigned.apk 'META-INF/*' >/dev/null
           fi
 
-          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -p 4 \
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -P 16 -v 4 \
             work/yagodka-unsigned.apk work/yagodka-aligned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 \
+            work/yagodka-aligned.apk | tee work/report/zipalign-16kb.txt
+
+          # Check storage method; zipalign performs the authoritative offset check above.
+          python - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("work/yagodka-aligned.apk") as zf:
+              libs = [item for item in zf.infolist() if item.filename.endswith(".so")]
+              if not libs:
+                  raise SystemExit("APK contains no native libraries")
+              compressed = [item.filename for item in libs if item.compress_type != zipfile.ZIP_STORED]
+              if compressed:
+                  raise SystemExit("Native libraries must be uncompressed: " + ", ".join(compressed))
+              print(f"Verified {len(libs)} uncompressed native libraries.")
+          PY
 
           test -n "$ANDROID_KEYSTORE_BASE64"
           test -n "$ANDROID_KEYSTORE_PASSWORD"
