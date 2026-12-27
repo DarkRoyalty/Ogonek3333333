@@ -75,7 +75,7 @@
 
 .field public static final LABEL:Ljava/lang/String; = "\u0412\u0438\u0434\u0435\u043e\u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435"
 
-.field public static final PRIVATE_TITLE:Ljava/lang/String; = "\u0412\u0438\u0434\u0435\u043e\u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435 \u00b7 VK CAT"
+.field public static final PRIVATE_TITLE:Ljava/lang/String; = "\u0412\u0438\u0434\u0435\u043e\u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435 \u00b7 YAGODKA NEXT"
 
 .field private static final generic:Ljava/util/List;
     .annotation system Ldalvik/annotation/Signature;
@@ -1837,7 +1837,7 @@
 
     move-result-object v2
 
-    const-string/jumbo v5, "\u0412\u0438\u0434\u0435\u043e\u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435 \u00b7 VK CAT"
+    const-string/jumbo v5, "\u0412\u0438\u0434\u0435\u043e\u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435 \u00b7 YAGODKA NEXT"
 
     invoke-static {v2, v5}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
 
