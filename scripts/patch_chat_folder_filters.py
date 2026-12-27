@@ -115,7 +115,7 @@ if r'const-string v7, "\u041f\u0430\u043f\u043a\u0438"' not in s:
 
     const/4 v9, 0x3
 
-    const-string v7, "\\u041f\\u0430\\u043f\\u043a\\u0438"
+    const-string v7, "\u041f\u0430\u043f\u043a\u0438"
 
     aput-object v7, v6, v9'''
     s = s.replace(marker, insertion, 1)
