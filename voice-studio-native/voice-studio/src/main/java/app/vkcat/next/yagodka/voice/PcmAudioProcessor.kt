@@ -28,9 +28,23 @@ internal class PcmAudioProcessor(
             null
         }
     } else null
+    private var apm: WebRtcApmEngine? = if (config.profile != VoiceRecordingProfile.ORIGINAL) {
+        runCatching {
+            WebRtcApmEngine(
+                noiseSuppression = config.noiseSuppression && rnnoise == null,
+                echoCancellation = config.echoCancellation,
+                automaticGainControl = config.automaticGainControl,
+                highPass = settings.highPassEnabled,
+            )
+        }.getOrNull()?.takeIf { it.active }
+    } else null
     private val rnnoiseInput = FloatArray(RNNOISE_FRAME_SAMPLES)
     private val rnnoiseOutput = FloatArray(RNNOISE_FRAME_SAMPLES)
     val rnnoiseActive: Boolean get() = rnnoise != null
+    val apmActive: Boolean get() = apm?.active == true
+    val apmNoiseSuppressionActive: Boolean get() = apm?.noiseSuppressionActive == true
+    val apmAutomaticGainControlActive: Boolean get() = apm?.automaticGainControlActive == true
+    val apmEchoCancellationActive: Boolean get() = apm?.echoCancellationActive == true
     private val highPass = if (settings.highPassEnabled) Biquad.highPass(SAMPLE_RATE, 78f) else null
     private val characterHighPass = when (settings.voiceCharacter) {
         VoiceCharacter.WARM -> Biquad.highPass(SAMPLE_RATE, 58f)
@@ -142,6 +156,7 @@ internal class PcmAudioProcessor(
 
     fun processInPlace(samples: ShortArray) {
         if (config.profile == VoiceRecordingProfile.ORIGINAL) return
+        applyApm(samples)
         applyRnnoise(samples)
 
         for (index in samples.indices) {
@@ -161,7 +176,7 @@ internal class PcmAudioProcessor(
             }
             for (filter in equalizer) value = filter.process(value)
 
-            if (settings.multibandNoiseReductionEnabled && rnnoise == null) {
+            if (settings.multibandNoiseReductionEnabled && rnnoise == null && !apmNoiseSuppressionActive) {
                 val lowCut = nrLow.process(value)
                 val midCut = nrMid.process(value)
                 val presenceCut = nrPresence.process(value)
@@ -299,6 +314,20 @@ internal class PcmAudioProcessor(
         }
     }
 
+    fun processRenderReference(
+        samples: ShortArray,
+        offset: Int = 0,
+        sampleCount: Int = samples.size - offset,
+    ): Boolean = apm?.processRenderReference(samples, offset, sampleCount) == true
+
+    private fun applyApm(samples: ShortArray) {
+        val engine = apm ?: return
+        if (!engine.processCapture(samples)) {
+            apm = null
+            runCatching { engine.close() }
+        }
+    }
+
     private fun applyRnnoise(samples: ShortArray) {
         val denoiser = rnnoise ?: return
         try {
@@ -324,9 +353,12 @@ internal class PcmAudioProcessor(
     }
 
     override fun close() {
-        val active = rnnoise
+        val activeApm = apm
+        apm = null
+        runCatching { activeApm?.close() }
+        val activeRnnoise = rnnoise
         rnnoise = null
-        runCatching { active?.close() }
+        runCatching { activeRnnoise?.close() }
     }
 
     private fun coefficient(milliseconds: Float): Float =
