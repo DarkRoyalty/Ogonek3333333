@@ -287,7 +287,7 @@ screen_patch = """    invoke-static/range {v18 .. v29}, Lapp/vkcat/next/ui/Setti
     const/4 v32, 0x0
     const/4 v33, 0x0
     move-object/from16 v34, v5
-    const/16 v35, 0xf8
+    const/16 v35, 0xf0
     const/16 v36, 0x0
     invoke-static/range {v25 .. v36}, Lapp/vkcat/next/ui/SettingsKitKt;->preferenceRow$default(Lapp/vkcat/next/ui/UiKit;Landroid/widget/LinearLayout;Ljava/lang/String;Lapp/vkcat/next/ui/UiSymbol;Ljava/lang/String;ZZZLandroid/view/View;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Landroid/widget/LinearLayout;
 
