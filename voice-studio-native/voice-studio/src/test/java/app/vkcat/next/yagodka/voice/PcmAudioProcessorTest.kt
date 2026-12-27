@@ -6,6 +6,62 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PcmAudioProcessorTest {
+
+    @Test
+    fun presetCatalogContainsDistinctNamedCharacters() {
+        assertTrue(VoiceDspSettings.PRESET_NAMES.size >= 12)
+        assertTrue(VoiceDspSettings.PRESET_NAMES.all { VoiceDspSettings.preset(it).voiceCharacter != null })
+    }
+
+    @Test
+    fun telephonePresetHasClearlyNarrowerBandwidthThanClean() {
+        val input = signal(sampleCount = 48_000) { sample ->
+            val t = sample / 48_000.0
+            5_000.0 * sin(2.0 * PI * 100.0 * t) +
+                5_000.0 * sin(2.0 * PI * 900.0 * t) +
+                5_000.0 * sin(2.0 * PI * 6_000.0 * t)
+        }
+        val clean = input.copyOf()
+        val telephone = input.copyOf()
+        val cleanSettings = VoiceDspSettings(
+            highPassEnabled = false, windReductionEnabled = false,
+            plosiveProtectionEnabled = false, deEsserEnabled = false,
+            compressorEnabled = false, compressorRatio = 1f,
+            compressorMakeupDb = 0f, noiseGateEnabled = false, limiterEnabled = false,
+        )
+        val telephoneSettings = VoiceDspSettings.preset("Telephone").copy(
+            compressorEnabled = false, noiseGateEnabled = false, limiterEnabled = false,
+        )
+        PcmAudioProcessor(VoiceRecordingConfig(dsp = cleanSettings)).processInPlace(clean)
+        PcmAudioProcessor(VoiceRecordingConfig(dsp = telephoneSettings)).processInPlace(telephone)
+        assertTrue(rms(telephone) < rms(clean) * 0.78)
+    }
+
+    @Test
+    fun walkieTalkieAndCinematicProfilesChangeTheSignal() {
+        val source = signal(sampleCount = 48_000) { sample ->
+            val t = sample / 48_000.0
+            7_000.0 * sin(2.0 * PI * 180.0 * t) +
+                5_000.0 * sin(2.0 * PI * 1_100.0 * t) +
+                2_500.0 * sin(2.0 * PI * 7_000.0 * t)
+        }
+        val clean = source.copyOf()
+        val walkie = source.copyOf()
+        val cinematic = source.copyOf()
+        val bypass = VoiceDspSettings(
+            highPassEnabled = false, windReductionEnabled = false,
+            plosiveProtectionEnabled = false, deEsserEnabled = false,
+            compressorEnabled = false, compressorRatio = 1f,
+            compressorMakeupDb = 0f, noiseGateEnabled = false, limiterEnabled = false,
+        )
+        PcmAudioProcessor(VoiceRecordingConfig(dsp = bypass)).processInPlace(clean)
+        PcmAudioProcessor(VoiceRecordingConfig(dsp = bypass.copy(voiceCharacter = VoiceCharacter.WALKIE_TALKIE))).processInPlace(walkie)
+        PcmAudioProcessor(VoiceRecordingConfig(dsp = bypass.copy(voiceCharacter = VoiceCharacter.CINEMATIC))).processInPlace(cinematic)
+        val walkieDifference = walkie.indices.sumOf { kotlin.math.abs(walkie[it].toInt() - clean[it].toInt()) }
+        val cinematicDifference = cinematic.indices.sumOf { kotlin.math.abs(cinematic[it].toInt() - clean[it].toInt()) }
+        assertTrue(walkieDifference > 100_000L)
+        assertTrue(cinematicDifference > 100_000L)
+    }
     @Test
     fun windGuardReducesAChangingLowFrequencyBurst() {
         val input = signal { sample ->

@@ -76,6 +76,7 @@ class VoiceStudioActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = C_BG
         window.navigationBarColor = C_BG
+        selectedVoiceCharacter = VoiceCharacter.fromId(prefs.getInt("voice_character", 0))
         buildUi()
         refreshFiles()
     }
