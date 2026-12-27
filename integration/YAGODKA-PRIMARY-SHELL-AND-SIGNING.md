@@ -20,7 +20,7 @@ All installable YAGODKA NEXT APKs must use the existing permanent GitHub Actions
 
 Expected signing certificate SHA-256:
 
-`3A:60:92:9F:29:F6:7F:22:2A:30:15:39:DA:D1:55:4F:C0:3F:01:AC:87:B3:73:88:95:37:EB:65:FC:A1:A0:5C`
+`72:B7:F9:CE:CB:7D:16:2A:29:EC:B2:47:CA:79:D0:5D:2A:C6:D7:49:D4:DA:FD:88:D3:88:C7:FB:D9:CF:87:CD`
 
 Rules:
 
