@@ -47,6 +47,9 @@ checks = {
     "sticker long-press listener is attached": ("sticker_adapter", "setOnLongClickListener"),
     "sticker favorite toggle persists by pack and sticker id": ("sticker_listener", "StickerFavoritesStore;->toggle"),
     "sticker favorites use local SharedPreferences": ("sticker_store", "yagodka_sticker_favorites"),
+    "sticker picker exposes a Favorites tab": ("sticker_panel", "Избранное"),
+    "Favorites tab filters the loaded catalog locally": ("sticker_panel", "StickerFavoritesStore;->filter"),
+    "Favorites tab rerenders the picker": ("sticker_favorites_click", "showFavorites()V"),
 }
 missing = [label for label, (name, token) in checks.items() if token not in src[name]]
 if missing:
