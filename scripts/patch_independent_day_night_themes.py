@@ -49,7 +49,9 @@ store_text = r""".class public final Lapp/vkcat/next/ui/ThemeModeStore;
     move-result v0
     if-eqz v0, :done
 
-    invoke-virtual {p0}, Lapp/vkcat/next/ui/MainActivity;->getResources()Landroid/content/res/Resources;
+    move-object v9, p0
+    check-cast v9, Landroid/content/Context;
+    invoke-virtual {v9}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
     move-result-object v0
     invoke-virtual {v0}, Landroid/content/res/Resources;->getConfiguration()Landroid/content/res/Configuration;
     move-result-object v0
@@ -68,7 +70,9 @@ store_text = r""".class public final Lapp/vkcat/next/ui/ThemeModeStore;
     :read_key
     const-string v2, "yagodka_theme_modes"
     const/4 v3, 0x0
-    invoke-virtual {p0, v2, v3}, Lapp/vkcat/next/ui/MainActivity;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
+    move-object v9, p0
+    check-cast v9, Landroid/content/Context;
+    invoke-virtual {v9, v2, v3}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
     move-result-object v2
     invoke-interface {v2, v1, v3}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
     move-result-object v1
@@ -230,9 +234,9 @@ screen_patch = """    invoke-static/range {v18 .. v29}, Lapp/vkcat/next/ui/Setti
 
     invoke-virtual {v0}, Lapp/vkcat/next/ui/MainActivity;->getKit$app_release()Lapp/vkcat/next/ui/UiKit;
     move-result-object v25
-    const-string v27, "Для дневной темы"
+    const-string v27, "\\u0414\\u043b\\u044f \\u0434\\u043d\\u0435\\u0432\\u043d\\u043e\\u0439 \\u0442\\u0435\\u043c\\u044b"
     const/4 v28, 0x0
-    const-string v29, "Автоматически включать в светлом режиме"
+    const-string v29, "\\u0410\\u0432\\u0442\\u043e\\u043c\\u0430\\u0442\\u0438\\u0447\\u0435\\u0441\\u043a\\u0438 \\u0432\\u043a\\u043b\\u044e\\u0447\\u0430\\u0442\\u044c \\u0432 \\u0441\\u0432\\u0435\\u0442\\u043b\\u043e\\u043c \\u0440\\u0435\\u0436\\u0438\\u043c\\u0435"
     const/4 v30, 0x0
     const/4 v31, 0x0
     const/4 v32, 0x0
@@ -248,8 +252,8 @@ screen_patch = """    invoke-static/range {v18 .. v29}, Lapp/vkcat/next/ui/Setti
 
     invoke-virtual {v0}, Lapp/vkcat/next/ui/MainActivity;->getKit$app_release()Lapp/vkcat/next/ui/UiKit;
     move-result-object v25
-    const-string v27, "Для ночной темы"
-    const-string v29, "Автоматически включать в тёмном режиме"
+    const-string v27, "\\u0414\\u043b\\u044f \\u043d\\u043e\\u0447\\u043d\\u043e\\u0439 \\u0442\\u0435\\u043c\\u044b"
+    const-string v29, "\\u0410\\u0432\\u0442\\u043e\\u043c\\u0430\\u0442\\u0438\\u0447\\u0435\\u0441\\u043a\\u0438 \\u0432\\u043a\\u043b\\u044e\\u0447\\u0430\\u0442\\u044c \\u0432 \\u0442\\u0451\\u043c\\u043d\\u043e\\u043c \\u0440\\u0435\\u0436\\u0438\\u043c\\u0435"
     move-object/from16 v34, v5
     invoke-static/range {v25 .. v36}, Lapp/vkcat/next/ui/SettingsKitKt;->preferenceRow$default(Lapp/vkcat/next/ui/UiKit;Landroid/widget/LinearLayout;Ljava/lang/String;Lapp/vkcat/next/ui/UiSymbol;Ljava/lang/String;ZZZLandroid/view/View;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Landroid/widget/LinearLayout;
 
