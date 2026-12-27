@@ -138,35 +138,3 @@ jobs:
             work/report/
           if-no-files-found: error
           retention-days: 14
- > work/report/rnnoise-native-libraries.txt
-          grep -q 'lib/arm64-v8a/' work/report/rnnoise-native-libraries.txt
-          grep -q 'lib/armeabi-v7a/' work/report/rnnoise-native-libraries.txt
-          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -v 4 \
-            work/VK-CAT-YAGODKA-unsigned.apk work/VK-CAT-YAGODKA-unsigned-aligned.apk
-          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c 4 work/VK-CAT-YAGODKA-unsigned-aligned.apk
-          # The decoded base APK may carry obsolete v1 signature metadata. Remove it before signing.
-          zip -d work/VK-CAT-YAGODKA-unsigned-aligned.apk 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.DSA' 'META-INF/*.EC' >/dev/null 2>&1 || true
-          keytool -genkeypair -v \
-            -keystore "$RUNNER_TEMP/yagodka-debug.keystore" \
-            -storepass android -keypass android -alias androiddebugkey \
-            -dname "CN=Android Debug,O=Android,C=US" \
-            -keyalg RSA -keysize 2048 -validity 10000
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
-            --ks "$RUNNER_TEMP/yagodka-debug.keystore" \
-            --ks-pass pass:android --key-pass pass:android \
-            --out work/YAGODKA-NEXT-test-debug.apk \
-            work/VK-CAT-YAGODKA-unsigned-aligned.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs work/YAGODKA-NEXT-test-debug.apk > work/report/signature-verification.txt
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging work/YAGODKA-NEXT-test-debug.apk > work/report/final-badging.txt
-          unzip -t work/YAGODKA-NEXT-test-debug.apk > work/report/zip-integrity.txt
-          unzip -l work/YAGODKA-NEXT-test-debug.apk | grep -E 'classes[0-9]*\\.dex|report_paths' > work/report/injected-files.txt
-
-      - name: Upload signed test APK and reports
-        uses: actions/upload-artifact@v4
-        with:
-          name: yagodka-next-test-debug
-          path: |
-            work/YAGODKA-NEXT-test-debug.apk
-            work/report/
-          if-no-files-found: error
-          retention-days: 14
