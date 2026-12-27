@@ -53,10 +53,10 @@ object VoiceStudioRecordingBridge {
             .invoke(files, "ogg") as File
         val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val profile = VoiceRecordingProfile.fromId(
-            preferences.getInt("voice_profile", VoiceRecordingProfile.CLEAN.id),
+            preferences.getInt("voice_profile", VoiceRecordingProfile.STUDIO.id),
         )
         val bitrates = intArrayOf(48, 64, 96, 128)
-        val bitrate = bitrates.getOrElse(preferences.getInt("voice_bitrate", 2)) { 96 }
+        val bitrate = bitrates.getOrElse(preferences.getInt("voice_bitrate", 0)) { 48 }
         val defaults = VoiceDspSettings()
         val dsp = VoiceDspSettings(
             equalizerEnabled = false,
