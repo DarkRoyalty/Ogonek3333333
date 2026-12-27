@@ -1140,6 +1140,7 @@ internal class YagodkaScreenRenderer(
                     bridge.loadCommunities(true)
                 }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 8f) })
             }
+            if (snapshot.lostEarlierGroups) body.addView(label(context, "Часть более ранних сообществ скрыта ограничением списка.", 10f, YagodkaColors.MUTED))
             if (snapshot.selected != null) {
                 val selected = snapshot.selected
                 val membership = bridge.communityMembershipSnapshot()
@@ -1222,11 +1223,50 @@ internal class YagodkaScreenRenderer(
                     bottomMargin = dp(context, 8f)
                 })
                 body.addView(section("Стена: ${selected.name}"))
-                snapshot.posts.forEach { post ->
-                    val card = glassCard(context, 16f, 12f)
-                    card.addView(label(context, post.text, 12f, YagodkaColors.TEXT))
-                    card.addView(label(context, "♡ ${post.likes}   Комментарии ${post.comments}", 10f, YagodkaColors.MUTED))
-                    body.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 7f) })
+                if (snapshot.lostEarlierPosts) {
+                    body.addView(label(context, "Часть старых записей не помещается в текущем окне. Показаны доступные записи.", 10f, YagodkaColors.MUTED))
+                }
+                when {
+                    snapshot.posts.isEmpty() && snapshot.failure != null ->
+                        body.addView(empty("Не удалось загрузить стену: ${snapshot.failure}", { bridge.retryCommunities(true) }))
+                    snapshot.posts.isEmpty() && (snapshot.busy || !snapshot.wallLoaded) ->
+                        body.addView(empty("Загружаем записи сообщества…"))
+                    snapshot.posts.isEmpty() ->
+                        body.addView(empty("Записей пока нет."))
+                    else -> {
+                        snapshot.posts.forEach { post ->
+                            val author = if (post.from < 0L) snapshot.wallGroups[-post.from] else snapshot.wallProfiles[post.from]
+                            val authorName = author?.let { if (post.from < 0L) (it as VkGroup).name else (it as VkUser).displayName }
+                                ?.takeIf { it.isNotBlank() } ?: "Автор недоступен"
+                            val authorPhoto = if (post.from < 0L) snapshot.wallGroups[-post.from]?.photo else snapshot.wallProfiles[post.from]?.photo
+                            val card = glassCard(context, 16f, 12f)
+                            val authorRow = horizontal(context).apply { gravity = Gravity.CENTER_VERTICAL }
+                            if (!authorPhoto.isNullOrBlank()) {
+                                authorRow.addView(avatarView(context, authorPhoto, 34f, images))
+                            }
+                            authorRow.addView(vertical(context).apply {
+                                setPadding(dp(context, 8f), 0, 0, 0)
+                                addView(label(context, authorName, 11f, YagodkaColors.TEXT, true))
+                                addView(label(context, formatDate(post.date), 9f, YagodkaColors.MUTED))
+                            }, LinearLayout.LayoutParams(0, -2, 1f))
+                            card.addView(authorRow)
+                            if (post.text.isNotBlank()) {
+                                card.addView(label(context, post.text, 12f, YagodkaColors.TEXT).apply {
+                                    setPadding(0, dp(context, 9f), 0, dp(context, 7f))
+                                })
+                            }
+                            if (post.attachments.isNotEmpty()) {
+                                card.addView(label(context, post.attachments.joinToString(" · ") { attachmentLabel(it) }, 10f, YagodkaColors.MUTED))
+                            }
+                            card.addView(label(context, "♡ ${post.likes}   Комментарии ${post.comments}   Репосты ${post.reposts}", 10f, YagodkaColors.MUTED))
+                            body.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 7f) })
+                        }
+                        if (snapshot.wallCanLoadMore) {
+                            body.addView(pillText(context, "Показать ещё записи ⌄", false) {
+                                bridge.loadCommunityWall(true)
+                            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 8f) })
+                        }
+                    }
                 }
             }
         }
