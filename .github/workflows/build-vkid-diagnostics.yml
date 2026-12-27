@@ -207,7 +207,7 @@ jobs:
           grep -Fq "application-label:'YAGODKA NEXT 2.0'" work/report/package.txt
           grep -Fq "versionName='YAGODKA NEXT 2.0'" work/report/package.txt
           grep -Fq "versionCode='11'" work/report/package.txt
-          grep -Fq "package: name='app.vkcat.next'" work/report/package.txt
+          grep -Fq "package: name='com.vknofeelings.app'" work/report/package.txt
           grep -Fq "sdkVersion:'26'" work/report/package.txt
           unzip -t work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk > work/report/zip-integrity.txt
           unzip -l work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk | grep -E 'classes[0-9]*[.]dex' | tee work/report/dex-files.txt
