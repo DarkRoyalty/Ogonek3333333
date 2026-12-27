@@ -49,8 +49,11 @@ internal class VkCatControllerBridge(private val app: CatApplication) {
     fun setMessagesVisible(visible: Boolean, history: Boolean) = messages.visible(visible, history)
     fun updateHistoryViewport(peerId: Long, atBottom: Boolean) = messages.historyViewport(peerId, atBottom)
     fun refreshHistory() = messages.refreshHistory()
-    fun sendMessage(text: String, attachments: List<String> = emptyList()): String =
-        messages.sendFromUser(text, attachments, null, null) ?: ""
+    fun draft(peerId: Long): String = messages.draft(peerId)
+    fun userDraftEdited(peerId: Long, text: String) = messages.userDraftEdited(peerId, text)
+
+    // null means the existing controller accepted the send; non-null is a synchronous validation error.
+    fun sendMessage(text: String): String? = messages.sendFromUser(text, emptyList(), null, null)
 
     fun refreshFeed() = feed.refresh()
     fun loadMoreFeed(automatic: Boolean) = feed.loadMore(automatic)
@@ -77,7 +80,9 @@ internal class VkCatControllerBridge(private val app: CatApplication) {
         historyLoaded = messages.historyLoaded,
         historyBusy = messages.historyBusy,
         historyFailure = messages.historyFailure,
-        sendFailure = messages.sendFailure
+        sendFailure = messages.sendFailure,
+        sending = messages.sending,
+        sendConfirmed = messages.sendConfirmed
     )
 
     fun feedSnapshot() = FeedSnapshot(
@@ -114,7 +119,9 @@ internal data class MessagesSnapshot(
     val historyLoaded: Boolean,
     val historyBusy: Boolean,
     val historyFailure: ServiceFailure?,
-    val sendFailure: ServiceFailure?
+    val sendFailure: ServiceFailure?,
+    val sending: Boolean,
+    val sendConfirmed: Boolean
 )
 
 internal data class FeedSnapshot(
