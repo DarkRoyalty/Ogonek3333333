@@ -677,6 +677,7 @@ internal class YagodkaScreenRenderer(
         }
         if (profile?.friends != null) stats.addView(stat(profile.friends.toString(), "Друзья"), LinearLayout.LayoutParams(0, -2, 1f))
         if (profile?.followers != null) stats.addView(stat(profile.followers.toString(), "Подписчики"), LinearLayout.LayoutParams(0, -2, 1f))
+        if (profile?.subscriptions != null) stats.addView(stat(profile.subscriptions.toString(), "Подписки"), LinearLayout.LayoutParams(0, -2, 1f))
         if (stats.childCount > 0) card.addView(stats)
         if (profile != null) body.addView(card)
 
@@ -693,6 +694,30 @@ internal class YagodkaScreenRenderer(
                 addView(label(context, profile?.status.orEmpty(), 11f, YagodkaColors.MUTED))
             })
             body.addView(status)
+        }
+        if (profile != null) {
+            val infoRows = listOf(
+                "О себе" to profile.about,
+                "Город" to profile.city,
+                "Страна" to profile.country,
+                "День рождения" to profile.birthday,
+                "Деятельность" to profile.occupation,
+                "Интересы" to profile.interests,
+                "Любимая деятельность" to profile.activities,
+                "Родной город" to profile.homeTown,
+                "Образование" to profile.university,
+                "Сайт" to profile.site
+            ).filter { it.second.isNotBlank() }
+            val presence = profile.online?.let { if (it) "В сети" else "Не в сети" }
+            val lastSeen = profile.lastSeen?.takeIf { it > 0L }?.let { formatDate(it) }
+            if (infoRows.isNotEmpty() || presence != null || lastSeen != null) {
+                body.addView(section("Информация"))
+                val infoCard = glassCard(context, 17f, 12f)
+                if (presence != null) addProfileInfoRow(infoCard, "Статус сети", presence)
+                if (lastSeen != null) addProfileInfoRow(infoCard, "Был(а)", lastSeen)
+                infoRows.forEach { (title, value) -> addProfileInfoRow(infoCard, title, value) }
+                body.addView(infoCard, LinearLayout.LayoutParams(-1, -2))
+            }
         }
         body.addView(section("Разделы"))
         addProfileMenu(body, "♙", "Друзья", null)
@@ -725,6 +750,15 @@ internal class YagodkaScreenRenderer(
         }
         root.addView(scroll(body), LinearLayout.LayoutParams(-1, 0, 1f))
         return root
+    }
+
+    private fun addProfileInfoRow(parent: LinearLayout, title: String, value: String) {
+        val row = vertical(context).apply {
+            setPadding(dp(context, 2f), dp(context, 7f), dp(context, 2f), dp(context, 7f))
+            addView(label(context, title, 10f, YagodkaColors.MUTED))
+            addView(label(context, value, 12f, YagodkaColors.TEXT))
+        }
+        parent.addView(row)
     }
 
     private fun showProfileActions(profileUrl: String?) {
