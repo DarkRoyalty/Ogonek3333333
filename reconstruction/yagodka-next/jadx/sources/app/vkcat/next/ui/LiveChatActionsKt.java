@@ -339,7 +339,7 @@ public final class LiveChatActionsKt {
                 strAlias = "";
             }
             editTextInput$default.setText(strAlias);
-            AlertDialog.Builder positiveButton = new AlertDialog.Builder(mainActivity).setTitle("Имя в VK CAT").setView(editTextInput$default).setNegativeButton("Отмена", (DialogInterface.OnClickListener) null).setNeutralButton("Сбросить", new DialogInterface.OnClickListener() { // from class: app.vkcat.next.ui.LiveChatActionsKt$$ExternalSyntheticLambda16
+            AlertDialog.Builder positiveButton = new AlertDialog.Builder(mainActivity).setTitle("Имя в YAGODKA NEXT").setView(editTextInput$default).setNegativeButton("Отмена", (DialogInterface.OnClickListener) null).setNeutralButton("Сбросить", new DialogInterface.OnClickListener() { // from class: app.vkcat.next.ui.LiveChatActionsKt$$ExternalSyntheticLambda16
                 @Override // android.content.DialogInterface.OnClickListener
                 public final void onClick(DialogInterface dialogInterface, int i) {
                     LiveChatActionsKt.renameLiveChat$lambda$18(mainActivity, realAccount$app_release, j, dialogInterface, i);
