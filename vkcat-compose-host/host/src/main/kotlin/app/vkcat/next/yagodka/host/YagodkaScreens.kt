@@ -860,7 +860,7 @@ internal class YagodkaScreenRenderer(
         addSettingsRow(body, "✧", "Оформление", "Тёмная тема YAGODKA NEXT", null)
         addSettingsSwitch(body, "♧", "Уведомления", bridge.integrations.notifications) { bridge.integrations.notifications = it }
         addSettingsSwitch(body, "▤", "Текст уведомлений", bridge.integrations.notificationText) { bridge.integrations.notificationText = it }
-        addSettingsRow(body, "◈", "Приватность", "Открывается в штатном VK CAT", null)
+        addSettingsRow(body, "◈", "Приватность", "Настройки статуса, прочтения и набора текста") { showPrivacyDialog() }
         addSettingsRow(body, "🎙", "Голосовые сообщения", "Профили обработки и качество записи") { activity.openVoiceStudio() }
         addSettingsSwitch(body, "▣", "Мини-приложения", bridge.integrations.miniApps) { bridge.integrations.miniApps = it }
         addSettingsRow(body, "▱", "Память и данные", "Раздел host пока не подключён", null)
@@ -873,6 +873,44 @@ internal class YagodkaScreenRenderer(
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 13f) })
         root.addView(scroll(body), LinearLayout.LayoutParams(-1, 0, 1f))
         return root
+    }
+
+    private fun showPrivacyDialog() {
+        val current = bridge.privacySnapshot()
+        if (current == null) {
+            activity.showMessage("Настройки приватности ещё загружаются. Обновите список сообщений и повторите.")
+            bridge.refreshMessages()
+            return
+        }
+        val options = vertical(context, 10f).apply {
+            setPadding(dp(context, 18f), dp(context, 8f), dp(context, 18f), dp(context, 8f))
+        }
+        fun privacySwitch(title: String, checked: Boolean): Switch {
+            val row = horizontal(context).apply { gravity = Gravity.CENTER_VERTICAL }
+            row.addView(label(context, title, 13f, YagodkaColors.TEXT, true), LinearLayout.LayoutParams(0, -2, 1f))
+            val toggle = Switch(context).apply { isChecked = checked }
+            row.addView(toggle)
+            options.addView(row)
+            return toggle
+        }
+        val hideOnline = privacySwitch("Скрывать онлайн-статус", current.hideOnline)
+        val hideRead = privacySwitch("Не отправлять отметки о прочтении", current.hideRead)
+        val hideTyping = privacySwitch("Скрывать набор текста", current.hideTyping)
+        AlertDialog.Builder(context)
+            .setTitle("Приватность")
+            .setView(options)
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton("Сохранить") { _, _ ->
+                val updated = current.copy(
+                    hideOnline = hideOnline.isChecked,
+                    hideRead = hideRead.isChecked,
+                    hideTyping = hideTyping.isChecked,
+                    chats = current.chats
+                )
+                bridge.updatePrivacy(updated)
+                activity.showMessage("Настройки приватности сохранены.")
+            }
+            .show()
     }
 
     private fun addSettingsRow(parent: LinearLayout, icon: String, title: String, subtitle: String = "", action: (() -> Unit)?) {
