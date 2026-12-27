@@ -293,7 +293,6 @@ class VoiceRecorder {
         if (config.dsp.windReductionEnabled) active += "Wind Guard"
         if (config.dsp.plosiveProtectionEnabled) active += "Plosive Guard"
         if (config.dsp.deEsserEnabled) active += "De-Esser"
-        if (processor?.isNeuralNoiseReductionActive == true) active += "RNNoise" else if (config.dsp.neuralNoiseReductionEnabled) active += "RNNoise unavailable"
         if (config.dsp.multibandNoiseReductionEnabled) active += "Multiband NR"
         if (config.dsp.noiseGateEnabled) active += "Adaptive Gate"
         if (config.dsp.compressorEnabled) active += "Compressor"
@@ -305,7 +304,7 @@ class VoiceRecorder {
     }
 
     private fun attachCaptureEffects(audioSessionId: Int, config: VoiceRecordingConfig) {
-        if (config.noiseSuppression && processor?.isNeuralNoiseReductionActive != true && NoiseSuppressor.isAvailable()) {
+        if (config.noiseSuppression && NoiseSuppressor.isAvailable()) {
             noiseSuppressor = runCatching {
                 NoiseSuppressor.create(audioSessionId)?.apply { enabled = true }
             }.getOrNull()
