@@ -56,7 +56,16 @@ jobs:
           sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
 
       - name: Download Apktool
-        run: curl -fsSL --retry 3 https://github.com/iBotPeaches/Apktool/releases/download/v2.10.0/apktool_2.10.0.jar -o "$RUNNER_TEMP/apktool.jar"
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --show-error --location --silent \
+            --connect-timeout 30 --max-time 300 \
+            --retry 8 --retry-all-errors --retry-delay 10 --retry-max-time 900 \
+            https://github.com/iBotPeaches/Apktool/releases/download/v2.10.0/apktool_2.10.0.jar \
+            --output "$RUNNER_TEMP/apktool.jar"
+          test -s "$RUNNER_TEMP/apktool.jar"
+          java -jar "$RUNNER_TEMP/apktool.jar" --version
 
       - name: Verify and decode original APK ABI
         shell: bash
@@ -74,7 +83,12 @@ jobs:
           set -euo pipefail
           mkdir -p work/raw-apk work/dex2jar work/abi-classes vkcat-compose-host/host/libs
           unzip -oq base/YAGODKA-NEXT-base.apk 'classes*.dex' -d work/raw-apk
-          curl -fsSL --retry 3 https://github.com/pxb1988/dex2jar/releases/download/v2.4/dex-tools-v2.4.zip -o "$RUNNER_TEMP/dex2jar.zip"
+          curl --fail --show-error --location --silent \
+            --connect-timeout 30 --max-time 300 \
+            --retry 8 --retry-all-errors --retry-delay 10 --retry-max-time 900 \
+            https://github.com/pxb1988/dex2jar/releases/download/v2.4/dex-tools-v2.4.zip \
+            --output "$RUNNER_TEMP/dex2jar.zip"
+          test -s "$RUNNER_TEMP/dex2jar.zip"
           mkdir -p "$RUNNER_TEMP/dex2jar"
           unzip -oq "$RUNNER_TEMP/dex2jar.zip" -d "$RUNNER_TEMP/dex2jar"
           D2J="$(find "$RUNNER_TEMP/dex2jar" -name d2j-dex2jar.sh -type f | head -1)"
