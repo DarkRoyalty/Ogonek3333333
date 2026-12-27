@@ -37,7 +37,7 @@ if "->startMicLocked()V" not in inline:
     inline = inline.replace(old_permission_message, new_permission_action, 1)
 
 start_video = ".method public final startVideoLocked()V\n"
-if "->startMicLocked()V" not in session:
+if ".method public final startMicLocked()V" not in session:
     start_at = session.find(start_video)
     if start_at < 0:
         raise SystemExit("RecordingSession.startVideoLocked anchor was not found")
