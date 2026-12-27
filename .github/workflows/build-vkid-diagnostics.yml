@@ -7,6 +7,7 @@ on:
       - "reconstruction/yagodka-next/apktool/**"
       - "voice-studio-native/**"
       - "scripts/integrate_voice_studio.py"
+      - "scripts/patch_chat_voice_recording.py"
       - "scripts/patch_visibility_settings.py"
       - "scripts/patch_forwarded_message_lookup.py"
       - "scripts/replace_clips_with_notifications.py"
@@ -125,6 +126,7 @@ jobs:
           # Adds the Activity, RECORD_AUDIO permission, FileProvider path and Settings row.
           # The classic phone/email-password and QR login smali is not modified.
           python scripts/integrate_voice_studio.py "$ROOT"
+          python scripts/patch_chat_voice_recording.py "$ROOT"
           python scripts/patch_visibility_settings.py "$ROOT"
           python scripts/patch_forwarded_message_lookup.py "$ROOT"
           python scripts/replace_clips_with_notifications.py "$ROOT"
