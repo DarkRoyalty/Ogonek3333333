@@ -192,11 +192,15 @@ jobs:
             --ks "$RUNNER_TEMP/yagodka-main.keystore" \
             --ks-key-alias "$ANDROID_KEY_ALIAS" \
             --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
+            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
             --out work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk \
             work/yagodka-aligned.apk
 
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs \
             work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk | tee work/report/signature.txt
+          grep -Fq "Verified using v1 scheme (JAR signing): true" work/report/signature.txt
+          grep -Fq "Verified using v2 scheme (APK Signature Scheme v2): true" work/report/signature.txt
+          grep -Fq "Verified using v3 scheme (APK Signature Scheme v3): true" work/report/signature.txt
           ACTUAL_CERT_SHA256="$(sed -n 's/.*SHA-256 digest: //p' work/report/signature.txt | head -1 | tr -d ' :' | tr '[:upper:]' '[:lower:]')"
           test "$ACTUAL_CERT_SHA256" = "72b7f9cecb7d162a29ecb247ca79d05d2ac6d749d4dafd88d388c7fbd9cf87cd"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging \
@@ -205,6 +209,7 @@ jobs:
           grep -Fq "versionName='YAGODKA NEXT 2.0'" work/report/package.txt
           grep -Fq "versionCode='11'" work/report/package.txt
           grep -Fq "package: name='app.vkcat.next'" work/report/package.txt
+          grep -Fq "sdkVersion:'26'" work/report/package.txt
           unzip -t work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk > work/report/zip-integrity.txt
           unzip -l work/YAGODKA-NEXT-ORIGINAL-UI-VOICE-STUDIO-test.apk | grep -E 'classes[0-9]*[.]dex' | tee work/report/dex-files.txt
           grep -q 'classes5.dex' work/report/dex-files.txt
