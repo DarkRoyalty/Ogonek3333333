@@ -172,6 +172,7 @@ class VoiceRecorder {
             }
 
             checkNotNull(oggWriter).finish(capturedSamples)
+            check(OggOpusValidator.validate(file)) { "The finalized OGG/Opus recording failed container validation." }
             return file
         } catch (error: Throwable) {
             file.delete()
