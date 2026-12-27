@@ -44,7 +44,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
 
       - name: Download Kotlin 2.4-compatible D8/R8
         shell: bash
@@ -163,8 +163,26 @@ jobs:
         run: |
           set -euo pipefail
           java -jar "$RUNNER_TEMP/apktool.jar" b reconstruction/yagodka-next/apktool -o work/yagodka-unsigned.apk
-          (cd work && zip -q yagodka-unsigned.apk classes5.dex)
-          (cd work/native && zip -q -r ../yagodka-unsigned.apk lib)
+          # extractNativeLibs=false requires every native .so to be stored, not DEFLATE-compressed.
+          # Keep the appended DEX stored as well to preserve deterministic APK layout.
+          (cd work && zip -0 -q yagodka-unsigned.apk classes5.dex)
+          (cd work/native && zip -0 -q -r ../yagodka-unsigned.apk lib)
+
+          # Validate 16 KiB ELF LOAD alignment for 64-bit native libraries before APK assembly.
+          NDK_LLVM_READelf="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          test -x "$NDK_LLVM_READelf"
+          mkdir -p work/report/elf
+          while IFS= read -r LIB; do
+            ABI="$(basename "$(dirname "$LIB")")"
+            if [[ "$ABI" == "arm64-v8a" || "$ABI" == "x86_64" ]]; then
+              "$NDK_LLVM_READelf" -lW "$LIB" > "work/report/elf/$(basename "$LIB").$ABI.txt"
+              if ! awk '/LOAD/ { if ($NF !~ /^0x0*([4-9a-fA-F][0-9a-fA-F]{3,}|[1-9a-fA-F][0-9a-fA-F]{4,})$/) bad=1; seen=1 } END { exit (!seen || bad) }' "work/report/elf/$(basename "$LIB").$ABI.txt"; then
+                echo "16 KiB ELF LOAD alignment missing: $LIB"
+                "$NDK_LLVM_READelf" -lW "$LIB"
+                exit 1
+              fi
+            fi
+          done < <(find work/native/lib -type f -name '*.so' | sort)
           unzip -l work/yagodka-unsigned.apk | grep -E 'lib/(arm64-v8a|armeabi-v7a|x86|x86_64)/.*[.]so$' | tee work/report/rnnoise-apk-native-libraries.txt
           grep -q 'lib/arm64-v8a/' work/report/rnnoise-apk-native-libraries.txt
           grep -q 'lib/armeabi-v7a/' work/report/rnnoise-apk-native-libraries.txt
