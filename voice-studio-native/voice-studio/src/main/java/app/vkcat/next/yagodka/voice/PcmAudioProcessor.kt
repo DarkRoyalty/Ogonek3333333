@@ -21,10 +21,12 @@ internal class PcmAudioProcessor(
 
     private var envelope = 0f
     private var gateGain = 1f
+    private var estimatedNoiseFloor = dbToLinear(-60f)
     private var compressorGain = 1f
     private val attackCoefficient = coefficient(settings.compressorAttackMs)
     private val releaseCoefficient = coefficient(settings.compressorReleaseMs)
-    private val gateReleaseCoefficient = coefficient(55f)
+    private val gateReleaseCoefficient = coefficient(85f)
+    private val noiseFloorCoefficient = coefficient(1_200f)
     private val compressorReleaseCoefficient = coefficient(settings.compressorReleaseMs)
     private val makeupGain = dbToLinear(settings.compressorMakeupDb)
     private val threshold = dbToLinear(settings.compressorThresholdDb)
@@ -43,7 +45,14 @@ internal class PcmAudioProcessor(
             envelope = detectorCoefficient * envelope + (1f - detectorCoefficient) * level
 
             if (settings.noiseGateEnabled) {
-                val targetGate = if (envelope < gateThreshold) 0.28f else 1f
+                // Learn the local quiet-room floor slowly; never let the estimate
+                // rise during ordinary speech-level samples.
+                if (envelope < gateThreshold * 2.5f) {
+                    estimatedNoiseFloor = noiseFloorCoefficient * estimatedNoiseFloor +
+                        (1f - noiseFloorCoefficient) * envelope
+                }
+                val adaptiveThreshold = max(gateThreshold, estimatedNoiseFloor * 3.2f)
+                val targetGate = if (envelope < adaptiveThreshold) 0.22f else 1f
                 val coefficient = if (targetGate < gateGain) attackCoefficient else gateReleaseCoefficient
                 gateGain = coefficient * gateGain + (1f - coefficient) * targetGate
                 value *= gateGain
@@ -60,7 +69,7 @@ internal class PcmAudioProcessor(
                 value *= compressorGain * makeupGain
             }
 
-            value = if (settings.limiterEnabled) value.coerceIn(-0.891f, 0.891f)
+            value = if (settings.limiterEnabled) softLimit(value, 0.891f)
             else value.coerceIn(-0.999f, 0.999f)
             samples[index] = (value * 32767f).toInt().coerceIn(-32768, 32767).toShort()
         }
@@ -70,6 +79,15 @@ internal class PcmAudioProcessor(
         kotlin.math.exp(-1f / (milliseconds * SAMPLE_RATE / 1_000f))
 
     private fun dbToLinear(db: Float): Float = 10f.pow(db / 20f)
+
+    private fun softLimit(input: Float, ceiling: Float): Float {
+        val magnitude = abs(input)
+        val kneeStart = ceiling * 0.82f
+        if (magnitude <= kneeStart) return input
+        val over = magnitude - kneeStart
+        val limited = (kneeStart + over / (1f + over * 5f)).coerceAtMost(ceiling)
+        return if (input < 0f) -limited else limited
+    }
 
     private companion object { const val SAMPLE_RATE = 48_000f }
 }
