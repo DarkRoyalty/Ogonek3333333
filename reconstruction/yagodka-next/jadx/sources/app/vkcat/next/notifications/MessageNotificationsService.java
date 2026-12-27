@@ -295,7 +295,7 @@ public final class MessageNotificationsService extends Service {
         if (messageNotificationsService.running || messageNotificationsService.cancellation.getCancelled()) {
             return;
         }
-        messageNotificationsService.finish("Для получения сообщений войдите в VK CAT");
+        messageNotificationsService.finish("Для получения сообщений войдите в YAGODKA NEXT");
     }
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -495,7 +495,7 @@ public final class MessageNotificationsService extends Service {
                     r0.post(r2);
                 } catch (Exception unused4) {
                     subscription4 = subscriptionNotifications;
-                    terminal("Не удалось получить уведомления. Откройте VK CAT");
+                    terminal("Не удалось получить уведомления. Откройте YAGODKA NEXT");
                     if (subscription4 != null) {
                         subscription4.close();
                     }
@@ -674,7 +674,7 @@ public final class MessageNotificationsService extends Service {
 
     private final Notification connection(String text, boolean ongoing) {
         MessageNotificationsService messageNotificationsService = this;
-        NotificationCompat.Builder contentIntent = new NotificationCompat.Builder(messageNotificationsService, CONNECTION).setSmallIcon(R.drawable.stat_notify_chat).setContentTitle("VK CAT").setContentText(text).setOngoing(ongoing).setSilent(true).setPriority(-2).setContentIntent(NotificationPresenter.INSTANCE.open(messageNotificationsService, 0L, null));
+        NotificationCompat.Builder contentIntent = new NotificationCompat.Builder(messageNotificationsService, CONNECTION).setSmallIcon(R.drawable.stat_notify_chat).setContentTitle("YAGODKA NEXT").setContentText(text).setOngoing(ongoing).setSilent(true).setPriority(-2).setContentIntent(NotificationPresenter.INSTANCE.open(messageNotificationsService, 0L, null));
         Intrinsics.checkNotNullExpressionValue(contentIntent, "setContentIntent(...)");
         if (ongoing) {
             contentIntent.addAction(0, "Отключить", PendingIntent.getService(messageNotificationsService, 0, new Intent(messageNotificationsService, getClass()).setAction(STOP), 201326592));
@@ -856,7 +856,7 @@ public final class MessageNotificationsService extends Service {
                 }
                 CatApplication catApplication2 = catApplication;
                 if (MessageNotificationsService.INSTANCE.allowed(catApplication2)) {
-                    ((NotificationManager) catApplication.getSystemService(NotificationManager.class)).notify(MessageNotificationsService.CONNECTION_ID, new NotificationCompat.Builder(catApplication2, MessageNotificationsService.CONNECTION).setSmallIcon(R.drawable.stat_notify_chat).setContentTitle("VK CAT").setContentText("Не удалось восстановить уведомления").setContentIntent(NotificationPresenter.INSTANCE.open(catApplication2, 0L, null)).setSilent(true).build());
+                    ((NotificationManager) catApplication.getSystemService(NotificationManager.class)).notify(MessageNotificationsService.CONNECTION_ID, new NotificationCompat.Builder(catApplication2, MessageNotificationsService.CONNECTION).setSmallIcon(R.drawable.stat_notify_chat).setContentTitle("YAGODKA NEXT").setContentText("Не удалось восстановить уведомления").setContentIntent(NotificationPresenter.INSTANCE.open(catApplication2, 0L, null)).setSilent(true).build());
                 }
             }
         }
