@@ -45,6 +45,9 @@ class VoiceStudioActivity : Activity() {
     private lateinit var echo: Switch
     private lateinit var agc: Switch
     private lateinit var highPass: Switch
+    private lateinit var windProtection: Switch
+    private lateinit var plosiveProtection: Switch
+    private lateinit var deEsser: Switch
     private lateinit var compressorEnabled: Switch
     private lateinit var gateEnabled: Switch
     private lateinit var limiterEnabled: Switch
@@ -148,7 +151,10 @@ class VoiceStudioActivity : Activity() {
 
         root.addView(sectionTitle("КОНТРОЛЬ ШУМА И ПИКОВ", "Аккуратная очистка сигнала без жёсткого обрезания речи"))
         val cleanup = card()
-        highPass = switchRow(cleanup, "High-pass · 80 Hz", "Ослабляет низкочастотный гул, ветер и вибрации.", "dsp_highpass", true)
+        highPass = switchRow(cleanup, "High-pass · 80 Hz", "Ослабляет постоянный низкочастотный гул и вибрации.", "dsp_highpass", true)
+        windProtection = switchRow(cleanup, "Wind Guard · защита от ветра", "Адаптивно ослабляет порывы и низкочастотные воздушные удары, сохраняя основной тембр голоса.", "dsp_wind_protection", true)
+        plosiveProtection = switchRow(cleanup, "Plosive Guard · защита от «п» и «б»", "Смягчает короткие басовые всплески от близкой речи, не вырезая сами согласные.", "dsp_plosive_protection", true)
+        deEsser = switchRow(cleanup, "De-Esser · контроль резкости", "Умеренно смягчает избыточные свистящие и шипящие звуки.", "dsp_deesser", true)
         gateEnabled = switchRow(cleanup, "Noise Gate · шумовой порог", "Мягко уменьшает фон в паузах. Если обрезаются тихие окончания слов — выключи.", "dsp_gate", true)
         gateThreshold = sliderRow(cleanup, "Gate Threshold", prefs.getInt("dsp_gate_threshold", 18), 42, "dsp_gate_threshold") {
             "${-72 + it} dBFS"
@@ -209,6 +215,9 @@ class VoiceStudioActivity : Activity() {
     private fun applyPreset(name: String) {
         val dsp = VoiceDspSettings.preset(name)
         highPass.isChecked = dsp.highPassEnabled
+        windProtection.isChecked = dsp.windReductionEnabled
+        plosiveProtection.isChecked = dsp.plosiveProtectionEnabled
+        deEsser.isChecked = dsp.deEsserEnabled
         compressorEnabled.isChecked = dsp.compressorEnabled
         gateEnabled.isChecked = dsp.noiseGateEnabled
         limiterEnabled.isChecked = dsp.limiterEnabled
@@ -226,6 +235,9 @@ class VoiceStudioActivity : Activity() {
         equalizerEnabled = false,
         equalizerDb = List(8) { 0f },
         highPassEnabled = highPass.isChecked,
+        windReductionEnabled = windProtection.isChecked,
+        plosiveProtectionEnabled = plosiveProtection.isChecked,
+        deEsserEnabled = deEsser.isChecked,
         compressorEnabled = compressorEnabled.isChecked,
         compressorThresholdDb = (-36 + compressorThreshold.progress).toFloat(),
         compressorRatio = 1f + compressorRatio.progress / 10f,
@@ -243,6 +255,9 @@ class VoiceStudioActivity : Activity() {
             equalizerEnabled = false,
             equalizerDb = List(8) { 0f },
             highPassEnabled = prefs.getBoolean("dsp_highpass", defaults.highPassEnabled),
+            windReductionEnabled = prefs.getBoolean("dsp_wind_protection", defaults.windReductionEnabled),
+            plosiveProtectionEnabled = prefs.getBoolean("dsp_plosive_protection", defaults.plosiveProtectionEnabled),
+            deEsserEnabled = prefs.getBoolean("dsp_deesser", defaults.deEsserEnabled),
             compressorEnabled = prefs.getBoolean("dsp_comp_enabled", defaults.compressorEnabled),
             compressorThresholdDb = (-36 + prefs.getInt("dsp_threshold", 18)).toFloat().coerceIn(-36f, -6f),
             compressorRatio = (1f + prefs.getInt("dsp_ratio", 20) / 10f).coerceIn(1f, 8f),
@@ -256,10 +271,13 @@ class VoiceStudioActivity : Activity() {
     }
 
     private fun saveDsp() {
-        if (!::highPass.isInitialized || !::compressorEnabled.isInitialized || !::gateEnabled.isInitialized || !::limiterEnabled.isInitialized) return
+        if (!::highPass.isInitialized || !::windProtection.isInitialized || !::plosiveProtection.isInitialized || !::deEsser.isInitialized || !::compressorEnabled.isInitialized || !::gateEnabled.isInitialized || !::limiterEnabled.isInitialized) return
         val dsp = runCatching { currentDsp() }.getOrNull() ?: return
         val edit = prefs.edit()
             .putBoolean("dsp_highpass", dsp.highPassEnabled)
+            .putBoolean("dsp_wind_protection", dsp.windReductionEnabled)
+            .putBoolean("dsp_plosive_protection", dsp.plosiveProtectionEnabled)
+            .putBoolean("dsp_deesser", dsp.deEsserEnabled)
             .putBoolean("dsp_comp_enabled", dsp.compressorEnabled)
             .putInt("dsp_threshold", (dsp.compressorThresholdDb + 36f).toInt())
             .putInt("dsp_ratio", ((dsp.compressorRatio - 1f) * 10f).toInt())
@@ -447,7 +465,7 @@ class VoiceStudioActivity : Activity() {
             recordButton.text = "■  Стоп"
             pauseButton.isEnabled = true
             pauseButton.text = "Пауза"
-            status.text = "Запись идёт · ${selected.name} · ${kbps} kbps"
+            status.text = "Запись идёт · ${selected.name} · ${kbps} kbps\n${recorder.processingSummary}"
             handler.post(ticker)
         } catch (error: Throwable) {
             status.text = "Не удалось начать запись: ${error.message ?: "ошибка"}"
