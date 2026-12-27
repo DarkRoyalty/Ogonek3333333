@@ -287,9 +287,51 @@ new_click = new_click.replace(
     "    invoke-static {p0}, Lapp/vkcat/next/ui/FeedPhotoPager;->access$getActions$p(Lapp/vkcat/next/ui/FeedPhotoPager;)Lapp/vkcat/next/ui/FeedPostActions;\n\n    move-result-object v0"
 )
 adapter = adapter[:click_start] + new_click + adapter[click_end:]
-adapter = adapter.replace("Открыть фото ", "Открыть медиа ")
-adapter = adapter.replace("Фото ", "Медиа ")
-adapter = adapter.replace(": изображение недоступно", ": предпросмотр недоступен")
+# Do not bind photo-return anchors to video thumbnails.
+anchor_old = r"""    invoke-virtual {p1}, Lapp/vkcat/next/ui/FeedPhotoHolder;->getImage()Lapp/vkcat/next/ui/FeedPreviewImage;
+
+    move-result-object v1
+
+    check-cast v1, Landroid/view/View;
+
+    invoke-static {v1, v0}, Lapp/vkcat/next/ui/PhotoReturnAnchorKt;->bindPhotoReturn(Landroid/view/View;Lapp/vkcat/next/domain/service/VkAttachment;)V
+"""
+anchor_new = r"""    invoke-virtual {v0}, Lapp/vkcat/next/domain/service/VkAttachment;->getType()Ljava/lang/String;
+
+    move-result-object v2
+
+    const-string v3, "photo"
+
+    invoke-static {v2, v3}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
+
+    move-result v2
+
+    if-eqz v2, :feed_skip_photo_anchor
+
+    invoke-virtual {p1}, Lapp/vkcat/next/ui/FeedPhotoHolder;->getImage()Lapp/vkcat/next/ui/FeedPreviewImage;
+
+    move-result-object v1
+
+    check-cast v1, Landroid/view/View;
+
+    invoke-static {v1, v0}, Lapp/vkcat/next/ui/PhotoReturnAnchorKt;->bindPhotoReturn(Landroid/view/View;Lapp/vkcat/next/domain/service/VkAttachment;)V
+
+    :feed_skip_photo_anchor
+"""
+if anchor_old in adapter:
+    adapter = adapter.replace(anchor_old, anchor_new, 1)
+elif "feed_skip_photo_anchor" not in adapter:
+    raise SystemExit("Could not locate photo-return anchor binding in feed pager")
+
+adapter = adapter.replace(
+    r"\u041e\u0442\u043a\u0440\u044b\u0442\u044c \u0444\u043e\u0442\u043e ",
+    r"\u041e\u0442\u043a\u0440\u044b\u0442\u044c \u043c\u0435\u0434\u0438\u0430 "
+)
+adapter = adapter.replace(r"\u0424\u043e\u0442\u043e ", r"\u041c\u0435\u0434\u0438\u0430 ")
+adapter = adapter.replace(
+    r"\u0438\u0437\u043e\u0431\u0440\u0430\u0436\u0435\u043d\u0438\u0435 \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u043d\u043e",
+    r"\u043f\u0440\u0435\u0434\u043f\u0440\u043e\u0441\u043c\u043e\u0442\u0440 \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u0435\u043d"
+)
 pager_adapter_path.write_text(adapter, encoding="utf-8")
 
 print("Installed mixed photo/video feed carousel with existing video playback callback.")
