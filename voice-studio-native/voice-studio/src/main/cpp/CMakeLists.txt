@@ -94,18 +94,25 @@ if(NOT _task_queue_header_content MATCHES "#include <cstdint>")
     file(WRITE "${_task_queue_header}" "${_task_queue_header_content}")
 endif()
 
-# Android NDK exposes sysconf/_SC_NPROCESSORS_ONLN through unistd.h.
-# The pinned extraction guards this include for WEBRTC_LINUX, not WEBRTC_ANDROID.
+# Android bionic does not expose _SC_NPROCESSORS_ONLN consistently across
+# supported API levels. Use the C++ standard hardware_concurrency API instead.
 if(ANDROID)
     set(_cpu_info_file "${webrtc_apm_source_SOURCE_DIR}/system_wrappers/source/cpu_info.cc")
     file(READ "${_cpu_info_file}" _cpu_info_content)
-    if(NOT _cpu_info_content MATCHES "#include <unistd[.]h>")
+    if(NOT _cpu_info_content MATCHES "#include <thread>")
         string(REPLACE
             "#include \"system_wrappers/include/cpu_info.h\""
-            "#include \"system_wrappers/include/cpu_info.h\"\n#include <unistd.h>"
+            "#include \"system_wrappers/include/cpu_info.h\"\n#include <thread>"
             _cpu_info_content "${_cpu_info_content}")
-        file(WRITE "${_cpu_info_file}" "${_cpu_info_content}")
     endif()
+    string(REPLACE
+        "#elif defined(WEBRTC_LINUX) || defined(WEBRTC_ANDROID)\n  number_of_cores = static_cast<int>(sysconf(_SC_NPROCESSORS_ONLN));\n  if (number_of_cores < 0) {\n    RTC_LOG(LS_ERROR) << \"Failed to get number of cores\";\n    number_of_cores = 1;\n  }"
+        "#elif defined(WEBRTC_LINUX)\n  number_of_cores = static_cast<int>(sysconf(_SC_NPROCESSORS_ONLN));\n  if (number_of_cores < 0) {\n    RTC_LOG(LS_ERROR) << \"Failed to get number of cores\";\n    number_of_cores = 1;\n  }\n#elif defined(WEBRTC_ANDROID)\n  number_of_cores = static_cast<int>(std::thread::hardware_concurrency());\n  if (number_of_cores <= 0) {\n    RTC_LOG(LS_ERROR) << \"Failed to get number of cores\";\n    number_of_cores = 1;\n  }"
+        _cpu_info_content "${_cpu_info_content}")
+    if(NOT _cpu_info_content MATCHES "std::thread::hardware_concurrency")
+        message(FATAL_ERROR "Failed to patch WebRTC Android CPU core detection")
+    endif()
+    file(WRITE "${_cpu_info_file}" "${_cpu_info_content}")
 endif()
 
 # Upstream uses prctl() for Android thread names but only includes its header
