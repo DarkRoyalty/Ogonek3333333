@@ -2,6 +2,7 @@ package app.vkcat.next.yagodka.host
 
 import android.app.AlertDialog
 import android.content.ClipData
+import android.content.Intent
 import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Color
@@ -617,7 +618,7 @@ internal class YagodkaScreenRenderer(
 
     private fun profile(): View {
         val root = pageRoot()
-        root.addView(header("Профиль", "↻" to { bridge.refreshProfile() }, "⚙" to { activity.navigate(HostPage.SETTINGS) }))
+        root.addView(header("Профиль", "↻" to { bridge.refreshProfile() }, "⋮" to { showProfileActions(profile?.screenName?.takeIf { it.isNotBlank() }?.let { "https://vk.com/$it" }) }, "⚙" to { activity.navigate(HostPage.SETTINGS) }))
         val snapshot = bridge.profileSnapshot()
         val profile = snapshot.profile
         val body = vertical(context)
@@ -724,6 +725,42 @@ internal class YagodkaScreenRenderer(
         }
         root.addView(scroll(body), LinearLayout.LayoutParams(-1, 0, 1f))
         return root
+    }
+
+    private fun showProfileActions(profileUrl: String?) {
+        val actions = if (profileUrl != null) {
+            arrayOf("Копировать ссылку на профиль", "Поделиться профилем", "Обновить профиль", "Настройки")
+        } else {
+            arrayOf("Ссылка на профиль недоступна", "Обновить профиль", "Настройки")
+        }
+        AlertDialog.Builder(context)
+            .setTitle("Действия с профилем")
+            .setItems(actions) { _, which ->
+                if (profileUrl == null) {
+                    when (which) {
+                        1 -> bridge.refreshProfile()
+                        2 -> activity.navigate(HostPage.SETTINGS)
+                    }
+                } else {
+                    when (which) {
+                        0 -> {
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            clipboard.setPrimaryClip(ClipData.newPlainText("Ссылка на профиль", profileUrl))
+                            activity.showMessage("Ссылка на профиль скопирована.")
+                        }
+                        1 -> {
+                            val send = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, profileUrl)
+                            }
+                            context.startActivity(Intent.createChooser(send, "Поделиться профилем"))
+                        }
+                        2 -> bridge.refreshProfile()
+                        3 -> activity.navigate(HostPage.SETTINGS)
+                    }
+                }
+            }
+            .show()
     }
 
     private fun stat(value: String, title: String): View = vertical(context).apply {
