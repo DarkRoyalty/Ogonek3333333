@@ -1,5 +1,6 @@
 package app.vkcat.next.yagodka.host
 
+import android.app.AlertDialog
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.text.Editable
@@ -300,7 +301,65 @@ internal class YagodkaScreenRenderer(
             }
         }
         row.addView(meta)
+        row.addView(actionButton("⋮") { showConversationMenu(conversation) },
+            LinearLayout.LayoutParams(dp(context, 34f), dp(context, 34f)).apply { leftMargin = dp(context, 5f) })
         return row
+    }
+
+    private fun showConversationMenu(conversation: VkConversation) {
+        PopupMenu(context, activity.findViewById(android.R.id.content)).apply {
+            menu.add("Открыть чат").setOnMenuItemClickListener {
+                activity.openChat(conversation.peerId)
+                true
+            }
+            if (conversation.canPin) {
+                menu.add(if (conversation.serverPinned) "Открепить диалог" else "Закрепить диалог")
+                    .setOnMenuItemClickListener {
+                        bridge.pinChat(conversation.peerId, !conversation.serverPinned)
+                        activity.invalidateHost()
+                        true
+                    }
+            }
+            if (bridge.canRenameChat(conversation.peerId)) {
+                menu.add("Переименовать диалог").setOnMenuItemClickListener {
+                    promptConversationRename(conversation)
+                    true
+                }
+            }
+            menu.add("Отметить прочитанным").setOnMenuItemClickListener {
+                bridge.markChatRead(conversation.peerId) { error ->
+                    activity.runOnUiThread {
+                        activity.showMessage(error ?: "Диалог отмечен прочитанным.")
+                        activity.invalidateHost()
+                    }
+                }
+                true
+            }
+            show()
+        }
+    }
+
+    private fun promptConversationRename(conversation: VkConversation) {
+        val input = EditText(context).apply {
+            setSingleLine(true)
+            setText(conversation.title.orEmpty())
+            setSelection(text.length)
+            setTextColor(YagodkaColors.TEXT)
+            setHintTextColor(YagodkaColors.MUTED)
+            hint = "Название диалога"
+        }
+        AlertDialog.Builder(context)
+            .setTitle("Переименовать диалог")
+            .setView(input)
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton("Сохранить") { _, _ ->
+                val title = input.text?.toString()?.trim().orEmpty()
+                if (title.isNotBlank()) {
+                    bridge.renameChat(conversation.peerId, title)
+                    activity.invalidateHost()
+                } else activity.showMessage("Название не может быть пустым.")
+            }
+            .show()
     }
 
     private fun chat(): View {
@@ -326,6 +385,28 @@ internal class YagodkaScreenRenderer(
                 menu.add("Обновить переписку").setOnMenuItemClickListener {
                     bridge.refreshHistory()
                     true
+                }
+                if (conversation != null) {
+                    if (conversation.canPin) menu.add(if (conversation.serverPinned) "Открепить диалог" else "Закрепить диалог")
+                        .setOnMenuItemClickListener {
+                            bridge.pinChat(conversation.peerId, !conversation.serverPinned)
+                            activity.invalidateHost()
+                            true
+                        }
+                    if (bridge.canRenameChat(conversation.peerId)) menu.add("Переименовать диалог")
+                        .setOnMenuItemClickListener {
+                            promptConversationRename(conversation)
+                            true
+                        }
+                    menu.add("Отметить прочитанным").setOnMenuItemClickListener {
+                        bridge.markChatRead(conversation.peerId) { error ->
+                            activity.runOnUiThread {
+                                activity.showMessage(error ?: "Диалог отмечен прочитанным.")
+                                activity.invalidateHost()
+                            }
+                        }
+                        true
+                    }
                 }
                 menu.add("Voice Studio").setOnMenuItemClickListener {
                     activity.openVoiceStudio(activity.currentPeerId())
