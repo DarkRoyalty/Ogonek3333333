@@ -23,6 +23,7 @@ on:
       - "scripts/patch_chat_wallpapers.py"
       - "scripts/rewrite_settings_catalog.py"
       - "scripts/patch_quick_actions_panel.py"
+      - "scripts/validate_performance_lifecycle.py"
       - ".github/workflows/build-vkid-diagnostics.yml"
   workflow_dispatch:
 
@@ -148,6 +149,7 @@ jobs:
           python scripts/patch_feed_mixed_media.py "$ROOT"
           python scripts/validate_feed_mixed_media.py "$ROOT"
           python scripts/validate_chat_interactions.py "$ROOT"
+          python scripts/validate_performance_lifecycle.py reconstruction/yagodka-next
           python scripts/replace_clips_with_notifications.py "$ROOT"
           python scripts/patch_chat_wallpapers.py "$ROOT"
           python scripts/rewrite_settings_catalog.py "$ROOT"
