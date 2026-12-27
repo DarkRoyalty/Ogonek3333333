@@ -52,7 +52,7 @@ internal class YagodkaScreenRenderer(
     private fun scroll(body: LinearLayout): ScrollView = ScrollView(context).apply {
         isFillViewport = true
         clipToPadding = false
-        addView(body, ScrollView.LayoutParams(-1, -2))
+        addView(body, FrameLayout.LayoutParams(-1, -2))
     }
 
     private fun header(title: String, vararg actions: Pair<String, () -> Unit>): LinearLayout {
@@ -332,7 +332,7 @@ internal class YagodkaScreenRenderer(
         }
         val history = ScrollView(context).apply {
             isFillViewport = true
-            addView(messages, ScrollView.LayoutParams(-1, -2))
+            addView(messages, FrameLayout.LayoutParams(-1, -2))
             setOnScrollChangeListener { _, _, y, _, _ -> activity.chatScrollY = y }
         }
         root.addView(history, LinearLayout.LayoutParams(-1, 0, 1f))
