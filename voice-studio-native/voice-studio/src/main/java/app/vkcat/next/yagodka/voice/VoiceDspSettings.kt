@@ -6,9 +6,15 @@ import kotlin.math.pow
  * User-controlled speech processing. Every enabled parameter is applied to
  * captured PCM before Opus encoding, never as a playback-only decoration.
  */
+enum class VoiceCharacter(val id: Int) {
+ CLEAN(0), RADIO(1), PODCAST(2), WARM(3), BRIGHT(4), DEEP(5), SOFT(6),
+ INTIMATE(7), CINEMATIC(8), TELEPHONE(9), VINTAGE_RADIO(10), WALKIE_TALKIE(11);
+ companion object { fun fromId(id: Int): VoiceCharacter = values().firstOrNull { it.id == id } ?: CLEAN }
+}
 data class VoiceDspSettings(
     val equalizerEnabled: Boolean = false,
     val equalizerDb: List<Float> = List(8) { 0f },
+    val voiceCharacter: VoiceCharacter = VoiceCharacter.CLEAN,
     val highPassEnabled: Boolean = true,
     val windReductionEnabled: Boolean = true,
     val plosiveProtectionEnabled: Boolean = true,
@@ -37,36 +43,75 @@ data class VoiceDspSettings(
     companion object {
         val BAND_FREQUENCIES = listOf(80, 160, 315, 630, 1_250, 2_500, 5_000, 10_000)
 
+        val PRESET_NAMES = listOf(
+            "Studio Original", "Natural Clean", "Radio Pro", "Podcast Master",
+            "Warm Vintage", "Bright Voice", "Deep Voice", "Soft Voice",
+            "Intimate", "Cinematic Room", "Telephone", "Vintage Radio", "Walkie Talkie",
+        )
+        val PRESET_DESCRIPTIONS = mapOf(
+            "Studio Original" to "Исходный тембр без творческих эффектов",
+            "Natural Clean" to "Чистая естественная речь на каждый день",
+            "Radio Pro" to "Плотная эфирная подача и уверенная громкость",
+            "Podcast Master" to "Близкий, собранный голос для подкаста",
+            "Warm Vintage" to "Тёплая аналоговая окраска и мягкие пики",
+            "Bright Voice" to "Открытая и детальная подача",
+            "Deep Voice" to "Насыщенная нижняя середина",
+            "Soft Voice" to "Мягкая и спокойная подача",
+            "Intimate" to "Близкое камерное звучание",
+            "Cinematic Room" to "Ненавязчивое пространство и глубина",
+            "Telephone" to "Узкополосный телефонный эффект",
+            "Vintage Radio" to "Стилизованный винтажный радиотракт",
+            "Walkie Talkie" to "Выраженный эффект портативной рации",
+        )
         fun preset(name: String): VoiceDspSettings = when (name) {
-            "Тёплый" -> VoiceDspSettings(
-                compressorThresholdDb = -20f, compressorRatio = 2.5f,
-                compressorAttackMs = 16f, compressorReleaseMs = 140f,
-                compressorMakeupDb = 2f, noiseGateEnabled = true,
+            "Studio Original" -> VoiceDspSettings(
+                highPassEnabled = false, windReductionEnabled = false,
+                plosiveProtectionEnabled = false, deEsserEnabled = false,
+                compressorEnabled = false, compressorRatio = 1f,
+                compressorMakeupDb = 0f, noiseGateEnabled = false, limiterEnabled = false,
             )
-            "Эфир" -> VoiceDspSettings(
+            "Radio Pro" -> VoiceDspSettings(voiceCharacter = VoiceCharacter.RADIO,
                 compressorThresholdDb = -22f, compressorRatio = 3.5f,
-                compressorAttackMs = 6f, compressorReleaseMs = 85f,
-                compressorMakeupDb = 3f, noiseGateEnabled = true,
-            )
-            "Мягкая речь" -> VoiceDspSettings(
+                compressorAttackMs = 6f, compressorReleaseMs = 85f, compressorMakeupDb = 3f)
+            "Podcast Master" -> VoiceDspSettings(voiceCharacter = VoiceCharacter.PODCAST,
+                compressorThresholdDb = -20f, compressorRatio = 3.2f,
+                compressorAttackMs = 9f, compressorReleaseMs = 120f, compressorMakeupDb = 2f)
+            "Warm Vintage" -> VoiceDspSettings(voiceCharacter = VoiceCharacter.WARM,
+                compressorThresholdDb = -20f, compressorRatio = 2.5f,
+                compressorAttackMs = 16f, compressorReleaseMs = 140f, compressorMakeupDb = 2f)
+            "Bright Voice" -> VoiceDspSettings(voiceCharacter = VoiceCharacter.BRIGHT,
                 compressorThresholdDb = -19f, compressorRatio = 2.2f,
-                compressorAttackMs = 22f, compressorReleaseMs = 180f,
-                compressorMakeupDb = 2f, noiseGateEnabled = true,
-            )
-            else -> VoiceDspSettings(
-                highPassEnabled = false,
-                windReductionEnabled = false,
-                plosiveProtectionEnabled = false,
-                deEsserEnabled = false,
-                compressorEnabled = false,
-                compressorThresholdDb = -18f,
-                compressorRatio = 1f,
-                compressorAttackMs = 10f,
-                compressorReleaseMs = 110f,
-                compressorMakeupDb = 0f,
-                noiseGateEnabled = false,
-                limiterEnabled = false,
-            )
+                compressorAttackMs = 12f, compressorReleaseMs = 120f, compressorMakeupDb = 1f)
+            "Deep Voice" -> VoiceDspSettings(voiceCharacter = VoiceCharacter.DEEP,
+                compressorThresholdDb = -21f, compressorRatio = 2.7f,
+                compressorAttackMs = 14f, compressorReleaseMs = 150f, compressorMakeupDb = 2f)
+            "Soft Voice" -> VoiceDspSettings(voiceCharacter = VoiceCharacter.SOFT,
+                compressorThresholdDb = -18f, compressorRatio = 2f,
+                compressorAttackMs = 22f, compressorReleaseMs = 190f, compressorMakeupDb = 1f)
+            "Intimate" -> VoiceDspSettings(voiceCharacter = VoiceCharacter.INTIMATE,
+                compressorThresholdDb = -20f, compressorRatio = 2.4f,
+                compressorAttackMs = 14f, compressorReleaseMs = 160f, compressorMakeupDb = 2f)
+            "Cinematic Room" -> VoiceDspSettings(voiceCharacter = VoiceCharacter.CINEMATIC,
+                compressorThresholdDb = -20f, compressorRatio = 2.3f,
+                compressorAttackMs = 16f, compressorReleaseMs = 170f, compressorMakeupDb = 1f)
+            "Telephone" -> VoiceDspSettings(voiceCharacter = VoiceCharacter.TELEPHONE,
+                highPassEnabled = false, windReductionEnabled = false,
+                plosiveProtectionEnabled = false, deEsserEnabled = false,
+                compressorThresholdDb = -22f, compressorRatio = 3f,
+                compressorAttackMs = 5f, compressorReleaseMs = 80f,
+                compressorMakeupDb = 3f, noiseGateEnabled = false)
+            "Vintage Radio" -> VoiceDspSettings(voiceCharacter = VoiceCharacter.VINTAGE_RADIO,
+                compressorThresholdDb = -22f, compressorRatio = 3.8f,
+                compressorAttackMs = 5f, compressorReleaseMs = 90f, compressorMakeupDb = 3f)
+            "Walkie Talkie" -> VoiceDspSettings(voiceCharacter = VoiceCharacter.WALKIE_TALKIE,
+                highPassEnabled = false, windReductionEnabled = false,
+                plosiveProtectionEnabled = false, deEsserEnabled = false,
+                compressorThresholdDb = -24f, compressorRatio = 4.5f,
+                compressorAttackMs = 3f, compressorReleaseMs = 65f,
+                compressorMakeupDb = 2f, noiseGateEnabled = false)
+            else -> VoiceDspSettings(voiceCharacter = VoiceCharacter.CLEAN,
+                compressorThresholdDb = -19f, compressorRatio = 2.2f,
+                compressorAttackMs = 22f, compressorReleaseMs = 180f, compressorMakeupDb = 2f)
         }
     }
 }

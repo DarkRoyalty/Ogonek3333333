@@ -34,6 +34,7 @@ class VoiceStudioActivity : Activity() {
     private var startedAt = 0L
     private var elapsedBeforePauseMs = 0L
     private var currentFile: File? = null
+    private var selectedVoiceCharacter = VoiceCharacter.fromId(0)
 
     private lateinit var status: TextView
     private lateinit var timer: TextView
@@ -113,15 +114,22 @@ class VoiceStudioActivity : Activity() {
         profileCard.addView(profileOptions, matchWidth())
         root.addView(profileCard, matchWidth())
 
-        root.addView(sectionTitle("БЫСТРЫЕ ПРЕСЕТЫ", "Готовые настройки можно менять вручную"))
-        val presets = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        listOf("Мягкая речь", "Тёплый", "Эфир", "Original").forEach { name ->
-            presets.addView(button(name) { applyPreset(name) },
-                LinearLayout.LayoutParams(0, dp(44), 1f).apply {
-                    if (name != "Original") marginEnd = dp(4)
-                })
+        root.addView(sectionTitle("БИБЛИОТЕКА ПРЕСЕТОВ", "13 характеров звучания. Каждый пресет обрабатывается в Audio Engine до кодирования Opus."))
+        val presets = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        VoiceDspSettings.PRESET_NAMES.chunked(2).forEach { names ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            names.forEachIndexed { index, name ->
+                row.addView(
+                    button("$name\n\${VoiceDspSettings.PRESET_DESCRIPTIONS[name].orEmpty()}") { applyPreset(name) },
+                    LinearLayout.LayoutParams(0, dp(68), 1f).apply {
+                        if (index == 0) marginEnd = dp(6)
+                    },
+                )
+            }
+            if (names.size == 1) row.addView(View(this), LinearLayout.LayoutParams(0, dp(68), 1f))
+            presets.addView(row, matchWidth().apply { bottomMargin = dp(6) })
         }
-        root.addView(presets)
+        root.addView(presets, matchWidth())
 
         root.addView(sectionTitle("КОМПРЕССОР", "Сглаживает разницу между тихими и громкими фразами"))
         val compCard = card()
@@ -214,6 +222,8 @@ class VoiceStudioActivity : Activity() {
 
     private fun applyPreset(name: String) {
         val dsp = VoiceDspSettings.preset(name)
+        selectedVoiceCharacter = dsp.voiceCharacter
+        prefs.edit().putInt("voice_character", selectedVoiceCharacter.id).apply()
         highPass.isChecked = dsp.highPassEnabled
         windProtection.isChecked = dsp.windReductionEnabled
         plosiveProtection.isChecked = dsp.plosiveProtectionEnabled
@@ -234,6 +244,7 @@ class VoiceStudioActivity : Activity() {
     private fun currentDsp() = VoiceDspSettings(
         equalizerEnabled = false,
         equalizerDb = List(8) { 0f },
+        voiceCharacter = selectedVoiceCharacter,
         highPassEnabled = highPass.isChecked,
         windReductionEnabled = windProtection.isChecked,
         plosiveProtectionEnabled = plosiveProtection.isChecked,
@@ -254,6 +265,7 @@ class VoiceStudioActivity : Activity() {
         return VoiceDspSettings(
             equalizerEnabled = false,
             equalizerDb = List(8) { 0f },
+            voiceCharacter = VoiceCharacter.fromId(prefs.getInt("voice_character", 0)),
             highPassEnabled = prefs.getBoolean("dsp_highpass", defaults.highPassEnabled),
             windReductionEnabled = prefs.getBoolean("dsp_wind_protection", defaults.windReductionEnabled),
             plosiveProtectionEnabled = prefs.getBoolean("dsp_plosive_protection", defaults.plosiveProtectionEnabled),
@@ -274,6 +286,7 @@ class VoiceStudioActivity : Activity() {
         if (!::highPass.isInitialized || !::windProtection.isInitialized || !::plosiveProtection.isInitialized || !::deEsser.isInitialized || !::compressorEnabled.isInitialized || !::gateEnabled.isInitialized || !::limiterEnabled.isInitialized) return
         val dsp = runCatching { currentDsp() }.getOrNull() ?: return
         val edit = prefs.edit()
+            .putInt("voice_character", selectedVoiceCharacter.id)
             .putBoolean("dsp_highpass", dsp.highPassEnabled)
             .putBoolean("dsp_wind_protection", dsp.windReductionEnabled)
             .putBoolean("dsp_plosive_protection", dsp.plosiveProtectionEnabled)

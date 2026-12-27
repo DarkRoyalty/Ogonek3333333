@@ -16,6 +16,56 @@ internal class PcmAudioProcessor(
 ) {
     private val settings = config.dsp
     private val highPass = if (settings.highPassEnabled) Biquad.highPass(SAMPLE_RATE, 78f) else null
+    private val characterHighPass = when (settings.voiceCharacter) {
+        VoiceCharacter.WARM -> Biquad.highPass(SAMPLE_RATE, 58f)
+        VoiceCharacter.BRIGHT -> Biquad.highPass(SAMPLE_RATE, 105f)
+        VoiceCharacter.DEEP -> Biquad.highPass(SAMPLE_RATE, 48f)
+        VoiceCharacter.SOFT -> Biquad.highPass(SAMPLE_RATE, 92f)
+        VoiceCharacter.INTIMATE -> Biquad.highPass(SAMPLE_RATE, 72f)
+        VoiceCharacter.CINEMATIC -> Biquad.highPass(SAMPLE_RATE, 68f)
+        VoiceCharacter.TELEPHONE -> Biquad.highPass(SAMPLE_RATE, 300f)
+        VoiceCharacter.VINTAGE_RADIO -> Biquad.highPass(SAMPLE_RATE, 165f)
+        VoiceCharacter.WALKIE_TALKIE -> Biquad.highPass(SAMPLE_RATE, 480f)
+        else -> null
+    }
+    private val characterLowPass = when (settings.voiceCharacter) {
+        VoiceCharacter.RADIO -> Biquad.lowPass(SAMPLE_RATE, 7_600f)
+        VoiceCharacter.PODCAST -> Biquad.lowPass(SAMPLE_RATE, 13_500f)
+        VoiceCharacter.WARM -> Biquad.lowPass(SAMPLE_RATE, 10_500f)
+        VoiceCharacter.BRIGHT -> Biquad.lowPass(SAMPLE_RATE, 16_000f)
+        VoiceCharacter.DEEP -> Biquad.lowPass(SAMPLE_RATE, 8_500f)
+        VoiceCharacter.SOFT -> Biquad.lowPass(SAMPLE_RATE, 9_000f)
+        VoiceCharacter.INTIMATE -> Biquad.lowPass(SAMPLE_RATE, 15_000f)
+        VoiceCharacter.CINEMATIC -> Biquad.lowPass(SAMPLE_RATE, 15_500f)
+        VoiceCharacter.TELEPHONE -> Biquad.lowPass(SAMPLE_RATE, 3_400f)
+        VoiceCharacter.VINTAGE_RADIO -> Biquad.lowPass(SAMPLE_RATE, 6_200f)
+        VoiceCharacter.WALKIE_TALKIE -> Biquad.lowPass(SAMPLE_RATE, 2_700f)
+        else -> null
+    }
+    private val saturationDrive = when (settings.voiceCharacter) {
+        VoiceCharacter.RADIO -> 1.35f
+        VoiceCharacter.PODCAST -> 1.12f
+        VoiceCharacter.WARM -> 1.28f
+        VoiceCharacter.BRIGHT -> 1.04f
+        VoiceCharacter.DEEP -> 1.10f
+        VoiceCharacter.SOFT -> 1.02f
+        VoiceCharacter.INTIMATE -> 1.06f
+        VoiceCharacter.CINEMATIC -> 1.07f
+        VoiceCharacter.VINTAGE_RADIO -> 1.85f
+        VoiceCharacter.WALKIE_TALKIE -> 2.65f
+        else -> 1f
+    }
+    private val saturationNormalization = if (saturationDrive > 1f) 1f / kotlin.math.tanh(saturationDrive) else 1f
+    private val roomDelayMix = when (settings.voiceCharacter) {
+        VoiceCharacter.INTIMATE -> 0.075f
+        VoiceCharacter.CINEMATIC -> 0.14f
+        else -> 0f
+    }
+    private val roomDelayFeedback = if (settings.voiceCharacter == VoiceCharacter.CINEMATIC) 0.16f else 0.10f
+    private val roomDelay = if (roomDelayMix > 0f) {
+        FloatArray(if (settings.voiceCharacter == VoiceCharacter.INTIMATE) 1_824 else 3_600)
+    } else FloatArray(0)
+    private var roomDelayIndex = 0
     private val windLowPass = Biquad.lowPass(SAMPLE_RATE, 180f)
     private val windLowCut = Biquad.lowPass(SAMPLE_RATE, 68f)
     private val sibilanceLowPass = Biquad.lowPass(SAMPLE_RATE, 5_200f)
@@ -71,7 +121,15 @@ internal class PcmAudioProcessor(
             val sibilanceBand = raw - sibilanceLowPass.process(raw)
 
             val filtered = highPass?.process(raw) ?: raw
-            var value = filtered
+            var value = characterHighPass?.process(filtered) ?: filtered
+            value = characterLowPass?.process(value) ?: value
+            if (saturationDrive > 1f) value = kotlin.math.tanh(value * saturationDrive) * saturationNormalization
+            if (roomDelay.isNotEmpty()) {
+                val delayed = roomDelay[roomDelayIndex]
+                roomDelay[roomDelayIndex] = value + delayed * roomDelayFeedback
+                roomDelayIndex = (roomDelayIndex + 1) % roomDelay.size
+                value = value * (1f - roomDelayMix) + delayed * roomDelayMix
+            }
             for (filter in equalizer) value = filter.process(value)
 
             val lowLevel = abs(lowBand)
