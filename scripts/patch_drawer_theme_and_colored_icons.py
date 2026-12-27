@@ -55,20 +55,24 @@ colored_lambda_text = """.class public final Lapp/vkcat/next/ui/ColoredIconStore
 .implements Lkotlin/jvm/functions/Function0;
 
 .field private final activity:Lapp/vkcat/next/ui/MainActivity;
+.field private final dialog:Landroid/app/Dialog;
 
-.method public constructor <init>(Lapp/vkcat/next/ui/MainActivity;)V
+.method public constructor <init>(Lapp/vkcat/next/ui/MainActivity;Landroid/app/Dialog;)V
     .locals 1
     invoke-direct {p0, 0x0}, Lkotlin/jvm/internal/Lambda;-><init>(I)V
     iput-object p1, p0, Lapp/vkcat/next/ui/ColoredIconStore$ToggleClick;->activity:Lapp/vkcat/next/ui/MainActivity;
+    iput-object p2, p0, Lapp/vkcat/next/ui/ColoredIconStore$ToggleClick;->dialog:Landroid/app/Dialog;
     return-void
 .end method
 
 .method public invoke()Ljava/lang/Object;
-    .locals 2
+    .locals 3
     iget-object v0, p0, Lapp/vkcat/next/ui/ColoredIconStore$ToggleClick;->activity:Lapp/vkcat/next/ui/MainActivity;
     move-object v1, v0
     check-cast v1, Landroid/content/Context;
     invoke-static {v1}, Lapp/vkcat/next/ui/ColoredIconStore;->toggle(Landroid/content/Context;)V
+    iget-object v2, p0, Lapp/vkcat/next/ui/ColoredIconStore$ToggleClick;->dialog:Landroid/app/Dialog;
+    invoke-virtual {v2}, Landroid/app/Dialog;->dismiss()V
     invoke-static {v0}, Lapp/vkcat/next/ui/MenuNavigationKt;->showMenuOverflow(Lapp/vkcat/next/ui/MainActivity;)V
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object v0
@@ -80,18 +84,22 @@ drawer_lambda_text = """.class public final Lapp/vkcat/next/ui/ThemeModeStore$Dr
 .implements Lkotlin/jvm/functions/Function0;
 
 .field private final activity:Lapp/vkcat/next/ui/MainActivity;
+.field private final dialog:Landroid/app/Dialog;
 
-.method public constructor <init>(Lapp/vkcat/next/ui/MainActivity;)V
+.method public constructor <init>(Lapp/vkcat/next/ui/MainActivity;Landroid/app/Dialog;)V
     .locals 1
     invoke-direct {p0, 0x0}, Lkotlin/jvm/internal/Lambda;-><init>(I)V
     iput-object p1, p0, Lapp/vkcat/next/ui/ThemeModeStore$DrawerToggle;->activity:Lapp/vkcat/next/ui/MainActivity;
+    iput-object p2, p0, Lapp/vkcat/next/ui/ThemeModeStore$DrawerToggle;->dialog:Landroid/app/Dialog;
     return-void
 .end method
 
 .method public invoke()Ljava/lang/Object;
-    .locals 1
+    .locals 2
     iget-object v0, p0, Lapp/vkcat/next/ui/ThemeModeStore$DrawerToggle;->activity:Lapp/vkcat/next/ui/MainActivity;
     invoke-static {v0}, Lapp/vkcat/next/ui/ThemeModeStore;->toggleAssignedThemes(Lapp/vkcat/next/ui/MainActivity;)V
+    iget-object v1, p0, Lapp/vkcat/next/ui/ThemeModeStore$DrawerToggle;->dialog:Landroid/app/Dialog;
+    invoke-virtual {v1}, Landroid/app/Dialog;->dismiss()V
     invoke-static {v0}, Lapp/vkcat/next/ui/MenuNavigationKt;->showMenuOverflow(Lapp/vkcat/next/ui/MainActivity;)V
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object v0
@@ -113,20 +121,20 @@ overflow_patch = """    :cond_5
     # Quick theme controls remain part of the existing drawer sheet.
     invoke-virtual {p0}, Lapp/vkcat/next/ui/MainActivity;->getKit$app_release()Lapp/vkcat/next/ui/UiKit;
     move-result-object v5
-    const-string v7, "\\\\u0421\\\\u043c\\\\u0435\\\\u043d\\\\u0438\\\\u0442\\\\u044c \\\\u0442\\\\u0435\\\\u043c\\\\u0443"
-    const-string v8, "\\\\u041f\\\\u043e\\\\u043c\\\\u0435\\\\u043d\\\\u044f\\\\u0442\\\\u044c \\\\u043c\\\\u0435\\\\u0441\\\\u0442\\\\u0430\\\\u043c\\\\u0438 \\\\u0434\\\\u043d\\\\u0435\\\\u0432\\\\u043d\\\\u0443\\\\u044e \\\\u0438 \\\\u043d\\\\u043e\\\\u0447\\\\u043d\\\\u0443\\\\u044e \\\\u0442\\\\u0435\\\\u043c\\\\u044b"
+    const-string v7, "\\u0421\\u043c\\u0435\\u043d\\u0438\\u0442\\u044c \\u0442\\u0435\\u043c\\u0443"
+    const-string v8, "\\u041f\\u043e\\u043c\\u0435\\u043d\\u044f\\u0442\\u044c \\u043c\\u0435\\u0441\\u0442\\u0430\\u043c\\u0438 \\u0434\\u043d\\u0435\\u0432\\u043d\\u0443\\u044e \\u0438 \\u043d\\u043e\\u0447\\u043d\\u0443\\u044e \\u0442\\u0435\\u043c\\u044b"
     sget-object v9, Lapp/vkcat/next/ui/UiSymbol;->THEMES:Lapp/vkcat/next/ui/UiSymbol;
     new-instance v10, Lapp/vkcat/next/ui/ThemeModeStore$DrawerToggle;
-    invoke-direct {v10, p0}, Lapp/vkcat/next/ui/ThemeModeStore$DrawerToggle;-><init>(Lapp/vkcat/next/ui/MainActivity;)V
+    invoke-direct {v10, p0, v0}, Lapp/vkcat/next/ui/ThemeModeStore$DrawerToggle;-><init>(Lapp/vkcat/next/ui/MainActivity;Landroid/app/Dialog;)V
     invoke-virtual/range {v5 .. v10}, Lapp/vkcat/next/ui/UiKit;->settingRow(Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;Lapp/vkcat/next/ui/UiSymbol;Lkotlin/jvm/functions/Function0;)V
 
     invoke-virtual {p0}, Lapp/vkcat/next/ui/MainActivity;->getKit$app_release()Lapp/vkcat/next/ui/UiKit;
     move-result-object v5
-    const-string v7, "\\\\u0426\\\\u0432\\\\u0435\\\\u0442\\\\u043d\\\\u044b\\\\u0435 \\\\u0438\\\\u043a\\\\u043e\\\\u043d\\\\u043a\\\\u0438"
-    const-string v8, "\\\\u0412\\\\u043a\\\\u043b\\\\u044e\\\\u0447\\\\u0438\\\\u0442\\\\u044c \\\\u0446\\\\u0432\\\\u0435\\\\u0442\\\\u0430 \\\\u0440\\\\u0430\\\\u0437\\\\u0434\\\\u0435\\\\u043b\\\\u043e\\\\u0432 \\\\u0432 \\\\u043c\\\\u0435\\\\u043d\\\\u044e"
+    const-string v7, "\\u0426\\u0432\\u0435\\u0442\\u043d\\u044b\\u0435 \\u0438\\u043a\\u043e\\u043d\\u043a\\u0438"
+    const-string v8, "\\u0412\\u043a\\u043b\\u044e\\u0447\\u0438\\u0442\\u044c \\u0446\\u0432\\u0435\\u0442\\u0430 \\u0440\\u0430\\u0437\\u0434\\u0435\\u043b\\u043e\\u0432 \\u0432 \\u043c\\u0435\\u043d\\u044e"
     sget-object v9, Lapp/vkcat/next/ui/UiSymbol;->COLORS:Lapp/vkcat/next/ui/UiSymbol;
     new-instance v10, Lapp/vkcat/next/ui/ColoredIconStore$ToggleClick;
-    invoke-direct {v10, p0}, Lapp/vkcat/next/ui/ColoredIconStore$ToggleClick;-><init>(Lapp/vkcat/next/ui/MainActivity;)V
+    invoke-direct {v10, p0, v0}, Lapp/vkcat/next/ui/ColoredIconStore$ToggleClick;-><init>(Lapp/vkcat/next/ui/MainActivity;Landroid/app/Dialog;)V
     invoke-virtual/range {v5 .. v10}, Lapp/vkcat/next/ui/UiKit;->settingRow(Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;Lapp/vkcat/next/ui/UiSymbol;Lkotlin/jvm/functions/Function0;)V
 
     new-instance p0, Landroid/widget/ScrollView;
