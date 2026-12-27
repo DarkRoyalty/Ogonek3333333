@@ -10,7 +10,7 @@ class PcmAudioProcessorTest {
     @Test
     fun presetCatalogContainsDistinctNamedCharacters() {
         assertTrue(VoiceDspSettings.PRESET_NAMES.size >= 12)
-        assertTrue(VoiceDspSettings.PRESET_NAMES.all { VoiceDspSettings.preset(it).voiceCharacter != null })
+        assertTrue(VoiceDspSettings.PRESET_NAMES.map { VoiceDspSettings.preset(it).voiceCharacter }.distinct().size >= 10)
     }
 
     @Test
@@ -57,8 +57,8 @@ class PcmAudioProcessorTest {
         PcmAudioProcessor(VoiceRecordingConfig(dsp = bypass)).processInPlace(clean)
         PcmAudioProcessor(VoiceRecordingConfig(dsp = bypass.copy(voiceCharacter = VoiceCharacter.WALKIE_TALKIE))).processInPlace(walkie)
         PcmAudioProcessor(VoiceRecordingConfig(dsp = bypass.copy(voiceCharacter = VoiceCharacter.CINEMATIC))).processInPlace(cinematic)
-        val walkieDifference = walkie.indices.sumOf { kotlin.math.abs(walkie[it].toInt() - clean[it].toInt()) }
-        val cinematicDifference = cinematic.indices.sumOf { kotlin.math.abs(cinematic[it].toInt() - clean[it].toInt()) }
+        val walkieDifference = walkie.indices.sumOf { kotlin.math.abs(walkie[it].toInt() - clean[it].toInt()).toLong() }
+        val cinematicDifference = cinematic.indices.sumOf { kotlin.math.abs(cinematic[it].toInt() - clean[it].toInt()).toLong() }
         assertTrue(walkieDifference > 100_000L)
         assertTrue(cinematicDifference > 100_000L)
     }
