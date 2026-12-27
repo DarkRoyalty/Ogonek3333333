@@ -9,6 +9,16 @@ FetchContent_Declare(
     GIT_PROGRESS TRUE
 )
 FetchContent_MakeAvailable(webrtc_apm_source)
+
+# The pinned extraction omits <cstddef> in this AEC3 header although it uses
+# the global size_t type. Apply a minimal deterministic compatibility fix.
+set(_clockdrift_header "${webrtc_apm_source_SOURCE_DIR}/modules/audio_processing/aec3/clockdrift_detector.h")
+file(READ "${_clockdrift_header}" _clockdrift_header_content)
+if(NOT _clockdrift_header_content MATCHES "#include <cstddef>")
+    string(REPLACE "#include <array>" "#include <array>\n#include <cstddef>"
+        _clockdrift_header_content "${_clockdrift_header_content}")
+    file(WRITE "${_clockdrift_header}" "${_clockdrift_header_content}")
+endif()
 if(ANDROID)
     add_library(yagodka_webrtc_apm SHARED ApmEngine.cpp apm_jni.cpp)
     target_include_directories(yagodka_webrtc_apm PRIVATE
