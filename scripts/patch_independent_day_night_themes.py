@@ -5,11 +5,13 @@ import sys
 
 root = Path(sys.argv[1])
 ui = root / "smali_classes2/app/vkcat/next/ui"
+ui_extra = root / "smali_classes4/app/vkcat/next/ui"
+ui_extra.mkdir(parents=True, exist_ok=True)
 main = ui / "MainActivity.smali"
 screens = ui / "CustomizationScreensKt.smali"
-store = ui / "ThemeModeStore.smali"
-click = ui / "ThemeModeStore$AssignClick.smali"
-apply_lambda = ui / "ThemeModeStore$Apply.smali"
+store = ui_extra / "ThemeModeStore.smali"
+click = ui_extra / "ThemeModeStore$AssignClick.smali"
+apply_lambda = ui_extra / "ThemeModeStore$Apply.smali"
 
 main_text = main.read_text(encoding="utf-8")
 screens_text = screens.read_text(encoding="utf-8")
@@ -208,7 +210,6 @@ if not apply_lambda.exists():
 storage_anchor = """    iput-boolean p1, p0, Lapp/vkcat/next/ui/MainActivity;->storageReady:Z
 
     return-void
-.end method
 """
 storage_patch = """    iput-boolean p1, p0, Lapp/vkcat/next/ui/MainActivity;->storageReady:Z
 
@@ -216,7 +217,6 @@ storage_patch = """    iput-boolean p1, p0, Lapp/vkcat/next/ui/MainActivity;->st
     invoke-static {p0}, Lapp/vkcat/next/ui/ThemeModeStore;->applyForCurrentMode(Lapp/vkcat/next/ui/MainActivity;)V
     :storage_ready_done
     return-void
-.end method
 """
 setter_start = ".method public final setStorageReady$app_release(Z)V"
 setter_end = ".end method"

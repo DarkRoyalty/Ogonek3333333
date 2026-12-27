@@ -5,9 +5,10 @@ import sys
 
 root = Path(sys.argv[1])
 ui = root / "smali_classes2/app/vkcat/next/ui"
-store = (ui / "ThemeModeStore.smali").read_text(encoding="utf-8")
-click = (ui / "ThemeModeStore$AssignClick.smali").read_text(encoding="utf-8")
-apply_lambda = (ui / "ThemeModeStore$Apply.smali").read_text(encoding="utf-8")
+ui_extra = root / "smali_classes4/app/vkcat/next/ui"
+store = (ui_extra / "ThemeModeStore.smali").read_text(encoding="utf-8")
+click = (ui_extra / "ThemeModeStore$AssignClick.smali").read_text(encoding="utf-8")
+apply_lambda = (ui_extra / "ThemeModeStore$Apply.smali").read_text(encoding="utf-8")
 main = (ui / "MainActivity.smali").read_text(encoding="utf-8")
 screens = (ui / "CustomizationScreensKt.smali").read_text(encoding="utf-8")
 codec = (root / "smali/app/vkcat/next/domain/SnapshotCodec.smali").read_text(encoding="utf-8")
