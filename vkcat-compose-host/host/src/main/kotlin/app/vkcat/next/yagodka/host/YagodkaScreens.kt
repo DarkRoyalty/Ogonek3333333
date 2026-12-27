@@ -379,7 +379,7 @@ private fun MessageBubble(message: VkMessage) {
                     bottomStart = if (message.outgoing) 18.dp else 4.dp,
                     bottomEnd = if (message.outgoing) 4.dp else 18.dp
                 )
-            ).background(if (message.outgoing) YagodkaColors.Gradient else YagodkaColors.GlassStrong)
+            ).then(if (message.outgoing) Modifier.background(YagodkaColors.Gradient) else Modifier.background(YagodkaColors.GlassStrong))
                 .padding(horizontal = 12.dp, vertical = 9.dp)
                 .fillMaxWidth(0.84f)
         ) {
