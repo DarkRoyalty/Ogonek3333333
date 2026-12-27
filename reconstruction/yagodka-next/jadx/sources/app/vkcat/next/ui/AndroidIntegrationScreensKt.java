@@ -290,7 +290,7 @@ public final class AndroidIntegrationScreensKt {
                 final SessionAuthority.Epoch epochCapture = mainActivity.getAuth$app_release().getSessions().capture();
                 final String route = mainActivity.getRoute();
                 final Ref.BooleanRef booleanRef = new Ref.BooleanRef();
-                SettingsConfirmKt.settingsConfirm$default(mainActivity.getKit$app_release(), "Мини-приложения отключены", "Включить их можно в настройках VKCat.", "Перейти к настройке", UiSymbol.APPS, false, null, new Function0() { // from class: app.vkcat.next.ui.AndroidIntegrationScreensKt$$ExternalSyntheticLambda6
+                SettingsConfirmKt.settingsConfirm$default(mainActivity.getKit$app_release(), "Мини-приложения отключены", "Включить их можно в настройках YAGODKA NEXT.", "Перейти к настройке", UiSymbol.APPS, false, null, new Function0() { // from class: app.vkcat.next.ui.AndroidIntegrationScreensKt$$ExternalSyntheticLambda6
                     @Override // kotlin.jvm.functions.Function0
                     public final Object invoke() {
                         return AndroidIntegrationScreensKt.openVkLink$lambda$9(mainActivity, route, epochCapture, booleanRef, z);
