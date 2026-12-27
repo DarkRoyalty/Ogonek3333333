@@ -9,7 +9,7 @@ pager = (ui / "FeedPhotoPager$1.smali").read_text(encoding="utf-8")
 helper = ui / "FeedMixedMediaSupport.smali"
 
 checks = {
-    "mixed media selector and aspect mapping": helper.is_file() and all(x in helper.read_text(encoding="utf-8") for x in ('"photo"', '"video"', '"video_message"')) and "FeedMixedMediaSupport;->sizes(Ljava/util/List;Ljava/util/List;)Ljava/util/List;" in helper.read_text(encoding="utf-8"),
+    "mixed media selector and aspect mapping": helper.is_file() and all(x in helper.read_text(encoding="utf-8") for x in ('"photo"', '"video"', '"video_message"')) and ".method public static media(Ljava/util/List;)Ljava/util/List;" in helper.read_text(encoding="utf-8") and ".method public static sizes(Ljava/util/List;Ljava/util/List;)Ljava/util/List;" in helper.read_text(encoding="utf-8"),
     "feed pager receives mixed attachments": "FeedMixedMediaSupport;->media(Ljava/util/List;)Ljava/util/List;" in feed,
     "mixed media suppresses duplicate standalone videos": ":feed_video_card" in feed and "if-eqz v24, :feed_video_card" in feed,
     "photo tap keeps photo-only viewer indexing": "feed_photo_filter_loop" in pager and "getPhoto()Lkotlin/jvm/functions/Function3;" in pager,
