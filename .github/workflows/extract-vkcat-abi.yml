@@ -20,8 +20,6 @@ jobs:
     steps:
       - name: Checkout VK CAT integration branch
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -87,7 +85,10 @@ jobs:
           cat work/abi/host-gradle-build.log
           echo "$status" > work/abi/host-gradle-exit-code.txt
           exit "$status"
-      - name: Upload ABI, host AAR and compile reports
+      - name: Export Compose host runtime dependencies
+        run: gradle -p vkcat-compose-host :host:copyReleaseRuntimeDependencies --no-daemon
+
+      - name: Upload ABI, host AAR, runtime dependencies and compile reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -100,6 +101,7 @@ jobs:
             work/abi/host-gradle-exit-code.txt
             work/vkcat-host-abi.jar
             vkcat-compose-host/host/build/outputs/aar/host-release.aar
+            vkcat-compose-host/host/build/runtime-dependencies/
             apk-sha256.txt
           if-no-files-found: error
           retention-days: 30
