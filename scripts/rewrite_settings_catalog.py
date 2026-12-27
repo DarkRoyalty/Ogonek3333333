@@ -8,6 +8,9 @@ source = settings.read_text(encoding="utf-8")
 start = source.index(".method public static final showSettingRows(")
 end = source.index(".end method", start) + len(".end method")
 
+def smali_quote(value):
+    return chr(34) + value.encode('unicode_escape').decode('ascii').replace(chr(34), chr(92) + chr(34)) + chr(34)
+
 groups = [
     ("Оформление", [
         ("Тема и цвета", "Material You, светлая, тёмная и системная тема, акценты", "COLORS", "appearance"),
@@ -63,7 +66,7 @@ for group, rows in groups:
     out += [
         "    invoke-virtual {v0}, Lapp/vkcat/next/ui/MainActivity;->getKit$app_release()Lapp/vkcat/next/ui/UiKit;",
         "    move-result-object v2",
-        f'    const-string v4, "{group}"',
+        '    const-string v4, ' + smali_quote(group),
         "    invoke-static {v2, v1, v4}, Lapp/vkcat/next/ui/SettingsKitKt;->preferenceGroup(Lapp/vkcat/next/ui/UiKit;Landroid/widget/LinearLayout;Ljava/lang/String;)Landroid/widget/LinearLayout;",
         "    move-result-object v3",
     ]
@@ -72,9 +75,9 @@ for group, rows in groups:
             "    invoke-virtual {v0}, Lapp/vkcat/next/ui/MainActivity;->getKit$app_release()Lapp/vkcat/next/ui/UiKit;",
             "    move-result-object v5",
             "    move-object v6, v3",
-            f'    const-string v7, "{title}"',
+            '    const-string v7, ' + smali_quote(title),
             f"    sget-object v8, Lapp/vkcat/next/ui/UiSymbol;->{icon}:Lapp/vkcat/next/ui/UiSymbol;",
-            f'    const-string v9, "{subtitle}"',
+            '    const-string v9, ' + smali_quote(subtitle),
             "    new-instance v14, Lapp/vkcat/next/ui/YagodkaSettingsRouteAction;",
             f'    const-string v15, "{route}"',
             "    invoke-direct {v14, v0, v15}, Lapp/vkcat/next/ui/YagodkaSettingsRouteAction;-><init>(Lapp/vkcat/next/ui/MainActivity;Ljava/lang/String;)V",
