@@ -15,11 +15,12 @@ if "showFavorites()V" not in p:
     # Preserve the special selection (-1) instead of falling back to the first pack.
     marker = "    :cond_b\n    move-object v5, v3"
     replacement = """    :cond_b
-    iget-wide v5, p0, Lapp/vkcat/next/ui/ChatStickerPanel;->selectedPack:J
-    const-wide/16 v7, -0x1
-    cmp-long v5, v5, v7
-    if-eqz v5, :favorites_keep
-    move-object v5, v3"""
+    move-object v5, v3
+    # Keep v5/v6 as object registers; use otherwise-dead wide temporaries.
+    iget-wide v10, p0, Lapp/vkcat/next/ui/ChatStickerPanel;->selectedPack:J
+    const-wide/16 v12, -0x1
+    cmp-long v10, v10, v12
+    if-eqz v10, :favorites_keep"""
     if marker not in p:
         raise SystemExit("Cannot find selected-pack fallback marker")
     p = p.replace(marker, replacement, 1)
