@@ -168,6 +168,7 @@ class VkCatYagodkaHostActivity : Activity() {
         val unread = bridge.messagesSnapshot().conversations.sumOf { it.unreadCount.coerceAtLeast(0) }
         val active = when (page) {
             HostPage.HOME -> HostPage.HOME
+            HostPage.SERVICES -> HostPage.SERVICES
             HostPage.MESSAGES, HostPage.VOICE -> HostPage.MESSAGES
             HostPage.FEED -> HostPage.FEED
             HostPage.PROFILE, HostPage.SETTINGS, HostPage.ABOUT -> HostPage.PROFILE
@@ -180,13 +181,28 @@ class VkCatYagodkaHostActivity : Activity() {
             elevation = dp(this@VkCatYagodkaHostActivity, 9f).toFloat()
             setPadding(dp(this@VkCatYagodkaHostActivity, 4f), dp(this@VkCatYagodkaHostActivity, 5f), dp(this@VkCatYagodkaHostActivity, 4f), dp(this@VkCatYagodkaHostActivity, 5f))
         }
-        val items = listOf(
-            Triple(HostPage.HOME, "⌂", "Главная"),
-            Triple(HostPage.MESSAGES, "✉", "Сообщения"),
-            Triple(HostPage.FEED, "▤", "Лента"),
-            Triple(HostPage.PROFILE, "♙", "Профиль"),
-            Triple(HostPage.COMMUNITIES, "♧", "Сообщества")
-        )
+        // Match the reference's compact four-item navigation. Feed and communities
+        // get contextual navigation instead of squeezing five destinations into one bar.
+        val items = when (page) {
+            HostPage.FEED -> listOf(
+                Triple(HostPage.HOME, "⌂", "Главная"),
+                Triple(HostPage.FEED, "★", "Лента"),
+                Triple(HostPage.COMMUNITIES, "♧", "Сообщества"),
+                Triple(HostPage.PROFILE, "♙", "Профиль")
+            )
+            HostPage.COMMUNITIES -> listOf(
+                Triple(HostPage.HOME, "⌂", "Главная"),
+                Triple(HostPage.SERVICES, "▦", "Сервисы"),
+                Triple(HostPage.MESSAGES, "✉", "Сообщения"),
+                Triple(HostPage.COMMUNITIES, "♧", "Сообщества")
+            )
+            else -> listOf(
+                Triple(HostPage.HOME, "⌂", "Главная"),
+                Triple(HostPage.SERVICES, "▦", "Сервисы"),
+                Triple(HostPage.MESSAGES, "✉", "Сообщения"),
+                Triple(HostPage.PROFILE, "♙", "Профиль")
+            )
+        }
         items.forEach { (target, icon, title) ->
             val selected = active == target
             val item = vertical(this).apply {
