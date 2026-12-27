@@ -3,7 +3,9 @@ from pathlib import Path
 import sys
 
 root = Path(sys.argv[1])
-settings = root / "smali_classes2/app/vkcat/next/ui/SettingsScreensKt.smali"
+settings = root / "smali_classes4/app/vkcat/next/ui/SettingsScreensKt.smali"
+if not settings.exists():
+    settings = root / "smali_classes2/app/vkcat/next/ui/SettingsScreensKt.smali"
 source = settings.read_text(encoding="utf-8")
 start = source.index(".method public static final showSettingRows(")
 end = source.index(".end method", start) + len(".end method")
@@ -93,7 +95,7 @@ out += ["    return-void", ".end method"]
 method = "\n".join(out)
 settings.write_text(source[:start] + method + source[end:], encoding="utf-8")
 
-helper = root / "smali_classes2/app/vkcat/next/ui/YagodkaSettingsRouteAction.smali"
+helper = settings.parent / "YagodkaSettingsRouteAction.smali"
 helper.parent.mkdir(parents=True, exist_ok=True)
 helper.write_text(""".class public final Lapp/vkcat/next/ui/YagodkaSettingsRouteAction;
 .super Ljava/lang/Object;
