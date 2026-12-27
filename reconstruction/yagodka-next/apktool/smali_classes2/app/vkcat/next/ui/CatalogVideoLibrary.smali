@@ -1706,7 +1706,7 @@
 
     const-string v7, "\u0421\u043a\u0430\u0447\u0430\u043d\u043d\u043e\u0435"
 
-    const-string v8, "\u041d\u0430 \u044d\u0442\u043e\u043c \u0443\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u0435 \u00b7 \u0444\u0430\u0439\u043b\u044b VK CAT"
+    const-string v8, "\u041d\u0430 \u044d\u0442\u043e\u043c \u0443\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u0435 \u00b7 \u0444\u0430\u0439\u043b\u044b YAGODKA NEXT"
 
     invoke-virtual/range {v5 .. v10}, Lapp/vkcat/next/ui/UiKit;->settingRow(Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;Lapp/vkcat/next/ui/UiSymbol;Lkotlin/jvm/functions/Function0;)V
 
