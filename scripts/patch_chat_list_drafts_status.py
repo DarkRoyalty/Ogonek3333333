@@ -141,10 +141,14 @@ revision = '''    invoke-interface {v0}, Landroid/content/SharedPreferences$Edit
     iput-wide v2, p0, Lapp/vkcat/next/storage/LiveChatPreferences;->listRevision:J
 
     return-void'''
-if "iput-wide v2, p0, Lapp/vkcat/next/storage/LiveChatPreferences;->listRevision:J" not in prefs[prefs.index(".method public final saveDraft"):]:
-    if apply_marker not in prefs:
+start = prefs.index(".method public final saveDraft")
+end = prefs.index(".end method", start)
+method = prefs[start:end]
+if "iput-wide v2, p0, Lapp/vkcat/next/storage/LiveChatPreferences;->listRevision:J" not in method:
+    if apply_marker not in method:
         raise SystemExit("Cannot locate saveDraft apply/return sequence")
-    prefs = prefs.replace(apply_marker, revision, 1)
+    method = method.replace(apply_marker, revision, 1)
+    prefs = prefs[:start] + method + prefs[end:]
     PREFS.write_text(prefs, encoding="utf-8")
 
 print("Installed chat-list draft previews and outgoing receipt ticks.")
