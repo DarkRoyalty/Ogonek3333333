@@ -30,6 +30,8 @@ on:
       - "scripts/validate_theme_merge.py"
       - "scripts/patch_independent_day_night_themes.py"
       - "scripts/validate_theme_system.py"
+      - "scripts/patch_drawer_theme_and_colored_icons.py"
+      - "scripts/validate_drawer_theme.py"
       - "scripts/patch_feed_auto_refresh.py"
       - "scripts/validate_feed_auto_refresh.py"
       - ".github/workflows/build-vkid-diagnostics.yml"
@@ -163,6 +165,8 @@ jobs:
           python scripts/validate_theme_merge.py "$ROOT"
           python scripts/patch_independent_day_night_themes.py "$ROOT"
           python scripts/validate_theme_system.py "$ROOT"
+          python scripts/patch_drawer_theme_and_colored_icons.py "$ROOT"
+          python scripts/validate_drawer_theme.py "$ROOT"
           python scripts/validate_performance_lifecycle.py reconstruction/yagodka-next
           python scripts/replace_clips_with_notifications.py "$ROOT"
           python scripts/patch_chat_wallpapers.py "$ROOT"
