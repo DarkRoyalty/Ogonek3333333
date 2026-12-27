@@ -103,10 +103,10 @@ store.write_text(s, encoding="utf-8")
 # Add a visible "Folders" tab and move the optional Archive tab to index 4.
 s = strip.read_text(encoding="utf-8")
 if 'const-string v7, "\\u041f\\u0430\\u043f\\u043a\\u0438"' not in s:
-    marker = '    const-string v7, "\\\\u0417\\\\u0430\\\\u043a\\\\u0440\\\\u0435\\\\u043f\\\\u043b\\\\u0451\\\\u043d\\\\u043d\\\\u044b\\\\u0435"'
+    marker = r'    const-string v7, "\u0417\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0435"'
     if marker not in s:
         raise SystemExit("ChatFilterStrip pinned label marker not found")
-    insertion = marker + '\n\n    const/4 v8, 0x3\n\n    const-string v7, "\\\\u041f\\\\u0430\\\\u043f\\\\u043a\\\\u0438"\n\n    aput-object v7, v6, v8'
+    insertion = marker + '\n\n    const/4 v8, 0x3\n\n    const-string v7, "\\u041f\\u0430\\u043f\\u043a\\u0438"\n\n    aput-object v7, v6, v8'
     s = s.replace(marker, insertion, 1)
     s = s.replace("new-array v6, v6, 0x3", "new-array v6, v6, 0x4", 1)
     s = s.replace("const/4 p3, 0x3\n\n    if-ne p0, p3, :cond_1", "const/4 p3, 0x4\n\n    if-ne p0, p3, :cond_1", 1)
@@ -240,7 +240,7 @@ method = r"""
     return-void
 .end method
 """
-if "->applyFolderFilter(Ljava/lang/String;)V" not in s:
+if ".method public final applyFolderFilter(Ljava/lang/String;)V" not in s:
     pos=s.find(".method private final update()V")
     if pos<0: raise SystemExit("LiveChatsPage update method not found")
     s=s[:pos]+method+"\n"+s[pos:]
