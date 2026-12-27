@@ -238,7 +238,9 @@ if "FeedMixedMediaSupport;->media" not in method:
 """
     video_insert = r"""    if-eqz v9, :cond_c
 
-    move/from16 v15, v24\n\n    if-eqz v15, :feed_video_card
+    move/from16 v15, v24
+
+    if-eqz v15, :feed_video_card
 
     goto/16 :goto_1
 
