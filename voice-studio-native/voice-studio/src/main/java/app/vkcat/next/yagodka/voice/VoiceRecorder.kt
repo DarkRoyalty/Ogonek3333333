@@ -38,6 +38,8 @@ class VoiceRecorder {
     @Volatile private var recordingFailure: Throwable? = null
     @Volatile private var capturedSamples = 0L
     @Volatile private var currentAmplitude = 0
+    @Volatile private var processingSummaryValue = "Ожидание записи"
+    val processingSummary: String get() = processingSummaryValue
 
     private val frameBuffer = ShortArray(FRAME_SAMPLES)
     private var frameFill = 0
@@ -131,6 +133,7 @@ class VoiceRecorder {
             paused = false
 
             attachCaptureEffects(capture.audioSessionId, config)
+            processingSummaryValue = buildProcessingSummary(config)
             capture.startRecording()
             recording = true
             captureThread = Thread(::captureLoop, "Yagodka-AudioRecord").apply {
@@ -247,6 +250,22 @@ class VoiceRecorder {
         )
         check(packetSize > 0) { "Opus encoder returned an invalid packet size: $packetSize" }
         checkNotNull(oggWriter).writePacket(packet.copyOf(packetSize))
+    }
+
+    private fun buildProcessingSummary(config: VoiceRecordingConfig): String {
+        if (config.profile == VoiceRecordingProfile.ORIGINAL) return "PCM без программной обработки"
+        val active = mutableListOf<String>()
+        if (config.dsp.highPassEnabled) active += "HPF"
+        if (config.dsp.windReductionEnabled) active += "Wind Guard"
+        if (config.dsp.plosiveProtectionEnabled) active += "Plosive Guard"
+        if (config.dsp.deEsserEnabled) active += "De-Esser"
+        if (config.dsp.noiseGateEnabled) active += "Adaptive Gate"
+        if (config.dsp.compressorEnabled) active += "Compressor"
+        if (config.dsp.limiterEnabled) active += "Limiter"
+        active += if (noiseSuppressor?.enabled == true) "Android NS" else "Android NS unavailable"
+        if (echoCanceler?.enabled == true) active += "AEC"
+        if (automaticGainControl?.enabled == true) active += "Android AGC"
+        return active.joinToString(" · ")
     }
 
     private fun attachCaptureEffects(audioSessionId: Int, config: VoiceRecordingConfig) {
