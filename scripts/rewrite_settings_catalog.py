@@ -110,7 +110,7 @@ for group, rows in groups:
             ]
     if group == "Лента":
         out += [
-            '    const-string v7, ' + smali_quote("Автообновление ленты (15 мин)"),
+            '    const-string v7, ' + smali_quote("Автообновление ленты (10 мин)"),
             "    invoke-static {v0}, Lapp/vkcat/next/ui/FeedAutoRefreshStore;->isEnabled(Landroid/content/Context;)Z",
             "    move-result v10",
             "    new-instance v14, Lapp/vkcat/next/ui/FeedAutoRefreshToggle;",

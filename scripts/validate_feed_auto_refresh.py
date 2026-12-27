@@ -25,7 +25,7 @@ checks = {
     "automatic refresh requires window focus": "View;->hasWindowFocus()Z" in page,
     "automatic refresh does not interrupt an active request": "LiveFeedController;->getBusy()Z" in page,
     "automatic refresh reuses existing feed refresh operation": "LiveFeedController;->refresh()V" in page,
-    "refresh interval is 15 minutes": "const-wide/32 v2, 0x927c0" in page,
+    "refresh interval is 10 minutes": "const-wide/32 v2, 0x927c0" in page,
     "scheduled callback is removed on close": "autoRefreshTask:Ljava/lang/Runnable;\n    invoke-virtual {v1, v2}, Landroidx/recyclerview/widget/RecyclerView;->removeCallbacks" in page,
     "task is cancelled when page is closed": "invoke-virtual {v0}, Lapp/vkcat/next/ui/LiveFeedPage;->autoRefreshTick()V" in task,
 }
