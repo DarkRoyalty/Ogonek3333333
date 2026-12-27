@@ -59,9 +59,9 @@ object ApmRenderReferenceRouter {
         encoding: Int,
     ) {
         if (sampleRate !in 8_000..192_000) return
-        val channelCount = runCatching {
-            AudioFormat.channelCountFromOutChannelMask(outputChannelMask)
-        }.getOrDefault(0)
+        // Android output channel masks encode one bit per active channel.
+        // Bit count is available across all compileSdk 35 API stubs.
+        val channelCount = Integer.bitCount(outputChannelMask)
         if (channelCount !in 1..8) return
 
         val bytesPerSample = when (encoding) {
