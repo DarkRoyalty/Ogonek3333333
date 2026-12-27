@@ -17,7 +17,7 @@ files = {
     "invite_ui": root / "smali_classes2/app/vkcat/next/ui/ChatInviteDialogKt.smali",
     "sticker_adapter": root / "smali_classes2/app/vkcat/next/ui/ChatStickerPanel$GridAdapter.smali",
     "sticker_store": root / "smali_classes2/app/vkcat/next/storage/StickerFavoritesStore.smali",
-    "sticker_listener": root / "smali_classes2/app/vkcat/next/ui/ChatStickerPanel$GridAdapter$ExternalSyntheticLambda1.smali",
+    "sticker_listener": next((root / "smali_classes2/app/vkcat/next/ui").glob("ChatStickerPanel$GridAdapter*ExternalSyntheticLambda1.smali"), root / "smali_classes2/app/vkcat/next/ui/__missing_sticker_listener__.smali"),
     "sticker_panel": root / "smali_classes2/app/vkcat/next/ui/ChatStickerPanel.smali",
     "sticker_favorites_click": root / "smali_classes2/app/vkcat/next/ui/ChatStickerPanel$FavoritesClick.smali",
 }
