@@ -205,6 +205,24 @@ if not click.exists():
 if not apply_lambda.exists():
     apply_lambda.write_text(apply_text, encoding="utf-8")
 
+storage_anchor = """    iput-boolean p1, p0, Lapp/vkcat/next/ui/MainActivity;->storageReady:Z
+
+    return-void
+.end method
+"""
+storage_patch = """    iput-boolean p1, p0, Lapp/vkcat/next/ui/MainActivity;->storageReady:Z
+
+    if-eqz p1, :storage_ready_done
+    invoke-static {p0}, Lapp/vkcat/next/ui/ThemeModeStore;->applyForCurrentMode(Lapp/vkcat/next/ui/MainActivity;)V
+    :storage_ready_done
+    return-void
+.end method
+"""
+if "ThemeModeStore;->applyForCurrentMode" not in main_text.split(".method protected onResume()V", 1)[0]:
+    if storage_anchor not in main_text:
+        raise SystemExit("MainActivity storage-ready setter anchor missing; refusing partial theme mode patch.")
+    main_text = main_text.replace(storage_anchor, storage_patch, 1)
+
 resume_anchor = """    invoke-super {p0}, Landroidx/activity/ComponentActivity;->onResume()V
 
     .line 754
