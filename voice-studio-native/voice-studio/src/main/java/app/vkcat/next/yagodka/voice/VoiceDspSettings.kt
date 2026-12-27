@@ -16,7 +16,7 @@ data class VoiceDspSettings(
     val compressorAttackMs: Float = 10f,
     val compressorReleaseMs: Float = 110f,
     val compressorMakeupDb: Float = 2f,
-    val noiseGateEnabled: Boolean = false,
+    val noiseGateEnabled: Boolean = true,
     val noiseGateThresholdDb: Float = -54f,
     val limiterEnabled: Boolean = true,
 ) {
@@ -48,7 +48,7 @@ data class VoiceDspSettings(
             "Мягкая речь" -> VoiceDspSettings(
                 compressorThresholdDb = -19f, compressorRatio = 2.2f,
                 compressorAttackMs = 22f, compressorReleaseMs = 180f,
-                compressorMakeupDb = 2f, noiseGateEnabled = false,
+                compressorMakeupDb = 2f, noiseGateEnabled = true,
             )
             else -> VoiceDspSettings(
                 highPassEnabled = false,
