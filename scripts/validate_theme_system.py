@@ -18,7 +18,7 @@ checks = {
     "day and night assignments are stored independently": "day_theme_id" in store and "night_theme_id" in store,
     "system UI mode selects the matching assignment": "Configuration;->uiMode:I" in store and "and-int/lit8 v0, v0, 0x30" in store,
     "saved custom theme is applied by stable ID": "Customization;->applySaved" in apply_lambda,
-    "theme row subtitles remain visible": "const/16 v35, 0xf0" in screens,
+    "theme row subtitles remain visible": screens.count("const/16 v28, 0xf0") >= 2,
     "theme assignment controls are present in My Themes": r"\u0414\u043b\u044f \u0434\u043d\u0435\u0432\u043d\u043e\u0439 \u0442\u0435\u043c\u044b" in screens and r"\u0414\u043b\u044f \u043d\u043e\u0447\u043d\u043e\u0439 \u0442\u0435\u043c\u044b" in screens,
     "theme assignments trigger on resume": "ThemeModeStore;->applyForCurrentMode" in main.split(".method protected onResume()V", 1)[1].split(".end method", 1)[0],
     "theme assignments trigger when storage becomes ready": "ThemeModeStore;->applyForCurrentMode" in main.split(".method public final setStorageReady$app_release", 1)[1].split(".end method", 1)[0],

@@ -59,7 +59,8 @@ toggle = r""".class public final Lapp/vkcat/next/ui/FeedAutoRefreshToggle;
 
 .method public constructor <init>(Lapp/vkcat/next/ui/MainActivity;)V
     .locals 1
-    invoke-direct {p0, 0x1}, Lkotlin/jvm/internal/Lambda;-><init>(I)V
+    const/4 v0, 0x1
+    invoke-direct {p0, v0}, Lkotlin/jvm/internal/Lambda;-><init>(I)V
     iput-object p1, p0, Lapp/vkcat/next/ui/FeedAutoRefreshToggle;->activity:Lapp/vkcat/next/ui/MainActivity;
     return-void
 .end method

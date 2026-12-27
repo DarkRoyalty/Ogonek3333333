@@ -153,7 +153,8 @@ click_text = r""".class public final Lapp/vkcat/next/ui/ThemeModeStore$AssignCli
 
 .method public constructor <init>(Lapp/vkcat/next/ui/MainActivity;Ljava/lang/String;Z)V
     .locals 1
-    invoke-direct {p0, 0x0}, Lkotlin/jvm/internal/Lambda;-><init>(I)V
+    const/4 v0, 0x0
+    invoke-direct {p0, v0}, Lkotlin/jvm/internal/Lambda;-><init>(I)V
     iput-object p1, p0, Lapp/vkcat/next/ui/ThemeModeStore$AssignClick;->activity:Lapp/vkcat/next/ui/MainActivity;
     iput-object p2, p0, Lapp/vkcat/next/ui/ThemeModeStore$AssignClick;->id:Ljava/lang/String;
     iput-boolean p3, p0, Lapp/vkcat/next/ui/ThemeModeStore$AssignClick;->night:Z
@@ -183,7 +184,8 @@ apply_text = r""".class public final Lapp/vkcat/next/ui/ThemeModeStore$Apply;
 
 .method public constructor <init>(Ljava/lang/String;)V
     .locals 1
-    invoke-direct {p0, 0x1}, Lkotlin/jvm/internal/Lambda;-><init>(I)V
+    const/4 v0, 0x1
+    invoke-direct {p0, v0}, Lkotlin/jvm/internal/Lambda;-><init>(I)V
     iput-object p1, p0, Lapp/vkcat/next/ui/ThemeModeStore$Apply;->id:Ljava/lang/String;
     return-void
 .end method
@@ -278,29 +280,36 @@ screen_patch = """    invoke-static/range {v18 .. v29}, Lapp/vkcat/next/ui/Setti
     invoke-direct {v5, v0, v6, v7}, Lapp/vkcat/next/ui/ThemeModeStore$AssignClick;-><init>(Lapp/vkcat/next/ui/MainActivity;Ljava/lang/String;Z)V
 
     invoke-virtual {v0}, Lapp/vkcat/next/ui/MainActivity;->getKit$app_release()Lapp/vkcat/next/ui/UiKit;
-    move-result-object v25
-    const-string v27, "\\u0414\\u043b\\u044f \\u0434\\u043d\\u0435\\u0432\\u043d\\u043e\\u0439 \\u0442\\u0435\\u043c\\u044b"
-    const/4 v28, 0x0
-    const-string v29, "\\u0410\\u0432\\u0442\\u043e\\u043c\\u0430\\u0442\\u0438\\u0447\\u0435\\u0441\\u043a\\u0438 \\u0432\\u043a\\u043b\\u044e\\u0447\\u0430\\u0442\\u044c \\u0432 \\u0441\\u0432\\u0435\\u0442\\u043b\\u043e\\u043c \\u0440\\u0435\\u0436\\u0438\\u043c\\u0435"
-    const/4 v30, 0x0
-    const/4 v31, 0x0
-    const/4 v32, 0x0
-    const/4 v33, 0x0
-    move-object/from16 v34, v5
-    const/16 v35, 0xf0
-    const/16 v36, 0x0
-    invoke-static/range {v25 .. v36}, Lapp/vkcat/next/ui/SettingsKitKt;->preferenceRow$default(Lapp/vkcat/next/ui/UiKit;Landroid/widget/LinearLayout;Ljava/lang/String;Lapp/vkcat/next/ui/UiSymbol;Ljava/lang/String;ZZZLandroid/view/View;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Landroid/widget/LinearLayout;
+    move-result-object v18
+    const-string v20, "\\u0414\\u043b\\u044f \\u0434\\u043d\\u0435\\u0432\\u043d\\u043e\\u0439 \\u0442\\u0435\\u043c\\u044b"
+    const/4 v21, 0x0
+    const-string v22, "\\u0410\\u0432\\u0442\\u043e\\u043c\\u0430\\u0442\\u0438\\u0447\\u0435\\u0441\\u043a\\u0438 \\u0432\\u043a\\u043b\\u044e\\u0447\\u0430\\u0442\\u044c \\u0432 \\u0441\\u0432\\u0435\\u0442\\u043b\\u043e\\u043c \\u0440\\u0435\\u0436\\u0438\\u043c\\u0435"
+    const/4 v23, 0x0
+    const/4 v24, 0x0
+    const/4 v25, 0x0
+    const/4 v26, 0x0
+    move-object/from16 v27, v5
+    const/16 v28, 0xf0
+    const/16 v29, 0x0
+    invoke-static/range {v18 .. v29}, Lapp/vkcat/next/ui/SettingsKitKt;->preferenceRow$default(Lapp/vkcat/next/ui/UiKit;Landroid/widget/LinearLayout;Ljava/lang/String;Lapp/vkcat/next/ui/UiSymbol;Ljava/lang/String;ZZZLandroid/view/View;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Landroid/widget/LinearLayout;
 
     new-instance v5, Lapp/vkcat/next/ui/ThemeModeStore$AssignClick;
     const/4 v7, 0x1
     invoke-direct {v5, v0, v6, v7}, Lapp/vkcat/next/ui/ThemeModeStore$AssignClick;-><init>(Lapp/vkcat/next/ui/MainActivity;Ljava/lang/String;Z)V
 
     invoke-virtual {v0}, Lapp/vkcat/next/ui/MainActivity;->getKit$app_release()Lapp/vkcat/next/ui/UiKit;
-    move-result-object v25
-    const-string v27, "\\u0414\\u043b\\u044f \\u043d\\u043e\\u0447\\u043d\\u043e\\u0439 \\u0442\\u0435\\u043c\\u044b"
-    const-string v29, "\\u0410\\u0432\\u0442\\u043e\\u043c\\u0430\\u0442\\u0438\\u0447\\u0435\\u0441\\u043a\\u0438 \\u0432\\u043a\\u043b\\u044e\\u0447\\u0430\\u0442\\u044c \\u0432 \\u0442\\u0451\\u043c\\u043d\\u043e\\u043c \\u0440\\u0435\\u0436\\u0438\\u043c\\u0435"
-    move-object/from16 v34, v5
-    invoke-static/range {v25 .. v36}, Lapp/vkcat/next/ui/SettingsKitKt;->preferenceRow$default(Lapp/vkcat/next/ui/UiKit;Landroid/widget/LinearLayout;Ljava/lang/String;Lapp/vkcat/next/ui/UiSymbol;Ljava/lang/String;ZZZLandroid/view/View;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Landroid/widget/LinearLayout;
+    move-result-object v18
+    const-string v20, "\\u0414\\u043b\\u044f \\u043d\\u043e\\u0447\\u043d\\u043e\\u0439 \\u0442\\u0435\\u043c\\u044b"
+    const/4 v21, 0x0
+    const-string v22, "\\u0410\\u0432\\u0442\\u043e\\u043c\\u0430\\u0442\\u0438\\u0447\\u0435\\u0441\\u043a\\u0438 \\u0432\\u043a\\u043b\\u044e\\u0447\\u0430\\u0442\\u044c \\u0432 \\u0442\\u0451\\u043c\\u043d\\u043e\\u043c \\u0440\\u0435\\u0436\\u0438\\u043c\\u0435"
+    const/4 v23, 0x0
+    const/4 v24, 0x0
+    const/4 v25, 0x0
+    const/4 v26, 0x0
+    move-object/from16 v27, v5
+    const/16 v28, 0xf0
+    const/16 v29, 0x0
+    invoke-static/range {v18 .. v29}, Lapp/vkcat/next/ui/SettingsKitKt;->preferenceRow$default(Lapp/vkcat/next/ui/UiKit;Landroid/widget/LinearLayout;Ljava/lang/String;Lapp/vkcat/next/ui/UiSymbol;Ljava/lang/String;ZZZLandroid/view/View;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Landroid/widget/LinearLayout;
 
     .line 378
 """
