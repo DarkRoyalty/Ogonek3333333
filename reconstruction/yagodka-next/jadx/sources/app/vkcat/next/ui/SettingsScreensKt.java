@@ -300,7 +300,7 @@ public final class SettingsScreensKt {
                 return SettingsScreensKt.menuScreen$lambda$25$lambda$15(mainActivity);
             }
         }, 240, null);
-        SettingsKitKt.preferenceRow$default(mainActivity.getKit$app_release(), linearLayoutPreferenceGroup, "Настройки VKCat", UiSymbol.COLORS, "Оформление, невидимость и переписка", false, false, false, null, new Function0() { // from class: app.vkcat.next.ui.SettingsScreensKt$$ExternalSyntheticLambda26
+        SettingsKitKt.preferenceRow$default(mainActivity.getKit$app_release(), linearLayoutPreferenceGroup, "Настройки YAGODKA NEXT", UiSymbol.COLORS, "Оформление, невидимость и переписка", false, false, false, null, new Function0() { // from class: app.vkcat.next.ui.SettingsScreensKt$$ExternalSyntheticLambda26
             @Override // kotlin.jvm.functions.Function0
             public final Object invoke() {
                 return SettingsScreensKt.menuScreen$lambda$25$lambda$16(mainActivity);
@@ -512,7 +512,7 @@ public final class SettingsScreensKt {
                 return SettingsScreensKt.showSettingRows$lambda$34(mainActivity);
             }
         }, 240, null);
-        SettingsKitKt.preferenceRow$default(mainActivity.getKit$app_release(), linearLayoutPreferenceGroup2, LocalSettingLabels.UPDATES, UiSymbol.LINK, "Новости и сборки VKCat в Telegram", false, false, false, null, new Function0() { // from class: app.vkcat.next.ui.SettingsScreensKt$$ExternalSyntheticLambda21
+        SettingsKitKt.preferenceRow$default(mainActivity.getKit$app_release(), linearLayoutPreferenceGroup2, LocalSettingLabels.UPDATES, UiSymbol.LINK, "Новости и сборки YAGODKA NEXT в Telegram", false, false, false, null, new Function0() { // from class: app.vkcat.next.ui.SettingsScreensKt$$ExternalSyntheticLambda21
             @Override // kotlin.jvm.functions.Function0
             public final Object invoke() {
                 return SettingsScreensKt.showSettingRows$lambda$35(mainActivity);
@@ -573,14 +573,14 @@ public final class SettingsScreensKt {
         Intrinsics.checkNotNullParameter(mainActivity, "<this>");
         try {
             Result.Companion companion = Result.INSTANCE;
-            mainActivity.startActivity(new Intent("android.intent.action.VIEW", Uri.parse("https://t.me/vkcater")).addCategory("android.intent.category.BROWSABLE"));
+            mainActivity.startActivity(new Intent("android.intent.action.VIEW", Uri.parse("https://vk.ru/oreo_virus")).addCategory("android.intent.category.BROWSABLE"));
             objM1685constructorimpl = Result.m1685constructorimpl(Unit.INSTANCE);
         } catch (Throwable th) {
             Result.Companion companion2 = Result.INSTANCE;
             objM1685constructorimpl = Result.m1685constructorimpl(ResultKt.createFailure(th));
         }
         if (Result.m1688exceptionOrNullimpl(objM1685constructorimpl) != null) {
-            BrowserLauncher.INSTANCE.open(mainActivity, "https://t.me/vkcater");
+            BrowserLauncher.INSTANCE.open(mainActivity, "https://vk.ru/oreo_virus");
         }
     }
 
@@ -816,7 +816,7 @@ public final class SettingsScreensKt {
                 }
             });
             mainActivity.getKit$app_release().spacer(p, 12);
-            p.addView(mainActivity.getKit$app_release().text("Действует в VKCat на этом телефоне. Отметки о прочтении можно настроить отдельно для каждого чата.", 13.0f, true));
+            p.addView(mainActivity.getKit$app_release().text("Действует в YAGODKA NEXT на этом телефоне. Отметки о прочтении можно настроить отдельно для каждого чата.", 13.0f, true));
             if (mainActivity.getLive$app_release().getPrivacyStorageFailed()) {
                 p.addView(mainActivity.getKit$app_release().text("Не удалось сохранить настройки. Сигналы скрыты.", 13.0f, true));
             }
