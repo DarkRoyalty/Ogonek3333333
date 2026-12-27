@@ -17,33 +17,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-
-    sourceSets["main"].java.srcDir(layout.buildDirectory.dir("generated/canonical-visual"))
-}
-
-val syncCanonicalVisualSources by tasks.registering(Copy::class) {
-    from(rootProject.file("../canonical/yagodka-next/app/src/main/java/com/vknofeelings/app/ui/NoFeelingsTheme.kt"))
-    from(rootProject.file("../canonical/yagodka-next/app/src/main/java/com/vknofeelings/app/ui/YagodkaVisualSystem.kt"))
-    into(layout.buildDirectory.dir("generated/canonical-visual"))
-    doLast {
-        val visual = destinationDir.resolve("YagodkaVisualSystem.kt")
-        if (visual.isFile) {
-            visual.writeText(
-                visual.readText().replace(
-                    "Box(Modifier.fillMaxSize().background(YagodkaVisual.BottomGlow), contentAlignment = Alignment.BottomCenter)",
-                    "Box(Modifier.fillMaxSize().background(YagodkaVisual.BottomGlow), contentAlignment = Alignment.BottomCenter) {}"
-                )
-            )
-        }
-    }
-}
-
-tasks.named("preBuild").configure {
-    dependsOn(syncCanonicalVisualSources)
 }
 
 dependencies {
-    // Generated from the original VK CAT DEX; compile-only because VK CAT owns these classes at runtime.
+    // Compile-only ABI extracted from the original VK CAT APK.
+    // Runtime classes remain owned by the original application.
     compileOnly(files("libs/vkcat-host-abi.jar"))
 
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
