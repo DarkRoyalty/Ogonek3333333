@@ -579,8 +579,8 @@ internal class YagodkaScreenRenderer(
             activity.invalidateHost()
         }, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(context, 7f) })
         root.addView(tabs, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(context, 7f) })
-        root.addView(section("Истории"))
-        root.addView(empty("Историй пока нет. Здесь не показываются вымышленные профили."))
+        // The current VK CAT feed controller does not expose a stories snapshot.
+        // Do not render a fake empty stories shelf or invent story identities.
         val snapshot = bridge.feedSnapshot()
         val body = vertical(context)
         if (snapshot.items.isEmpty()) {
