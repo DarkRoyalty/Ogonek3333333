@@ -145,7 +145,7 @@ public final class VkAppPreferencesKt {
         androidPreferenceRows(mainActivity, page);
         SettingsKitKt.preferenceNote(mainActivity.getKit$app_release(), page, "Настройки ссылок и доступа к камере откроются в Android.");
         AppearanceTilesKt.settingsSection(mainActivity.getKit$app_release(), page, "Отправка из других приложений");
-        SettingsKitKt.preferenceNote(mainActivity.getKit$app_release(), page, "Нажмите «Поделиться» и выберите VK CAT. Получателя можно указать перед отправкой.");
+        SettingsKitKt.preferenceNote(mainActivity.getKit$app_release(), page, "Нажмите «Поделиться» и выберите YAGODKA NEXT. Получателя можно указать перед отправкой.");
         return Unit.INSTANCE;
     }
 
