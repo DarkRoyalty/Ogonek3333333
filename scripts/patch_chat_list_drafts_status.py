@@ -5,7 +5,7 @@ import sys
 
 ROOT = Path(sys.argv[1])
 PAGE = ROOT / "smali_classes2/app/vkcat/next/ui/LiveChatsPage.smali"
-HELPER = ROOT / "smali_classes2/app/vkcat/next/ui/ChatListDraftStatus.smali"
+HELPER = ROOT / "smali_classes2/app/vkcat/next/ui/ChatListDraftStatus.smali"\nPREFS = ROOT / "smali_classes2/app/vkcat/next/storage/LiveChatPreferences.smali"
 
 MARKER = 'invoke-virtual {v2, v3, v4, v0}, Lapp/vkcat/next/network/ChatAlertSession;->listLabel(JLjava/lang/String;)Ljava/lang/String;\n\n    move-result-object v8'
 if not PAGE.is_file():
@@ -127,4 +127,24 @@ if HELPER.exists():
         raise SystemExit("Existing helper differs from expected implementation")
 else:
     HELPER.write_text(helper, encoding="utf-8")
+# Saving/removing a draft changes the local list revision so the projection refreshes immediately.
+prefs = PREFS.read_text(encoding="utf-8")
+apply_marker = '    invoke-interface {v0}, Landroid/content/SharedPreferences$Editor;->apply()V\\n\\n    return-void'
+revision = '''    invoke-interface {v0}, Landroid/content/SharedPreferences$Editor;->apply()V
+
+    iget-wide v2, p0, Lapp/vkcat/next/storage/LiveChatPreferences;->listRevision:J
+
+    const-wide/16 v0, 0x1
+
+    add-long/2addr v2, v0
+
+    iput-wide v2, p0, Lapp/vkcat/next/storage/LiveChatPreferences;->listRevision:J
+
+    return-void'''
+if "iput-wide v2, p0, Lapp/vkcat/next/storage/LiveChatPreferences;->listRevision:J" not in prefs[prefs.index(".method public final saveDraft"):]:
+    if apply_marker not in prefs:
+        raise SystemExit("Cannot locate saveDraft apply/return sequence")
+    prefs = prefs.replace(apply_marker, revision, 1)
+    PREFS.write_text(prefs, encoding="utf-8")
+
 print("Installed chat-list draft previews and outgoing receipt ticks.")
