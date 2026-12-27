@@ -119,8 +119,10 @@ if "GlobalChatWallpaperAction" not in settings.read_text(encoding="utf-8"):
     const/4 v13, 0x0
     const/4 v14, 0x0
     const/4 v15, 0x0
-    new-instance v16, Lapp/vkcat/next/ui/GlobalChatWallpaperAction;
-    invoke-direct {v16, v0}, Lapp/vkcat/next/ui/GlobalChatWallpaperAction;-><init>(Lapp/vkcat/next/ui/MainActivity;)V
+    new-instance v5, Lapp/vkcat/next/ui/GlobalChatWallpaperAction;
+    invoke-direct {v5, v0}, Lapp/vkcat/next/ui/GlobalChatWallpaperAction;-><init>(Lapp/vkcat/next/ui/MainActivity;)V
+    move-object/from16 v16, v5
+    const/4 v15, 0x0
     const/16 v17, 0xf0
     const/16 v18, 0x0
     invoke-static/range {v7 .. v18}, Lapp/vkcat/next/ui/SettingsKitKt;->preferenceRow$default(Lapp/vkcat/next/ui/UiKit;Landroid/widget/LinearLayout;Ljava/lang/String;Lapp/vkcat/next/ui/UiSymbol;Ljava/lang/String;ZZZLandroid/view/View;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Landroid/widget/LinearLayout;
