@@ -15,6 +15,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: yagodka-next-voice-studio-apk
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -111,6 +115,11 @@ jobs:
           python scripts/integrate_yagodka_visual_theme.py work/decoded
 
       - name: Rebuild APK and append Voice Studio DEX
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           java -jar apktool.jar b work/decoded -o work/VK-CAT-YAGODKA-unsigned.apk
@@ -128,25 +137,34 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c 4 work/VK-CAT-YAGODKA-unsigned-aligned.apk
           # The decoded base APK may carry obsolete v1 signature metadata. Remove it before signing.
           zip -d work/VK-CAT-YAGODKA-unsigned-aligned.apk 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.DSA' 'META-INF/*.EC' >/dev/null 2>&1 || true
-          keytool -genkeypair -v \
-            -keystore "$RUNNER_TEMP/yagodka-debug.keystore" \
-            -storepass android -keypass android -alias androiddebugkey \
-            -dname "CN=Android Debug,O=Android,C=US" \
-            -keyalg RSA -keysize 2048 -validity 10000
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/yagodka-release.keystore"
+          test -s "$RUNNER_TEMP/yagodka-release.keystore"
+          keytool -list -keystore "$RUNNER_TEMP/yagodka-release.keystore" \
+            -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          export SIGNING_KEYSTORE_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"
+          export SIGNING_KEY_PASSWORD="$ANDROID_KEY_PASSWORD"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
-            --ks "$RUNNER_TEMP/yagodka-debug.keystore" \
-            --ks-pass pass:android --key-pass pass:android \
-            --out work/YAGODKA-NEXT-test-debug.apk \
+            --ks "$RUNNER_TEMP/yagodka-release.keystore" \
+            --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:SIGNING_KEYSTORE_PASSWORD \
+            --key-pass env:SIGNING_KEY_PASSWORD \
+            --out work/YAGODKA-NEXT-test-signed.apk \
             work/VK-CAT-YAGODKA-unsigned-aligned.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs work/YAGODKA-NEXT-test-debug.apk > work/report/signature-verification.txt
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging work/YAGODKA-NEXT-test-debug.apk > work/report/final-badging.txt
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs work/YAGODKA-NEXT-test-signed.apk > work/report/signature-verification.txt
+          grep -qi "72:b7:f9:ce:cb:7d:16:2a:29:ec:b2:47:ca:79:d0:5d:2a:c6:d7:49:d4:da:fd:88:d3:88:c7:fb:d9:cf:87:cd" work/report/signature-verification.txt
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c 4 work/YAGODKA-NEXT-test-signed.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging work/YAGODKA-NEXT-test-signed.apk > work/report/final-badging.txt
           unzip -t work/YAGODKA-NEXT-test-debug.apk > work/report/zip-integrity.txt
           unzip -l work/YAGODKA-NEXT-test-debug.apk | grep -E 'classes[0-9]*\\.dex|report_paths' > work/report/injected-files.txt
 
       - name: Upload signed test APK and reports
         uses: actions/upload-artifact@v4
         with:
-          name: yagodka-next-test-debug
+          name: yagodka-next-test-signed
           path: |
             work/YAGODKA-NEXT-test-debug.apk
             work/report/
