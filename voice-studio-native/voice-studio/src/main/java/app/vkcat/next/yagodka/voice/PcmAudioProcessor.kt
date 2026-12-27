@@ -149,7 +149,7 @@ internal class PcmAudioProcessor(
             val lowBand = windLowPass.process(raw) - windLowCut.process(raw)
             val sibilanceBand = raw - sibilanceLowPass.process(raw)
 
-            val filtered = highPass?.process(raw) ?: raw
+            val filtered = if (apm?.highPassActive == true) raw else highPass?.process(raw) ?: raw
             var value = characterHighPass?.process(filtered) ?: filtered
             value = characterLowPass?.process(value) ?: value
             if (saturationDrive > 1f) value = kotlin.math.tanh(value * saturationDrive) * saturationNormalization

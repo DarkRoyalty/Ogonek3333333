@@ -18,7 +18,7 @@ import kotlin.math.ceil
 
 /**
  * Real-time voice-note pipeline:
- * AudioRecord -> Android capture effects -> configurable PCM DSP -> Opus -> Ogg.
+ * AudioRecord -> WebRTC APM -> RNNoise / fallback DSP -> Opus -> Ogg.
  * The existing upload/share contract remains an OGG/Opus file.
  */
 class VoiceRecorder {
@@ -54,6 +54,23 @@ class VoiceRecorder {
 
     val isRecording: Boolean get() = recording
     val isPaused: Boolean get() = paused
+
+    /**
+     * Feeds actual 48 kHz mono playback PCM to WebRTC APM's reverse stream.
+     * Call from the app playback path while recording if AEC3 echo cancellation is needed.
+     */
+    fun submitRenderReference48kMono(
+        samples: ShortArray,
+        offset: Int = 0,
+        sampleCount: Int = samples.size - offset,
+    ): Boolean {
+        val accepted = processor?.processRenderReference(samples, offset, sampleCount) == true
+        if (accepted && processor?.apmEchoCancellationActive == true) {
+            runCatching { echoCanceler?.release() }
+            echoCanceler = null
+        }
+        return accepted
+    }
 
     fun pause() {
         check(recording) { "No active voice recording." }
@@ -289,41 +306,63 @@ class VoiceRecorder {
     private fun buildProcessingSummary(config: VoiceRecordingConfig): String {
         if (config.profile == VoiceRecordingProfile.ORIGINAL) return "PCM без программной обработки"
         val active = mutableListOf<String>()
-        if (config.dsp.highPassEnabled) active += "HPF"
+        if (processor?.apmActive == true) active += "WebRTC APM"
+        if (config.dsp.highPassEnabled) active += if (processor?.apmActive == true) "APM HPF" else "HPF"
         if (config.dsp.windReductionEnabled) active += "Wind Guard"
         if (config.dsp.plosiveProtectionEnabled) active += "Plosive Guard"
         if (config.dsp.deEsserEnabled) active += "De-Esser"
-        if (processor?.rnnoiseActive == true) {
-            active += "RNNoise"
-        } else {
-            if (config.dsp.neuralNoiseReductionEnabled) active += "RNNoise unavailable · fallback"
-            if (config.dsp.multibandNoiseReductionEnabled) active += "Multiband NR"
+
+        when {
+            processor?.rnnoiseActive == true -> active += "RNNoise"
+            processor?.apmNoiseSuppressionActive == true -> active += "WebRTC NS"
+            noiseSuppressor?.enabled == true -> active += "Android NS"
+            config.noiseSuppression -> active += "Noise suppression unavailable"
         }
+        if (config.dsp.multibandNoiseReductionEnabled &&
+            processor?.rnnoiseActive != true &&
+            processor?.apmNoiseSuppressionActive != true
+        ) active += "Multiband NR"
+
         if (config.dsp.noiseGateEnabled) active += "Adaptive Gate"
         if (config.dsp.compressorEnabled) active += "Compressor"
         if (config.dsp.limiterEnabled) active += "Limiter"
-        active += when {
-            noiseSuppressor?.enabled == true -> "Android NS"
-            processor?.rnnoiseActive == true -> "Android NS bypassed · RNNoise active"
-            else -> "Android NS unavailable"
+
+        when {
+            processor?.apmEchoCancellationActive == true -> active += "WebRTC AEC3"
+            echoCanceler?.enabled == true -> active += "Android AEC fallback"
+            config.echoCancellation -> active += "AEC unavailable"
         }
-        if (echoCanceler?.enabled == true) active += "AEC"
-        if (automaticGainControl?.enabled == true) active += "Android AGC"
+        when {
+            processor?.apmAutomaticGainControlActive == true -> active += "WebRTC AGC2"
+            automaticGainControl?.enabled == true -> active += "Android AGC"
+            config.automaticGainControl -> active += "AGC unavailable"
+        }
         return active.joinToString(" · ")
     }
 
     private fun attachCaptureEffects(audioSessionId: Int, config: VoiceRecordingConfig) {
-        if (config.noiseSuppression && processor?.rnnoiseActive != true && NoiseSuppressor.isAvailable()) {
+        if (config.noiseSuppression &&
+            processor?.rnnoiseActive != true &&
+            processor?.apmNoiseSuppressionActive != true &&
+            NoiseSuppressor.isAvailable()
+        ) {
             noiseSuppressor = runCatching {
                 NoiseSuppressor.create(audioSessionId)?.apply { enabled = true }
             }.getOrNull()
         }
-        if (config.echoCancellation && AcousticEchoCanceler.isAvailable()) {
+        // APM AEC3 stays dormant until render PCM is supplied. Platform AEC is
+        // the fallback during ordinary voice-note capture without a render tap.
+        if (config.echoCancellation && processor?.apmEchoCancellationActive != true &&
+            AcousticEchoCanceler.isAvailable()
+        ) {
             echoCanceler = runCatching {
                 AcousticEchoCanceler.create(audioSessionId)?.apply { enabled = true }
             }.getOrNull()
         }
-        if (config.automaticGainControl && AutomaticGainControl.isAvailable()) {
+        if (config.automaticGainControl &&
+            processor?.apmAutomaticGainControlActive != true &&
+            AutomaticGainControl.isAvailable()
+        ) {
             automaticGainControl = runCatching {
                 AutomaticGainControl.create(audioSessionId)?.apply { enabled = true }
             }.getOrNull()

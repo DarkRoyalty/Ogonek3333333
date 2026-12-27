@@ -44,7 +44,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
 
       - name: Download Kotlin 2.4-compatible D8/R8
         shell: bash
@@ -76,7 +76,14 @@ jobs:
           test -d work/rnnoise/jni/arm64-v8a
           test -d work/rnnoise/jni/armeabi-v7a
           cp -a work/rnnoise/jni/. work/native/lib/
-          find work/native/lib -type f -name '*.so' -print | sort | tee work/report/rnnoise-native-libraries.txt
+          VOICE_AAR="voice-studio-native/voice-studio/build/outputs/aar/voice-studio-release.aar"
+          mkdir -p work/apm-native
+          unzip -oq "$VOICE_AAR" 'jni/*' -d work/apm-native
+          cp -a work/apm-native/jni/. work/native/lib/
+          for ABI in arm64-v8a armeabi-v7a x86 x86_64; do
+            test -s "work/native/lib/$ABI/libyagodka_webrtc_apm.so"
+          done
+          find work/native/lib -type f -name '*.so' -print | sort | tee work/report/native-audio-libraries.txt
           for ABI in arm64-v8a armeabi-v7a x86 x86_64; do
             test -n "$(find "work/native/lib/$ABI" -maxdepth 1 -type f -name '*.so' -print -quit)"
           done
@@ -107,6 +114,9 @@ jobs:
         run: |
           set -euo pipefail
           ROOT="reconstruction/yagodka-next/apktool"
+          mkdir -p "$ROOT/assets/licenses"
+          cp voice-studio-native/third_party/WEBRTC-APM-LICENSE.txt "$ROOT/assets/licenses/WEBRTC-APM-LICENSE.txt"
+          cp voice-studio-native/third_party/WEBRTC-APM-NOTICE.md "$ROOT/assets/licenses/WEBRTC-APM-NOTICE.md"
 
           # Keep the nearly full DEX2 below the 65,536 method-reference limit.
           mkdir -p "$ROOT/smali_classes4/com/airbnb"
@@ -158,6 +168,10 @@ jobs:
           unzip -l work/yagodka-unsigned.apk | grep -E 'lib/(arm64-v8a|armeabi-v7a|x86|x86_64)/.*[.]so$' | tee work/report/rnnoise-apk-native-libraries.txt
           grep -q 'lib/arm64-v8a/' work/report/rnnoise-apk-native-libraries.txt
           grep -q 'lib/armeabi-v7a/' work/report/rnnoise-apk-native-libraries.txt
+          unzip -l work/yagodka-unsigned.apk | grep 'libyagodka_webrtc_apm.so' | tee work/report/webrtc-apm-apk-libraries.txt
+          for ABI in arm64-v8a armeabi-v7a x86 x86_64; do
+            grep -q "lib/$ABI/libyagodka_webrtc_apm.so" work/report/webrtc-apm-apk-libraries.txt
+          done
 
           if unzip -Z1 work/yagodka-unsigned.apk | grep -q '^META-INF/'; then
             zip -d work/yagodka-unsigned.apk 'META-INF/*' >/dev/null

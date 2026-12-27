@@ -6,8 +6,27 @@ plugins {
 android {
     namespace = "app.vkcat.next.yagodka.voice"
     compileSdk = 35
+    ndkVersion = "27.2.12479018"
 
-    defaultConfig { minSdk = 26 }
+    defaultConfig {
+        minSdk = 26
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+        }
+        externalNativeBuild {
+            cmake {
+                cppFlags += listOf("-std=c++17")
+                arguments += listOf("-DAPM_BUILD_EXAMPLES=OFF")
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
