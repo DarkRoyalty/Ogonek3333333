@@ -105,7 +105,7 @@ jobs:
           {
             echo "Voice Studio DEX: classes5.dex"
             echo "Minimum Android API: 26"
-            echo "DSP: RNNoise JNI (48 kHz / 480-sample frames), adaptive multiband fallback, Android AEC, high-pass, wind/plosive protection, compressor, gate and limiter; EQ disabled"
+            echo "DSP: WebRTC APM AEC3/NS/AGC2 with Media3 final-PCM render-reference tap; RNNoise JNI (48 kHz / 480-sample frames), adaptive multiband fallback, Android effects only when APM is unavailable; EQ disabled"
             sha256sum work/module/classes.jar "$OPUS_JAR" work/classes5.dex
           } | tee work/report/voice-studio-dsp.txt
 

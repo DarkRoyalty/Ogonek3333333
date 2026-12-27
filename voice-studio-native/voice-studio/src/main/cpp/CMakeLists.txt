@@ -44,6 +44,14 @@ elseif(ANDROID AND CMAKE_ANDROID_ARCH_ABI STREQUAL "armeabi-v7a")
     set_property(TARGET webrtc_apm PROPERTY SOURCES "${_webrtc_apm_armv7_sources}")
 endif()
 
+# Android x86 ABIs use the portable C kernels here; avoid requiring optional
+# SSE4/AVX CPU features from emulators and older x86 devices.
+if(ANDROID AND CMAKE_ANDROID_ARCH_ABI MATCHES "^x86")
+    get_target_property(_webrtc_apm_x86_sources webrtc_apm SOURCES)
+    list(FILTER _webrtc_apm_x86_sources EXCLUDE REGEX "(_sse|_avx|_mmx)[^/]*[.](cc|c)$")
+    set_property(TARGET webrtc_apm PROPERTY SOURCES "${_webrtc_apm_x86_sources}")
+endif()
+
 # The pinned extraction omits <cstddef> in this AEC3 header although it uses
 # the global size_t type. Apply a minimal deterministic compatibility fix.
 set(_clockdrift_header "${webrtc_apm_source_SOURCE_DIR}/modules/audio_processing/aec3/clockdrift_detector.h")
