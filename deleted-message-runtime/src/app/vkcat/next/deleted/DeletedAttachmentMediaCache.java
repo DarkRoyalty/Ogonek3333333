@@ -82,10 +82,7 @@ public final class DeletedAttachmentMediaCache {
         final String id=messageKey+":"+index+":"+sha256(rawUrl);
         File target=new File(root,sha256(id)+".bin");
         URL_FILES.put(lookup,target);
-        if(target.isFile() && target.length()>0) {
-            target.setLastModified(System.currentTimeMillis());
-            return;
-        }
+        if(target.isFile() && target.length()>0) return;
         if(!IN_FLIGHT.add(id)) return;
         EXECUTOR.execute(new Runnable() {
             @Override public void run() {
