@@ -209,6 +209,39 @@ public final class DeletedAttachmentMediaCache {
         }
     }
 
+    public static void clearCache(Object cache) {
+        try {
+            if(cache==null) return;
+            Object target=field(cache,"target").get(cache);
+            String account=(String)value(target,"getAccount");
+            if(account==null) return;
+            Object disk=field(cache,"disk").get(cache);
+            if(disk==null) return;
+            File database=(File)field(disk,"file").get(disk);
+            if(database==null || database.getParentFile()==null || database.getParentFile().getParentFile()==null) return;
+            File base=database.getParentFile().getParentFile();
+            final File root=new File(base,"yagodka_deleted_media/"+sha256(account));
+            if(!DISABLED_ACCOUNTS.add(account)) return;
+            String prefix=account+"\\n";
+            for(String key:new ArrayList<String>(URL_FILES.keySet())) {
+                if(key.startsWith(prefix)) URL_FILES.remove(key);
+            }
+            if(account.equals(activeAccount)) activeAccount=null;
+            final String accountKey=account;
+            EXECUTOR.execute(new Runnable() {
+                @Override public void run() {
+                    if(DISABLED_ACCOUNTS.contains(accountKey)) deleteTree(root);
+                    for(String key:new ArrayList<String>(MESSAGE_BYTES.keySet())) {
+                        if(key.startsWith(accountKey+":")) MESSAGE_BYTES.remove(key);
+                    }
+                    for(String key:new ArrayList<String>(MESSAGE_SCANNED)) {
+                        if(key.startsWith(accountKey+":")) MESSAGE_SCANNED.remove(key);
+                    }
+                }
+            });
+        } catch(Throwable ignored) { }
+    }
+
     public static void clearAccount(Object live,Object page) {
         try {
             final String account=account(live);
