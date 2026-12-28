@@ -30,6 +30,6 @@ matches = [i for i, line in enumerate(lines) if "check-cast v6, Lapp/vkcat/next/
 if matches:
     details = []
     for i in matches:
-        details.append("\\n".join(f"{n + 1}: {lines[n]}" for n in range(max(0, i - 5), min(len(lines), i + 4))))
+        details.append("\n".join(f"{n + 1}: {lines[n]}" for n in range(max(0, i - 25), min(len(lines), i + 26))))
     raise SystemExit("Selected-pack reference still uses mixed-type register v6 at:\\n" + "\\n---\\n".join(details))
 print("Validated selected-pack object is captured into v14 on both iterator branches.")
