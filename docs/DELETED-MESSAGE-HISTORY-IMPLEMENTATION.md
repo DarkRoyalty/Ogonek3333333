@@ -12,6 +12,8 @@ Scope: chat dialogs only. Feed history is intentionally untouched. The feature i
 - Patch scripts install snapshot write/read/delete/prune methods on `SqliteReceivedHistoryDisk`.
 - `ReceivedHistoryCache` now has a bounded enqueue API for snapshot writes and reads. It captures the current account/generation target, writes and reads only on the existing single history worker, and rejects stale tasks before disk access.
 - Read callbacks are returned through the cache's existing dispatcher and rechecked against the captured account/generation before delivery.
+- Both enqueue paths require an active, ready account, enabled deleted-history setting, and non-failed storage state.
+- Each successful snapshot write applies the existing `HistoryRetention` cutoff (7/30/90/365 days) and prunes expired deleted snapshots on the same history worker.
 - The queued writer copies the supplied byte array before enqueueing, preventing caller mutation while the task waits.
 - Every snapshot database method enforces the existing history worker-thread contract.
 - The existing “save deleted messages” preference now clears this table when disabled.
@@ -44,6 +46,7 @@ The reconstructed APK source is present under `reconstruction/yagodka-next/jadx/
 
 - No `VkMessage`/attachment serializer has been connected.
 - No chat-row capture call writes snapshots yet; the queue API currently accepts an already encoded payload.
+- The retention cleanup is applied after writes; it is not yet a standalone scheduled cleanup when no new messages arrive.
 - No codec decoder reconstructs `VkMessage` or attachment objects from readback.
 - No read path rebuilds deleted message rows or attachment renderers.
 - Retention pruning is triggered when the existing history settings are persisted; it does not yet run on a separate timer.
