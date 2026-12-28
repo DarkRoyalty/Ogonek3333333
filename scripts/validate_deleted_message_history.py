@@ -29,6 +29,8 @@ for token in (
     "receiveMessages$default",
     "yagodka_deleted_timeline_replace_v1",
     "replaceDeletedTimelineMessage(ILapp/vkcat/next/domain/service/VkMessage;)Z",
+    "Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V",
+    "iput-object v4, p0, Lapp/vkcat/next/ui/LiveConversationPage;->timeline:Ljava/util/List;",
     "Ljava/util/List;->set(ILjava/lang/Object;)Ljava/lang/Object;",
     "LiveConversationPage$adapter$1;->notifyItemChanged(I)V",
 ):
