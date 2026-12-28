@@ -72,7 +72,7 @@ cache_methods = r"""
 .end method
 
 .method public final writeDeletedSnapshotOnWorker(Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)V
-    .locals 5
+    .locals 9
     const/4 v0, 0x0
     invoke-direct {p0, p1, v0}, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->isCurrent(Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Z)Z
     move-result v0
@@ -154,10 +154,16 @@ closure = r""".class public final Lapp/vkcat/next/domain/history/DeletedSnapshot
 live_method = r"""
 # yagodka_deleted_snapshot_worker_v1
 .method public final captureDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)Z
-    .locals 1
+    .locals 9
     invoke-direct {p0}, Lapp/vkcat/next/network/LiveReceivedHistory;->mainOnly()V
     iget-object v0, p0, Lapp/vkcat/next/network/LiveReceivedHistory;->cache:Lapp/vkcat/next/domain/history/ReceivedHistoryCache;
-    invoke-virtual/range {v0 .. p8}, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->captureDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)Z
+    move-object v1, p1
+    move-object v2, p2
+    move-wide v3, p3
+    move v5, p5
+    move-wide v6, p6
+    move v8, p8
+    invoke-virtual/range {v0 .. v8}, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->captureDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)Z
     move-result v0
     return v0
 .end method
