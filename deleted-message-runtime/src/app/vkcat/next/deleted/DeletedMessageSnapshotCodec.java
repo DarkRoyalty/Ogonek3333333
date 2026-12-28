@@ -166,7 +166,7 @@ public final class DeletedMessageSnapshotCodec {
                 || value(a,"getAudioArtist")!=null || value(a,"getUgcSticker")!=null
                 || value(a,"getVideoSource")!=null || value(a,"getSharedPost")!=null
                 || value(a,"getVideoPlayerUrl")!=null || bool(a,"getVideoRestricted")
-                || bool(a,"getIsClip") || value(a,"getClipAspect")!=null
+                || boolAny(a,"isClip","getIsClip") || value(a,"getClipAspect")!=null
                 || value(a,"getVoiceAlternateUrl")!=null || bool(a,"getAudioUrlOmitted")
                 || bool(a,"getChatAudioLookupAllowed") || value(a,"getChatAudioOrigin")!=null
                 || value(a,"getAudioDetails")!=null || value(a,"getLocation")!=null
@@ -269,6 +269,13 @@ public final class DeletedMessageSnapshotCodec {
     private static boolean bool(Object target,String getter) throws Exception {
         Object x=value(target,getter);
         return Boolean.TRUE.equals(x);
+    }
+    private static boolean boolAny(Object target,String... getters) throws Exception {
+        for (String getter : getters) {
+            try { return bool(target,getter); }
+            catch (NoSuchMethodException ignored) { }
+        }
+        throw new NoSuchMethodException(Arrays.toString(getters));
     }
     private static void writeString(DataOutputStream d,String s,int max)throws IOException {
         byte[] b=s.getBytes(StandardCharsets.UTF_8);
