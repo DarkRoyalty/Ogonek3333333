@@ -78,7 +78,7 @@ replacement = """    :cond_5
 
     .line 113
 """
-if ":animated_cache_hit" not in text:
+if "\n    :animated_cache_hit\n" not in text:
     if anchor not in text:
         raise SystemExit("Cannot safely add animated cache-hit return label")
     remote.write_text(text.replace(anchor, replacement, 1), encoding="utf-8")
