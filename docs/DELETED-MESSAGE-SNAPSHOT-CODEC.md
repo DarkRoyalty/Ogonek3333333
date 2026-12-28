@@ -77,6 +77,8 @@ For v1 the conservative allow-list is narrowed to:
 - photo: `type/title/preview/url/reference/photoAspect`; all other fields must be default/null;
 - document: `type/title/url/reference/documentBytes/documentExt`; all other fields must be default/null.
 
+The actual renderer dispatch confirms the document type string is `doc`, not `document`. Deleted-message rows take at most 10 attachments for the album path, so v1 must reject messages with more than 10 attachments rather than silently hide the remainder.
+
 Sticker is deferred: its renderer may require `StickerImageContext` or `VkUgcSticker`, so a sticker must not be reconstructed from an ID and URL alone until the rendering contract is verified.
 
 Voice, location, poll, shared-wall, and any attachment requiring `VkVoiceMetadata`, `VkLocation`, `WallPoll`, `SharedWallPost`, `NativeVideoSource`, or other nested models remain unsupported. Music and video remain excluded by project scope. If a message contains an unsupported attachment, v1 rejects the entire snapshot; it must not drop that attachment and display a misleading partial message.
@@ -105,7 +107,7 @@ The local key is `ReceivedMessageKey(peerId, messageId, kind)`; `kind` is either
 ## Resource limits
 
 - Maximum envelope: 262,144 bytes.
-- Maximum attachments: 64.
+- Maximum attachments in v1: 10 (the SQLite schema may retain a wider 64-item structural ceiling, but the codec rejects rows the current chat renderer cannot show completely).
 - Maximum string: 16,384 UTF-8 bytes unless a smaller per-field cap applies.
 - Maximum attachment record: 65,536 bytes.
 - Maximum nesting depth: 0 in v1 (nested message/attachment models are not encoded).
