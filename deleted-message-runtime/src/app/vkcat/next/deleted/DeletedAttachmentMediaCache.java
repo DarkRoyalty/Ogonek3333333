@@ -87,7 +87,7 @@ public final class DeletedAttachmentMediaCache {
         if(!IN_FLIGHT.add(id)) return;
         EXECUTOR.execute(new Runnable() {
             @Override public void run() {
-                boolean reserved=false;
+                long reservedBytes=0;
                 AtomicLong used=MESSAGE_BYTES.get(messageKey);
                 if(used==null) {
                     AtomicLong fresh=new AtomicLong();
@@ -98,8 +98,11 @@ public final class DeletedAttachmentMediaCache {
                     byte[] bytes=download(rawUrl,type);
                     if(bytes==null || bytes.length==0 || bytes.length>MAX_ATTACHMENT) return;
                     long total=used.addAndGet(bytes.length);
-                    reserved=true;
-                    if(total>MAX_MESSAGE) return;
+                    if(total>MAX_MESSAGE) {
+                        used.addAndGet(-bytes.length);
+                        return;
+                    }
+                    reservedBytes=bytes.length;
                     File temp=new File(target.getParentFile(),target.getName()+".tmp");
                     FileOutputStream out=new FileOutputStream(temp);
                     try { out.write(bytes); out.getFD().sync(); } finally { out.close(); }
@@ -108,7 +111,7 @@ public final class DeletedAttachmentMediaCache {
                     else target.setLastModified(System.currentTimeMillis());
                 } catch(Throwable ignored) {
                 } finally {
-                    if(reserved && !target.isFile()) used.addAndGet(-target.length());
+                    if(reservedBytes>0 && !target.isFile()) used.addAndGet(-reservedBytes);
                     IN_FLIGHT.remove(id);
                 }
             }
