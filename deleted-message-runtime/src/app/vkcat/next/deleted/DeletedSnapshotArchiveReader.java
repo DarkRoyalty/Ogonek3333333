@@ -149,14 +149,6 @@ public final class DeletedSnapshotArchiveReader {
             Object message = row.message;
             long id = number(message,"getId");
             long cmid = number(message,"getConversationMessageId");
-            long keyId = row.kind == 0 ? cmid : id;
-            if (keyId > 0) {
-                try {
-                    Object key = makeKey(peer,keyId,row.kind);
-                    Object context = field(page,"host").get(page);
-                    DeletedAttachmentMediaCache.register(live,key,message,context);
-                } catch (Throwable ignored) { }
-            }
             int found = -1;
             Object oldServer = null;
             for (int i=0;i<next.size();i++) {
@@ -170,6 +162,11 @@ public final class DeletedSnapshotArchiveReader {
                 if (same) { found=i; oldServer=item; break; }
             }
             if (found >= 0) {
+                try {
+                    long keyId = row.kind == 0 ? cmid : id;
+                    if (keyId > 0 && context != null)
+                        DeletedAttachmentMediaCache.register(live,makeKey(peer,keyId,row.kind),message,context);
+                } catch (Throwable ignored) { }
                 Object current = invoke(oldServer,"getValue",new Class<?>[0]);
                 if (!Boolean.TRUE.equals(value(current,"getDeleted"))
                         && !Boolean.TRUE.equals(value(current,"getUnavailable"))) continue;
@@ -180,6 +177,11 @@ public final class DeletedSnapshotArchiveReader {
                 if (adapter != null) invoke(adapter,"notifyItemChanged",new Class<?>[]{int.class},found);
             } else {
                 if(row.date<=0 || row.date<minDate-86400L || row.date>maxDate+86400L) continue;
+                try {
+                    long keyId = row.kind == 0 ? cmid : id;
+                    if (keyId > 0 && context != null)
+                        DeletedAttachmentMediaCache.register(live,makeKey(peer,keyId,row.kind),message,context);
+                } catch (Throwable ignored) { }
                 int index = Math.max(0,Math.min(next.size(),row.position+inserted));
                 next.add(index,newServer(message,null));
                 inserted++;
