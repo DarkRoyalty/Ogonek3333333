@@ -88,7 +88,7 @@ The reconstructed `VkAttachment` constructor has 30 parameters in this exact ord
 
 For YDSN v2 the conservative allow-list is narrowed to:
 - photo: `type/title/preview/url/reference/photoAspect`; all other fields must be default/null;
-- document: `type/title/url/reference/documentBytes/documentExt`; all other fields must be default/null.
+- document: `type/title/url/reference/documentBytes/documentExt`; `preview` and `photoAspect` must be null, and all other fields must be default/null.
 
 The actual renderer dispatch confirms the document type string is `doc`, not `document`. Deleted-message rows take at most 10 attachments for the album path, so v2 must reject messages with more than 10 attachments rather than silently hide the remainder.
 
@@ -150,4 +150,4 @@ Do not connect the full YDSN v2 capture/restoration path until:
 Builds and device validation remain intentionally disabled until the user changes that instruction.
 
 
-Credential safety: the reference codec accepts only absolute HTTP(S) attachment URLs and rejects credential-like query parameters (`access_key`, `token`, `auth`, `authorization`, `secret`, `sig`, `signature`, `hash`, `key`, `client_secret`). A snapshot containing one is rejected as a whole.
+Credential safety: both reference encoder and decoder accept only absolute HTTP(S) attachment URLs and reject credential-like query parameters (`access_key`, `token`, `auth`, `authorization`, `secret`, `sig`, `signature`, `hash`, `key`, `client_secret`). Decoder-side validation is required because a stored payload may be malformed or modified independently of the writer. A snapshot containing one is rejected as a whole. The offline fixture suite includes a valid-CRC hostile-payload case for this check.
