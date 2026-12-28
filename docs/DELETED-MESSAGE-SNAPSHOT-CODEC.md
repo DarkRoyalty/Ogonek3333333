@@ -17,11 +17,11 @@ This document defines the first snapshot format before any encoder/decoder is wi
 
 All integers are big-endian. Strings are UTF-8 with a 32-bit byte length, not Java character count. Each string has a field-specific maximum; malformed UTF-8, negative lengths, overflow, truncated data, excess counts, trailing bytes, bad CRC, or unknown version reject the entire snapshot. The writer must refuse a snapshot that exceeds the SQLite 256 KiB payload bound; it must not silently truncate text or attachment data.
 
-## Version 1 wire layout
+## YDSN version 2 wire layout
 
 The offline reference implementation is `scripts/deleted_snapshot_codec_reference.py`. It is a format oracle/fixture generator only; it is not injected into the APK and does not make capture or restoration functional.
 
-The exact v1 envelope is:
+The exact YDSN v2 envelope is:
 
 - Header: `magic[4] = YDSN`, `version:u16 = 2`, `flags:u16 = 0`, `messageSectionLength:u32`.
 - Message section: `id:i64, cmid:i64, peerId:i64, fromId:i64, dateSeconds:i64, keyKind:u8`; then five one-byte booleans in order `outgoing, textPresent, textComplete, directionKnown, fromHistoryPage`; optional `randomId` (marker:u8, then i32 when present); optional `revision` (marker:u8, then i64 when present); and `text` (UTF-8 length:u32 followed by bytes).
