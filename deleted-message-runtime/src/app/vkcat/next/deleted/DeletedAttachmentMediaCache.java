@@ -33,6 +33,14 @@ public final class DeletedAttachmentMediaCache {
 
     private DeletedAttachmentMediaCache() {}
 
+    public static void activateAccount(Object live) {
+        try {
+            if(live==null || !enabled(live)) return;
+            String account=account(live);
+            if(account!=null) activeAccount=account;
+        } catch(Throwable ignored) { }
+    }
+
     public static void register(Object live,Object key,Object message,Object context) {
         try {
             if(live==null || key==null || message==null || context==null) return;
