@@ -50,6 +50,14 @@ The reconstructed APK source is present under `reconstruction/yagodka-next/jadx/
 - This is an inspected integration contract only; the decoder and timeline replacement callback are not yet wired.
 - The deleted marker gravity is now END|BOTTOM so it anchors at the bottom-right of the bubble.
 
+## Integrated text-only snapshot capture
+
+- The live chat row bridge now calls `captureBeforeDelete` for each bound, non-deleted message before entering the deleted-row UI path.
+- The capture gate requires a complete, known-direction history message, a non-unavailable state, nonempty text, and an empty attachment list. This intentionally avoids saving incomplete/partial attachment data.
+- Eligible text is stored in the account-scoped `deleted_messages` table through `LiveReceivedHistory.captureDeletedSnapshot`, which copies the byte array and queues the write on the existing history worker.
+- The interim payload is `YGTX` v1: a five-byte magic/version prefix followed by UTF-8 text. On deleted rows, the UI requests an asynchronous read and restores the text only if the holder remains bound to the same deleted message.
+- This does not yet restore attachment-bearing messages or replace the full `VkMessage` model. Full photo/document reconstruction remains unimplemented; `YDSN` v2 is still only a reference codec contract.
+
 ## Snapshot codec reference milestone
 
 - Added `scripts/deleted_snapshot_codec_reference.py` as an offline reference implementation of the YDSN v1 envelope, with CRC32, strict length/UTF-8 checks, key identity validation, and round-trip fixture definitions for text-only, photo, and `doc` messages.
