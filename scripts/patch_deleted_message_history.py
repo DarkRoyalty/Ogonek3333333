@@ -535,6 +535,7 @@ if "YAGODKA_DELETED_HISTORY_ROW_REFRESH" not in page:
     invoke-virtual {v7}, Lapp/vkcat/next/domain/history/HistoryCacheState;->getStorageFailed()Z
     move-result v1
     if-nez v1, :yagodka_history_reset
+    invoke-static {v0}, Lapp/vkcat/next/deleted/DeletedAttachmentMediaCache;->activateAccount(Ljava/lang/Object;)V
     iget-wide v5, p0, Lapp/vkcat/next/ui/LiveConversationPage;->peer:J
     invoke-static {p0, v0, v5, v6}, Lapp/vkcat/next/deleted/DeletedSnapshotArchiveReader;->restore(Ljava/lang/Object;Ljava/lang/Object;J)V
     iget-boolean v1, p0, Lapp/vkcat/next/ui/LiveConversationPage;->historyCaptureEnabled:Z
