@@ -146,7 +146,8 @@ jobs:
           done
           mkdir -p work/deleted-message-classes
           javac --release 8 -encoding UTF-8 -d work/deleted-message-classes \
-            deleted-message-runtime/src/app/vkcat/next/deleted/DeletedMessageSnapshotCodec.java
+            deleted-message-runtime/src/app/vkcat/next/deleted/DeletedMessageSnapshotCodec.java \
+            deleted-message-runtime/src/app/vkcat/next/deleted/DeletedSnapshotArchiveReader.java
           jar cf work/deleted-message-runtime.jar -C work/deleted-message-classes .
           test -s work/deleted-message-runtime.jar
           mkdir -p work/deps
