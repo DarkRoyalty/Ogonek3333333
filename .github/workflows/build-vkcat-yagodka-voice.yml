@@ -112,18 +112,23 @@ jobs:
         run: |
           set -euo pipefail
           java -jar tools/apktool.jar d -f "base/YAGODKA-NEXT-base.apk" -o work/decoded
-          # The installed YAGODKA NEXT build has versionCode 11. Patch apktool's
-          # authoritative version metadata; the decoded XML may use a namespace alias.
+          # Patch apktool's authoritative version metadata; decoded XML may use a namespace alias.
           python - <<'PY'
           from pathlib import Path
           import re
           metadata = Path("work/decoded/apktool.yml")
           source = metadata.read_text(encoding="utf-8")
-          match = re.search(r'(?ms)^versionInfo:\\s*\\n(.*?)(?=^\\S|\\Z)', source)
+          match = re.search(r"(?ms)^versionInfo:\\s*\\n(.*?)(?=^\\S|\\Z)", source)
           if not match:
               raise SystemExit("Could not locate versionInfo block in apktool.yml")
           block = match.group(1)
-          updated, count = re.subn(r'(?m)^  versionCode:.*
+          updated, count = re.subn(r"(?m)^  versionCode:.*$", "  versionCode: '12'", block)
+          if count != 1:
+              raise SystemExit(f"Expected one versionCode in apktool.yml versionInfo, found {count}")
+          source = source[:match.start(1)] + updated + source[match.end(1):]
+          metadata.write_text(source, encoding="utf-8")
+          print("Patched apktool.yml versionCode to 12.")
+          PY
           mkdir -p work/decoded/assets/licenses
           cp voice-studio-native/third_party/WEBRTC-APM-LICENSE.txt work/decoded/assets/licenses/WEBRTC-APM-LICENSE.txt
           cp voice-studio-native/third_party/WEBRTC-APM-NOTICE.md work/decoded/assets/licenses/WEBRTC-APM-NOTICE.md
