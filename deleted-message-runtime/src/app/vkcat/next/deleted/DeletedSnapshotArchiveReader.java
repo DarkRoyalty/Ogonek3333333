@@ -3,6 +3,7 @@ package app.vkcat.next.deleted;
 import java.lang.reflect.*;
 import java.lang.ref.WeakReference;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Account-scoped deleted-row archive bridge.
