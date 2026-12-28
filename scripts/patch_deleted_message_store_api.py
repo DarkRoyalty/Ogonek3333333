@@ -47,7 +47,7 @@ methods = r'''
     const/16 v1, 0x40
     if-gt p8, v1, :bad_input
 
-    const/16 v0, 0x9
+    const/16 v0, 0xc
     new-array v0, v0, [Ljava/lang/Object;
 
     invoke-virtual {p1}, Lapp/vkcat/next/domain/history/ReceivedMessageKey;->getPeerId()J
@@ -102,10 +102,33 @@ methods = r'''
     const/16 v1, 0x8
     aput-object p2, v0, v1
 
+    invoke-virtual {p1}, Lapp/vkcat/next/domain/history/ReceivedMessageKey;->getPeerId()J
+    move-result-wide v1
+    invoke-static {v1, v2}, Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;
+    move-result-object v1
+    const/16 v2, 0x9
+    aput-object v1, v0, v2
+
+    invoke-virtual {p1}, Lapp/vkcat/next/domain/history/ReceivedMessageKey;->getMessageId()J
+    move-result-wide v1
+    invoke-static {v1, v2}, Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;
+    move-result-object v1
+    const/16 v2, 0xa
+    aput-object v1, v0, v2
+
+    invoke-virtual {p1}, Lapp/vkcat/next/domain/history/ReceivedMessageKey;->getKind()Lapp/vkcat/next/domain/history/MessageIdKind;
+    move-result-object v1
+    invoke-virtual {v1}, Lapp/vkcat/next/domain/history/MessageIdKind;->ordinal()I
+    move-result v1
+    invoke-static {v1}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+    move-result-object v1
+    const/16 v2, 0xb
+    aput-object v1, v0, v2
+
     invoke-direct {p0}, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;->database()Landroid/database/sqlite/SQLiteDatabase;
     move-result-object v1
 
-    const-string v2, "INSERT INTO deleted_messages(peer,message_id,kind,date_seconds,position,captured_at,snapshot_version,attachment_count,payload) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(peer,message_id,kind) DO UPDATE SET date_seconds=excluded.date_seconds,position=excluded.position,captured_at=excluded.captured_at,snapshot_version=excluded.snapshot_version,attachment_count=excluded.attachment_count,payload=excluded.payload WHERE deleted_messages.snapshot_version < excluded.snapshot_version"
+    const-string v2, "INSERT OR REPLACE INTO deleted_messages(peer,message_id,kind,date_seconds,position,captured_at,snapshot_version,attachment_count,payload) SELECT ?,?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM deleted_messages WHERE peer=? AND message_id=? AND kind=? AND snapshot_version>=2)"
     invoke-virtual {v1, v2, v0}, Landroid/database/sqlite/SQLiteDatabase;->execSQL(Ljava/lang/String;[Ljava/lang/Object;)V
     return-void
 
