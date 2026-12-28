@@ -58,6 +58,7 @@ for token in (
     "ChatTimelineItem$Server",
     "captureBeforeDelete(",
     "captureDeletedSnapshot(",
+    "DeletedAttachmentMediaCache;->register(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V",
     "getDirectionKnown()Z",
     "getAttachments()Ljava/util/List;",
     "Ljava/util/List;->size()I",
