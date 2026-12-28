@@ -11,9 +11,10 @@ if not settings.exists():
     settings = root / "smali_classes2/app/vkcat/next/ui/SettingsScreensKt.smali"
 source = settings.read_text(encoding="utf-8")
 # Keep the bundled FAQ aligned with YAGODKA's actual account and appearance routes.
-help_smali = settings.parent / "VkAppPreferencesKt.smali"
-if not help_smali.exists():
-    raise SystemExit("VkAppPreferencesKt.smali is missing; cannot normalize FAQ guidance")
+help_matches = list(root.glob("smali_classes*/app/vkcat/next/ui/VkAppPreferencesKt.smali"))
+if len(help_matches) != 1:
+    raise SystemExit(f"Expected one VkAppPreferencesKt.smali, found {len(help_matches)}")
+help_smali = help_matches[0]
 help_source = help_smali.read_text(encoding="utf-8")
 faq_rewrites = {
     "Откройте «Настройки ВКонтакте» → «Аккаунты». Выберите сохранённый профиль или добавьте новый.":
@@ -24,9 +25,10 @@ faq_rewrites = {
 for old_text, new_text in faq_rewrites.items():
     old_literal = smali_quote(old_text)
     new_literal = smali_quote(new_text)
-    if old_literal not in help_source:
-        raise SystemExit("Expected outdated FAQ instruction was not found: " + old_text[:48])
-    help_source = help_source.replace(old_literal, new_literal, 1)
+    if old_literal in help_source:
+        help_source = help_source.replace(old_literal, new_literal, 1)
+    elif new_literal not in help_source:
+        raise SystemExit("Expected FAQ instruction was not found in old or normalized form: " + old_text[:48])
 help_smali.write_text(help_source, encoding="utf-8")
 start = source.index(".method public static final showSettingRows(")
 end = source.index(".end method", start) + len(".end method")
