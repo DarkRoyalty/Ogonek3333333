@@ -74,7 +74,7 @@ for group, rows in groups:
                 ] if title == "Сменить регион" else
                 [
                     "    new-instance v14, Lapp/vkcat/next/yagodka/voice/SupportReportAction;",
-                    "    invoke-direct {v14, v0}, Lapp/vkcat/next/yagodka/voice/SupportReportAction;-><init>(Lapp/vkcat/next/ui/MainActivity;)V",
+                    "    invoke-direct {v14, v0}, Lapp/vkcat/next/yagodka/voice/SupportReportAction;-><init>(Landroid/content/Context;)V",
                 ] if title == "Техподдержка" else
                 [
                     "    new-instance v14, Lapp/vkcat/next/yagodka/voice/AppInfoSettingsAction;",
