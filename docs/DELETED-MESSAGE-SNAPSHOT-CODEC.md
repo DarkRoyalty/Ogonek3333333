@@ -86,7 +86,7 @@ The reconstructed `VkAttachment` constructor has 30 parameters in this exact ord
 30. `poll:WallPoll?`
 
 
-For v1 the conservative allow-list is narrowed to:
+For YDSN v2 the conservative allow-list is narrowed to:
 - photo: `type/title/preview/url/reference/photoAspect`; all other fields must be default/null;
 - document: `type/title/url/reference/documentBytes/documentExt`; all other fields must be default/null.
 
@@ -135,7 +135,7 @@ The APK patcher currently writes a deliberately narrower `YGTX` v1 payload for t
 - Maximum attachments in YDSN v2: 10 (the SQLite schema may retain a wider 64-item structural ceiling, but the codec rejects rows the current chat renderer cannot show completely).
 - Maximum string: 16,384 UTF-8 bytes unless a smaller per-field cap applies.
 - Maximum attachment record: 65,536 bytes.
-- Maximum nesting depth: 0 in v1 (nested message/attachment models are not encoded).
+- Maximum nesting depth: 0 in YDSN v2 (nested message/attachment models are not encoded).
 - Decoder must check bounds before allocating arrays or strings.
 
 ## Implementation gate
