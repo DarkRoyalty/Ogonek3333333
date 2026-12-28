@@ -103,11 +103,14 @@ internal class PcmAudioProcessor(
     private val sibilanceLowPass = Biquad.lowPass(SAMPLE_RATE, 5_200f)
     // Conservative broadband fallback; avoids splitting speech into independently
     // gated bands, which can create watery/metallic artifacts.
-    private var fallbackNoiseFloor = dbToLinear(-58f)
+    private var fallbackNoiseFloor = dbToLinear(-62f)
     private var fallbackNrGain = 1f
-    private val fallbackFloorCoefficient = coefficient(1_800f)
-    private val fallbackAttackCoefficient = coefficient(28f)
-    private val fallbackReleaseCoefficient = coefficient(320f)
+    private var fallbackEnvelope = 0f
+    private val fallbackFloorCoefficient = coefficient(2_500f)
+    private val fallbackEnvelopeAttack = coefficient(8f)
+    private val fallbackEnvelopeRelease = coefficient(95f)
+    private val fallbackAttackCoefficient = coefficient(35f)
+    private val fallbackReleaseCoefficient = coefficient(260f)
     private val equalizer = if (settings.equalizerEnabled) {
         VoiceDspSettings.BAND_FREQUENCIES.mapIndexed { index, frequency ->
             Biquad.peaking(SAMPLE_RATE, frequency.toFloat(), settings.equalizerDb[index])
@@ -174,19 +177,27 @@ internal class PcmAudioProcessor(
             for (filter in equalizer) value = filter.process(value)
 
             if (settings.multibandNoiseReductionEnabled && rnnoise == null && !apmNoiseSuppressionActive) {
-                val fallbackLevel = abs(value)
-                // Learn only from near-silence. A sustained quiet speaker must not
-                // become the estimated noise floor and be attenuated over time.
-                if (fallbackLevel < 0.0035f) {
+                val instantaneousLevel = abs(value)
+                // Smooth the rectified signal before making a decision. A detector
+                // driven by individual waveform samples pumps at every zero crossing.
+                val envelopeCoefficient = if (instantaneousLevel > fallbackEnvelope) {
+                    fallbackEnvelopeAttack
+                } else fallbackEnvelopeRelease
+                fallbackEnvelope = envelopeCoefficient * fallbackEnvelope +
+                    (1f - envelopeCoefficient) * instantaneousLevel
+
+                // Update the noise estimate only in sustained near-silence, not at
+                // the zero crossings of voiced speech.
+                if (fallbackEnvelope < 0.0022f) {
                     fallbackNoiseFloor = fallbackFloorCoefficient * fallbackNoiseFloor +
-                        (1f - fallbackFloorCoefficient) * fallbackLevel.coerceAtMost(0.025f)
+                        (1f - fallbackFloorCoefficient) * fallbackEnvelope
                 }
-                val floor = fallbackNoiseFloor.coerceAtLeast(dbToLinear(-66f))
-                val ratio = fallbackLevel / floor
+                val floor = fallbackNoiseFloor.coerceAtLeast(dbToLinear(-72f))
+                val ratio = fallbackEnvelope / floor
                 val target = when {
-                    ratio <= 1.8f -> 0.72f
-                    ratio >= 4.5f -> 1.0f
-                    else -> 0.72f + ((ratio - 1.8f) / 2.7f) * 0.28f
+                    ratio <= 1.7f -> 0.88f
+                    ratio >= 5.0f -> 1.0f
+                    else -> 0.88f + ((ratio - 1.7f) / 3.3f) * 0.12f
                 }
                 val gainCoefficient = if (target < fallbackNrGain) {
                     fallbackAttackCoefficient
