@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep the selected ChatStickerPack in a reference-typed register."""
+"""Keep the selected ChatStickerPack in a reference-typed register across the iterator merge."""
 from pathlib import Path
 import sys
 
@@ -17,29 +17,45 @@ method = source[start:end]
 if ".locals 15" not in method:
     raise SystemExit("Unexpected ChatStickerPanel.render locals declaration")
 
-fixed = """    :goto_e
+capture = """    invoke-interface {v5}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+
+    move-result-object v6
+
     move-object v14, v6
-    check-cast v14, Lapp/vkcat/next/domain/stickers/ChatStickerPack;
 
-    if-eqz v14, :cond_18
-
-    .line 118
-    invoke-virtual {v14}, Lapp/vkcat/next/domain/stickers/ChatStickerPack;->getStickers()Ljava/util/List;"""
-if fixed in method:
-    print("ChatStickerPanel selected-pack register fix already present.")
+    move-object v7, v6"""
+if capture in method and ":cond_17\n    move-object v14, v4" in method and "check-cast v14, Lapp/vkcat/next/domain/stickers/ChatStickerPack;" in method:
+    print("ChatStickerPanel iterator-merge register fix already present.")
     raise SystemExit(0)
 
-original = """    :goto_e
-    check-cast v6, Lapp/vkcat/next/domain/stickers/ChatStickerPack;
+original = """    invoke-interface {v5}, Ljava/util/Iterator;->next()Ljava/lang/Object;
 
-    if-eqz v6, :cond_18
+    move-result-object v6
 
-    .line 118
-    invoke-virtual {v6}, Lapp/vkcat/next/domain/stickers/ChatStickerPack;->getStickers()Ljava/util/List;"""
+    move-object v7, v6"""
 if original not in method:
-    raise SystemExit("Cannot find the selected-pack cast block in ChatStickerPanel.render()")
+    raise SystemExit("Cannot find selected-pack iterator result")
+method = method.replace(original, capture, 1)
 
-method = method.replace(original, fixed, 1)
+original_null = """    :cond_17
+    move-object v6, v4
+
+    :goto_e
+    check-cast v6, Lapp/vkcat/next/domain/stickers/ChatStickerPack;"""
+fixed_null = """    :cond_17
+    move-object v14, v4
+
+    :goto_e
+    check-cast v14, Lapp/vkcat/next/domain/stickers/ChatStickerPack;"""
+if original_null not in method:
+    raise SystemExit("Cannot find null selected-pack branch")
+method = method.replace(original_null, fixed_null, 1)
+
+method = method.replace(
+    "if-eqz v6, :cond_18\n\n    .line 118\n    invoke-virtual {v6}, Lapp/vkcat/next/domain/stickers/ChatStickerPack;->getStickers()Ljava/util/List;",
+    "if-eqz v14, :cond_18\n\n    .line 118\n    invoke-virtual {v14}, Lapp/vkcat/next/domain/stickers/ChatStickerPack;->getStickers()Ljava/util/List;",
+    1,
+)
 source = source[:start] + method + source[end:]
 path.write_text(source, encoding="utf-8")
-print("Preserved ChatStickerPack in v14; v6 is no longer used for the object cast.")
+print("Captured iterator object before the mixed-type loop merge; null path uses v14.")
