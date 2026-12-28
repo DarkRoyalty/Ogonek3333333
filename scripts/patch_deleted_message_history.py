@@ -7,10 +7,13 @@ ROOT = Path(sys.argv[1]).resolve()
 UI = ROOT / "smali_classes2/app/vkcat/next/ui"
 ADAPTER = UI / "LiveConversationPage$adapter$1.smali"
 PAGE = UI / "LiveConversationPage.smali"
+HISTORY_KT = ROOT / "smali_classes2/app/vkcat/next/network/LiveReceivedHistoryKt.smali"
 if not ADAPTER.is_file():
     raise SystemExit(f"Missing live conversation adapter: {ADAPTER}")
 if not PAGE.is_file():
     raise SystemExit(f"Missing live conversation page: {PAGE}")
+if not HISTORY_KT.is_file():
+    raise SystemExit(f"Missing received-history observation source: {HISTORY_KT}")
 
 ui_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistoryUi;
 .super Ljava/lang/Object;
@@ -28,10 +31,6 @@ ui_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistoryUi;
     if-eqz v0, :return
 
     invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getUnavailable()Z
-    move-result v0
-    if-nez v0, :return
-
-    invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getOutgoing()Z
     move-result v0
     if-nez v0, :return
 
@@ -203,6 +202,24 @@ if marker not in adapter:
 
 (UI / "DeletedMessageHistoryUi.smali").write_text(ui_smali, encoding="utf-8")
 (UI / "DeletedMessageHistoryUi$Callback.smali").write_text(callback_smali, encoding="utf-8")
+
+history_source = HISTORY_KT.read_text(encoding="utf-8")
+if "YAGODKA_INCLUDE_OUTGOING_HISTORY" not in history_source:
+    outgoing_guard = """    invoke-virtual {p0}, Lapp/vkcat/next/domain/service/VkMessage;->getOutgoing()Z
+    move-result v0
+    if-eqz v0, :cond_0
+
+    goto :goto_0
+
+    .line 193
+    :cond_0"""
+    incoming_and_outgoing = """    # YAGODKA_INCLUDE_OUTGOING_HISTORY
+    .line 193
+    :cond_0"""
+    if history_source.count(outgoing_guard) != 1:
+        raise SystemExit("Expected one received-history outgoing-direction filter.")
+    history_source = history_source.replace(outgoing_guard, incoming_and_outgoing, 1)
+    HISTORY_KT.write_text(history_source, encoding="utf-8")
 
 page = PAGE.read_text(encoding="utf-8")
 field_anchor = ".field private final live:Lapp/vkcat/next/network/LiveMessagesController;"
