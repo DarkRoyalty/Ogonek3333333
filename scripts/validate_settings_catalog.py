@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Static guard for the screenshot-aligned YAGODKA settings catalog."""
 import ast
+import re
 from pathlib import Path
-import sys
 
 source = Path("scripts/rewrite_settings_catalog.py").read_text(encoding="utf-8")
 tree = ast.parse(source)
@@ -34,6 +34,12 @@ for title, subtitle, icon, route in rows[1:]:
         raise SystemExit(f"Unverified navigation destination for {title}: {route}")
 if any(route in {"music", "videos"} for _, _, _, route in rows):
     raise SystemExit("Settings catalog must not add Music or Video routes")
+symbols_source = Path("reconstruction/yagodka-next/apktool/smali_classes2/app/vkcat/next/ui/UiSymbol.smali").read_text(encoding="utf-8")
+symbols_block = symbols_source.split('d2 = {', 1)[1].split('}', 1)[0]
+available_symbols = set(re.findall(r'"([A-Z][A-Z0-9_]*)"', symbols_block))
+missing_symbols = sorted({icon for _, _, icon, _ in rows} - available_symbols)
+if missing_symbols:
+    raise SystemExit("Unknown settings icons: " + ", ".join(missing_symbols))
 if sum(len(entries) for _, entries in groups) != 17:
     raise SystemExit("Unexpected settings catalog item count")
 print("Settings catalog: 17 entries, Voice Studio first, order verified, routes restricted to existing destinations.")
