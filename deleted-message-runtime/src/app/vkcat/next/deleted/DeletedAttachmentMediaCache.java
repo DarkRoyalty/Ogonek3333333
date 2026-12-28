@@ -21,6 +21,7 @@ public final class DeletedAttachmentMediaCache {
     private static final Set<String> IN_FLIGHT = Collections.newSetFromMap(new ConcurrentHashMap<String,Boolean>());
     private static final Set<String> DISABLED_ACCOUNTS = Collections.newSetFromMap(new ConcurrentHashMap<String,Boolean>());
     private static final Map<String,AtomicLong> MESSAGE_BYTES = new ConcurrentHashMap<String,AtomicLong>();
+    private static final Set<String> MESSAGE_SCANNED = Collections.newSetFromMap(new ConcurrentHashMap<String,Boolean>());
     private static volatile String activeAccount;
     private static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(2,new ThreadFactory() {
         private int index;
@@ -86,21 +87,32 @@ public final class DeletedAttachmentMediaCache {
     private static void schedule(final File root,final String account,final String messageKey,
             long peer,long messageId,int kind,int index,final String rawUrl,final String type) {
         if(!safeUrl(rawUrl)) return;
-        final String lookup=account+"\n"+rawUrl;
+        final String lookup=account+"\\n"+rawUrl;
         final String id=messageKey+":"+index+":"+sha256(rawUrl);
-        File target=new File(root,sha256(id)+".bin");
+        final String messagePrefix=sha256(messageKey).substring(0,20);
+        final File target=new File(root,messagePrefix+"-"+sha256(index+":"+rawUrl)+".bin");
         URL_FILES.put(lookup,target);
+
+        AtomicLong current=MESSAGE_BYTES.get(messageKey);
+        if(current==null) {
+            AtomicLong fresh=new AtomicLong();
+            AtomicLong prior=MESSAGE_BYTES.putIfAbsent(messageKey,fresh);
+            current=prior==null?fresh:prior;
+        }
+        final AtomicLong used=current;
+        if(MESSAGE_SCANNED.add(messageKey)) {
+            long existing=0;
+            File[] files=root.listFiles();
+            if(files!=null) for(File file:files) {
+                if(file.isFile() && file.getName().startsWith(messagePrefix+"-")) existing+=file.length();
+            }
+            used.set(existing);
+        }
         if(target.isFile() && target.length()>0) return;
         if(!IN_FLIGHT.add(id)) return;
         EXECUTOR.execute(new Runnable() {
             @Override public void run() {
                 long reservedBytes=0;
-                AtomicLong used=MESSAGE_BYTES.get(messageKey);
-                if(used==null) {
-                    AtomicLong fresh=new AtomicLong();
-                    AtomicLong prior=MESSAGE_BYTES.putIfAbsent(messageKey,fresh);
-                    used=prior==null?fresh:prior;
-                }
                 try {
                     if(DISABLED_ACCOUNTS.contains(account)) return;
                     byte[] bytes=download(rawUrl,type);
@@ -211,6 +223,9 @@ public final class DeletedAttachmentMediaCache {
                     if(account.equals(activeAccount)) activeAccount=null;
                     for(String key:new ArrayList<String>(MESSAGE_BYTES.keySet())) {
                         if(key.startsWith(account+":")) MESSAGE_BYTES.remove(key);
+                    }
+                    for(String key:new ArrayList<String>(MESSAGE_SCANNED)) {
+                        if(key.startsWith(account+":")) MESSAGE_SCANNED.remove(key);
                     }
                 }
             });
