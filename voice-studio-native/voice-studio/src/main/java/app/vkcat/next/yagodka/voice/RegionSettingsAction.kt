@@ -20,9 +20,7 @@ class RegionSettingsAction(private val context: Context) : Function0<Unit> {
                 data = Uri.fromParts("package", context.packageName, null)
             }
         } else {
-            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                data = Uri.fromParts("package", context.packageName, null)
-            }
+            Intent(Settings.ACTION_LOCALE_SETTINGS)
         }
         try {
             context.startActivity(intent)
