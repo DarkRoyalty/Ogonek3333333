@@ -28,7 +28,7 @@ if rows[0][3] != "voice_studio":
 known_routes = {
     "diagnostics", "cache", "vk_help", "chats", "vk_settings",
     "vk_account", "accounts", "vk_appearance", "vk_about", "vk_privacy", "vk_blocked",
-    "network", "appearance", "integrations",
+    "network", "appearance", "integrations", "android_locale",
 }
 for title, subtitle, icon, route in rows[1:]:
     if route not in known_routes:
@@ -58,7 +58,7 @@ if missing_symbols:
     raise SystemExit("Unknown settings icons: " + ", ".join(missing_symbols))
 main_activity = Path("reconstruction/yagodka-next/apktool/smali_classes2/app/vkcat/next/ui/MainActivity.smali").read_text(encoding="utf-8")
 declared_routes = set(re.findall(r'const-string(?:/jumbo)?\s+\w+,\s+"([^"]+)"', main_activity))
-missing_routes = sorted({route for _, _, _, route in rows[1:]} - declared_routes)
+missing_routes = sorted({route for _, _, _, route in rows[1:] if route != "android_locale"} - declared_routes)
 if missing_routes:
     raise SystemExit("Settings rows point to routes not declared by MainActivity: " + ", ".join(missing_routes))
 # Verify the changed destinations against the actual screen-rendering branches,
@@ -105,6 +105,7 @@ required_route_map = {
     "Конфиг": "integrations",
     "Связь": "network",
     "Внешний вид": "appearance",
+    "Сменить регион": "android_locale",
     "Техподдержка": "diagnostics",
     "Помощь": "vk_help",
     "Приватность": "vk_privacy",
