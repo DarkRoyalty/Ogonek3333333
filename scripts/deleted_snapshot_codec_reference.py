@@ -15,7 +15,7 @@ import zlib
 from typing import Any
 
 MAGIC = b"YDSN"
-VERSION = 1
+VERSION = 2
 MAX_ENVELOPE = 262_144
 MAX_STRING = 16_384
 MAX_ATTACHMENTS = 10
