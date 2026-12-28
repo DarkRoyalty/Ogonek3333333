@@ -28,7 +28,7 @@ if rows[0][3] != "voice_studio":
 known_routes = {
     "diagnostics", "cache", "vk_help", "chats", "vk_settings",
     "vk_account", "accounts", "vk_appearance", "vk_about",
-    "network", "appearance",
+    "network", "appearance", "integrations",
 }
 for title, subtitle, icon, route in rows[1:]:
     if route not in known_routes:
@@ -73,16 +73,16 @@ render_targets = {
 for route, pattern in render_targets.items():
     if route in {row[3] for row in rows[1:]} and not re.search(pattern, render_block):
         raise SystemExit(f"Settings destination is not connected to its real screen: {route}")
-if "vk_account" in {row[3] for row in rows[1:]}:
-    account_branch = main_activity.find('const-string v2, "vk_account"', render_start, render_end)
-    if account_branch < 0 or "VkAccountPage;-><init>" not in main_activity[account_branch:render_end]:
-        raise SystemExit("Config row does not reach the existing VK account settings page")
+if "integrations" in {row[3] for row in rows[1:]}:
+    integration_branch = main_activity.find('const-string v2, "integrations"', render_start, render_end)
+    if integration_branch < 0 or "AndroidIntegrationScreensKt;->integrationScreen" not in main_activity[integration_branch:render_end]:
+        raise SystemExit("Config row does not reach the existing integrations settings screen")
 required_route_map = {
     "Диагностика": "diagnostics",
     "Кэш": "cache",
     "Мессенджер": "chats",
     "Настройки": "vk_settings",
-    "Конфиг": "vk_account",
+    "Конфиг": "integrations",
     "Связь": "network",
     "Внешний вид": "appearance",
     "Реклама": "vk_help",
