@@ -182,7 +182,8 @@ public final class DeletedAttachmentMediaCache {
         if("audio_message".equals(type))
             return mime.startsWith("audio/") || mime.equals("application/octet-stream");
         if("doc".equals(type))
-            return !mime.contains("executable") && !mime.equals("application/x-msdownload")
+            return !mime.equals("text/html") && !mime.equals("application/xhtml+xml")
+                    && !mime.contains("executable") && !mime.equals("application/x-msdownload")
                     && !mime.equals("application/java-archive") && !mime.equals("application/x-sh");
         return false;
     }
@@ -258,6 +259,7 @@ public final class DeletedAttachmentMediaCache {
                 ext=title==null?"":title.substring(title.lastIndexOf('.')+1).toLowerCase(Locale.ROOT);
             }
             if(ext==null || !ext.toLowerCase(Locale.ROOT).matches("[a-z0-9]{1,10}")) ext="bin";
+            if("html".equalsIgnoreCase(ext) || "htm".equalsIgnoreCase(ext)) return null;
             File target=new File(folder,sha256(rawUrl)+"."+ext.toLowerCase(Locale.ROOT));
             if(target.isFile() && target.length()==source.length()) return target;
             FileInputStream input=new FileInputStream(source);
