@@ -105,7 +105,7 @@ methods = r'''
     invoke-direct {p0}, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;->database()Landroid/database/sqlite/SQLiteDatabase;
     move-result-object v1
 
-    const-string v2, "INSERT OR REPLACE INTO deleted_messages(peer,message_id,kind,date_seconds,position,captured_at,snapshot_version,attachment_count,payload) VALUES(?,?,?,?,?,?,?,?,?)"
+    const-string v2, "INSERT OR IGNORE INTO deleted_messages(peer,message_id,kind,date_seconds,position,captured_at,snapshot_version,attachment_count,payload) VALUES(?,?,?,?,?,?,?,?,?)"
     invoke-virtual {v1, v2, v0}, Landroid/database/sqlite/SQLiteDatabase;->execSQL(Ljava/lang/String;[Ljava/lang/Object;)V
     return-void
 
