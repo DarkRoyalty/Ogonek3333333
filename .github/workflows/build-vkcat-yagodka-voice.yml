@@ -106,8 +106,18 @@ jobs:
           fi
           test -s work/module/sherpa-onnx.jar
           mkdir -p work/native/lib work/sherpa
-          unzip -oq "$SHERPA_ARTIFACT" 'jni/*' -d work/sherpa
-          cp -a work/sherpa/jni/. work/native/lib/
+          # The JitPack JAR provides the JVM API but does not contain Android JNI .so files.
+          # Fetch the matching official Android runtime archive separately.
+          SHERPA_ANDROID_ARCHIVE="work/sherpa-onnx-v2.0.4-android.tar.bz2"
+          curl -fSL --retry 3 \
+            https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-android.tar.bz2 \
+            -o "$SHERPA_ANDROID_ARCHIVE"
+          test -s "$SHERPA_ANDROID_ARCHIVE"
+          tar -xjf "$SHERPA_ANDROID_ARCHIVE" -C work/sherpa
+          test -d work/sherpa/jniLibs
+          cp -a work/sherpa/jniLibs/. work/native/lib/
+          echo 'DIAG: extracted official Sherpa Android native runtime'
+          find work/native/lib -maxdepth 2 -type f -name '*.so' -printf '%P %s bytes\\n' | sort
           unzip -p "$RNNOISE_AAR" classes.jar > work/module/rnnoise-kmp.jar
           test -s work/module/rnnoise-kmp.jar
           mkdir -p work/rnnoise work/native/lib
