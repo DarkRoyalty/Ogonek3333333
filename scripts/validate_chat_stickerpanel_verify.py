@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the selected-pack reference survives the Favorites branch."""
+"""Validate the ChatStickerPanel verifier register fix."""
 from pathlib import Path
 import sys
 
@@ -14,14 +14,13 @@ method = source[start:end]
 
 required = [
     "    .locals 15",
-    "    :goto_e\n    move-object v14, v6\n\n    iget-wide v6, p0, Lapp/vkcat/next/ui/ChatStickerPanel;->selectedPack:J",
-    "    :favorites_regular_pack\n    check-cast v14, Lapp/vkcat/next/domain/stickers/ChatStickerPack;",
+    "    :goto_e\n    move-object v14, v6\n    check-cast v14, Lapp/vkcat/next/domain/stickers/ChatStickerPack;",
     "if-eqz v14, :cond_18",
     "invoke-virtual {v14}, Lapp/vkcat/next/domain/stickers/ChatStickerPack;->getStickers()Ljava/util/List;",
 ]
 missing = [item for item in required if item not in method]
 if missing:
     raise SystemExit("ChatStickerPanel verifier fix incomplete: " + repr(missing))
-if ":favorites_regular_pack\n    check-cast v6," in method:
-    raise SystemExit("Favorites branch still casts the register reused as a long/boolean")
-print("Validated selected-pack reference in v14 across Favorites branch.")
+if "check-cast v6, Lapp/vkcat/next/domain/stickers/ChatStickerPack;" in method:
+    raise SystemExit("Selected-pack reference is still cast from reused register v6")
+print("Validated selected-pack reference in v14.")
