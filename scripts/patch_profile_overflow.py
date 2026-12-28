@@ -125,7 +125,7 @@ elif new_sig not in method:
 
 # 3) Add distinct theme-aware glyphs for notifications, photos and search.
 if "profile_glyph_bell" not in glyph:
-    branch = "    if-eq v1, v2, :cond_0\n\n    .line 78"
+    branch = "    if-eq v1, v2, :cond_0"
     if branch not in glyph:
         raise SystemExit("ProfileActionGlyph branch anchor missing")
     glyph = glyph.replace(branch, """    if-eq v1, v2, :cond_0
@@ -137,7 +137,7 @@ if "profile_glyph_bell" not in glyph:
     if-eq v1, v2, :profile_glyph_search
 
     .line 78""", 1)
-    labels_anchor = "    :cond_1\n\n    const/high16 v4, 0x40c00000"
+    labels_anchor = "    :cond_1"
     labels = """    :profile_glyph_bell
     iget-object v2, p0, Lapp/vkcat/next/ui/ProfileActionGlyph;->paint:Landroid/graphics/Paint;
     invoke-static {p1, v2}, Lapp/vkcat/next/ui/ProfileActionGlyph;->drawBell(Landroid/graphics/Canvas;Landroid/graphics/Paint;)V
