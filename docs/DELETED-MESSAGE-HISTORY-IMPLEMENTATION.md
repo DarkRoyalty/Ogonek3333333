@@ -60,8 +60,8 @@ The reconstructed APK source is present under `reconstruction/yagodka-next/jadx/
 
 ## Snapshot codec reference milestone
 
-- Added `scripts/deleted_snapshot_codec_reference.py` as an offline reference implementation of the YDSN v1 envelope, with CRC32, strict length/UTF-8 checks, key identity validation, and round-trip fixture definitions for text-only, photo, and `doc` messages.
-- The reference codec allow-lists only `photo` and `doc`, rejects messages with unsupported reply/forward/action/keyboard state, and caps the v1 envelope at 10 attachments to match the current deleted-row rendering path.
+- Added `scripts/deleted_snapshot_codec_reference.py` as an offline reference implementation of the YDSN v2 envelope, with CRC32, strict length/UTF-8 checks, key identity validation, and round-trip fixture definitions for text-only, photo, and `doc` messages.
+- The reference codec allow-lists only `photo` and `doc`, rejects messages with unsupported reply/forward/action/keyboard state, and caps the v2 envelope at 10 attachments to match the current deleted-row rendering path.
 - The exact 30-parameter `VkAttachment` and 27-parameter `VkMessage` constructor mappings are documented. The key kind is preserved: `CONVERSATION` maps to cmid and `GLOBAL` maps to message id.
 - This Python codec is a development oracle only. It is not part of the APK and has not been run as a test. The actual smali encoder/decoder and UI capture/readback wiring remain outstanding.
 
