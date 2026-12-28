@@ -221,7 +221,7 @@ public final class DeletedAttachmentMediaCache {
             if(account.equals(activeAccount)) activeAccount=null;
             EXECUTOR.execute(new Runnable() {
                 @Override public void run() {
-                    deleteTree(root);
+                    if(DISABLED_ACCOUNTS.contains(account)) deleteTree(root);
                     for(String key:new ArrayList<String>(MESSAGE_BYTES.keySet())) {
                         if(key.startsWith(account+":")) MESSAGE_BYTES.remove(key);
                     }
