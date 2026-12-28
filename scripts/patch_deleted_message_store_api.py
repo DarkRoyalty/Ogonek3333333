@@ -88,7 +88,7 @@ methods = r'''
     const/4 v2, 0x5
     aput-object v1, v0, v2
 
-    const/4 v1, 0x2
+    const/4 v1, 0x3
     invoke-static {v1}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
     move-result-object v1
     const/4 v2, 0x6
@@ -128,7 +128,7 @@ methods = r'''
     invoke-direct {p0}, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;->database()Landroid/database/sqlite/SQLiteDatabase;
     move-result-object v1
 
-    const-string v2, "INSERT OR REPLACE INTO deleted_messages(peer,message_id,kind,date_seconds,position,captured_at,snapshot_version,attachment_count,payload) SELECT ?,?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM deleted_messages WHERE peer=? AND message_id=? AND kind=? AND snapshot_version>=2)"
+    const-string v2, "INSERT OR REPLACE INTO deleted_messages(peer,message_id,kind,date_seconds,position,captured_at,snapshot_version,attachment_count,payload) SELECT ?,?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM deleted_messages WHERE peer=? AND message_id=? AND kind=? AND snapshot_version>=3)"
     invoke-virtual {v1, v2, v0}, Landroid/database/sqlite/SQLiteDatabase;->execSQL(Ljava/lang/String;[Ljava/lang/Object;)V
     return-void
 
