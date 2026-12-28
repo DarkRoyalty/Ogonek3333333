@@ -93,7 +93,7 @@ public final class DeletedAttachmentMediaCache {
         final String lookup=account+"\\n"+rawUrl;
         final String id=messageKey+":"+index+":"+sha256(rawUrl);
         final String messagePrefix=sha256(messageKey).substring(0,20);
-        final File target=new File(root,messagePrefix+"-"+sha256(index+":"+rawUrl)+".bin");
+        final File target=new File(root,messagePrefix+"-"+sha256(index+":"+rawUrl)+"."+extensionFor(type,rawUrl));
         URL_FILES.put(lookup,target);
 
         AtomicLong current=MESSAGE_BYTES.get(messageKey);
@@ -165,6 +165,22 @@ public final class DeletedAttachmentMediaCache {
                 }
             }
         });
+    }
+
+    private static String extensionFor(String type,String rawUrl) {
+        if("photo".equals(type) || "sticker".equals(type) || "ugc_sticker".equals(type)) return "img";
+        if("audio_message".equals(type)) {
+            try {
+                String path=new URL(rawUrl).getPath();
+                int dot=path.lastIndexOf('.');
+                if(dot>=0 && dot<path.length()-1) {
+                    String ext=path.substring(dot+1).toLowerCase(Locale.ROOT);
+                    if(Arrays.asList("ogg","oga","opus","m4a","mp4","mp3","wav","aac").contains(ext)) return ext;
+                }
+            } catch(Throwable ignored) { }
+            return "ogg";
+        }
+        return "bin";
     }
 
     private static byte[] download(String rawUrl,String type) {
