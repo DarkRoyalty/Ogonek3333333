@@ -126,11 +126,16 @@ def _validate_message(message: dict[str, Any], key: dict[str, Any]) -> tuple[int
           "compact/omitted forwards are unsupported in v1")
     _need(isinstance(message.get("outgoing"), bool), "outgoing flag is required")
     _need(isinstance(message.get("text"), str), "text is required")
-    _need(isinstance(key.get("peer_id"), int) and key["peer_id"] == message["peer_id"], "key peer does not match message")
+    _need(message.get("revision") is None or
+          (isinstance(message.get("revision"), int) and not isinstance(message.get("revision"), bool)
+           and message["revision"] >= 0), "invalid revision")
+    _need(isinstance(key.get("peer_id"), int) and not isinstance(key.get("peer_id"), bool)
+          and key["peer_id"] == message["peer_id"], "key peer does not match message")
     kind = key.get("kind")
     _need(kind in ("CONVERSATION", "GLOBAL"), "unknown message key kind")
     key_id = key.get("message_id")
-    _need(isinstance(key_id, int) and key_id > 0, "invalid key message id")
+    _need(isinstance(key_id, int) and not isinstance(key_id, bool) and key_id > 0,
+          "invalid key message id")
     if kind == "CONVERSATION":
         _need(message["conversation_message_id"] == key_id, "conversation key does not match cmid")
         kind_code = 0
@@ -159,6 +164,10 @@ def _encode_attachment(item: dict[str, Any]) -> bytes:
     out += _string(item.get("document_ext"), "attachment.document_ext", nullable=True)
     out += _optional_f32(item.get("photo_aspect"), "attachment.photo_aspect")
     _need(len(out) <= MAX_ATTACHMENT_RECORD, "attachment record exceeds limit")
+    if item.get("document_bytes") is not None:
+        _need(item["document_bytes"] >= 0, "negative document size")
+    if item.get("photo_aspect") is not None:
+        _need(float(item["photo_aspect"]) > 0, "invalid photo aspect")
     if kind == "photo":
         _need(item.get("document_bytes") is None and item.get("document_ext") is None,
               "photo has document-only fields")
@@ -311,8 +320,12 @@ def _self_test() -> None:
         message = dict(base, attachment_types=[item["type"] for item in attachments])
         payload = encode(message, key, attachments)
         restored = decode(payload, key)
-        _need(restored["text"] == message["text"] and restored["attachments"] == attachments,
-              "round-trip fixture mismatch")
+        _need(restored["text"] == message["text"], "text round-trip fixture mismatch")
+        _need(len(restored["attachments"]) == len(attachments), "attachment count fixture mismatch")
+        for actual, expected in zip(restored["attachments"], attachments):
+            for field in ("type", "title", "preview", "url", "reference",
+                          "document_bytes", "document_ext", "photo_aspect"):
+                _need(actual.get(field) == expected.get(field), f"attachment field mismatch: {field}")
     broken = bytearray(encode(base, key, []))
     broken[-1] ^= 0x01
     try:
