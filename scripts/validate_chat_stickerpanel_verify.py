@@ -18,7 +18,7 @@ required = [
     ":cond_17\n    move-object v14, v4",
     ":goto_e\n    check-cast v14, Lapp/vkcat/next/domain/stickers/ChatStickerPack;",
     "if-eqz v14, :cond_18",
-    "if-eqz v14, :cond_24\\n\\n    invoke-virtual {v14}, Lapp/vkcat/next/domain/stickers/ChatStickerPack;->getEnabled()Ljava/lang/Boolean;",
+    "if-eqz v14, :cond_24\n\n    invoke-virtual {v14}, Lapp/vkcat/next/domain/stickers/ChatStickerPack;->getEnabled()Ljava/lang/Boolean;",
     "invoke-virtual {v14}, Lapp/vkcat/next/domain/stickers/ChatStickerPack;->getStickers()Ljava/util/List;",
 ]
 missing = [item for item in required if item not in method]
