@@ -27,6 +27,8 @@ for token in (
     "notifyItemRangeChanged(II)V",
     "historyCaptureEnabled:Z",
     "receiveMessages$default",
+    "yagodka_deleted_timeline_replace_v1",
+    "replaceDeletedTimelineMessage(ILapp/vkcat/next/domain/service/VkMessage;)Z",
 ):
     if token not in page_text:
         raise SystemExit(f"Conversation setting refresh/capture hook is missing: {token}")
@@ -40,6 +42,8 @@ for token in (
     "const v6, 0x800055",
     '"×"',
     "LiveReceivedHistory;->history",
+    "replaceTimelineMessage(",
+    "ChatTimelineItem$Server",
 ):
     if token not in bridge_text:
         raise SystemExit(f"Deleted-message bridge is missing required behavior: {token}")
