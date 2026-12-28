@@ -26,8 +26,9 @@ public final class DeletedMessageSnapshotCodec {
         try {
             if (message == null || key == null) return null;
             if (bool(message, "getDeleted") || bool(message, "getUnavailable")) return null;
-            if (!bool(message, "getTextPresent") || !bool(message, "getTextComplete")
-                    || !bool(message, "getDirectionKnown")) return null;
+            boolean textPresent = bool(message, "getTextPresent");
+            boolean textComplete = bool(message, "getTextComplete");
+            if ((textPresent && !textComplete) || !bool(message, "getDirectionKnown")) return null;
             long id = number(message, "getId").longValue();
             long cmid = number(message, "getConversationMessageId").longValue();
             long peer = number(message, "getPeerId").longValue();
@@ -48,22 +49,22 @@ public final class DeletedMessageSnapshotCodec {
                     || value(message, "getActionType") != null) return null;
 
             String text = (String)value(message, "getText");
-            if (text == null) return null;
+            if (text == null) text = "";
             byte[] textBytes = text.getBytes(StandardCharsets.UTF_8);
             if (textBytes.length > MAX_TEXT) return null;
 
             @SuppressWarnings("unchecked")
             List<Object> attachments = (List<Object>)value(message, "getAttachments");
             if (attachments == null) attachments = Collections.emptyList();
-            if (attachments.size() > MAX_ATTACHMENTS) return null;
+            if (attachments.size() > MAX_ATTACHMENTS || (!textPresent && attachments.isEmpty())) return null;
 
             ByteArrayOutputStream messageBytes = new ByteArrayOutputStream();
             DataOutputStream m = new DataOutputStream(messageBytes);
             m.writeLong(id); m.writeLong(cmid); m.writeLong(peer); m.writeLong(from); m.writeLong(date);
             m.writeByte(kind);
             m.writeBoolean(bool(message, "getOutgoing"));
-            m.writeBoolean(bool(message, "getTextPresent"));
-            m.writeBoolean(bool(message, "getTextComplete"));
+            m.writeBoolean(textPresent);
+            m.writeBoolean(textComplete);
             m.writeBoolean(bool(message, "getDirectionKnown"));
             m.writeBoolean(bool(message, "getFromHistoryPage"));
             Object random = value(message, "getRandomId");
@@ -123,7 +124,7 @@ public final class DeletedMessageSnapshotCodec {
             Integer random=m.readBoolean()?Integer.valueOf(m.readInt()):null;
             Long revision=m.readBoolean()?Long.valueOf(m.readLong()):null;
             String text=readString(m, MAX_TEXT);
-            if (m.available()!=0 || !textPresent || !textComplete || !directionKnown) return null;
+            if (m.available()!=0 || (textPresent && !textComplete) || !directionKnown) return null;
 
             long keyPeer=number(key,"getPeerId").longValue();
             long keyId=number(key,"getMessageId").longValue();
@@ -131,7 +132,7 @@ public final class DeletedMessageSnapshotCodec {
             if (keyKind(key)!=kind) return null;
 
             int count=in.readUnsignedByte();
-            if (count>MAX_ATTACHMENTS) return null;
+            if (count>MAX_ATTACHMENTS || (!textPresent && count==0)) return null;
             ArrayList<Object> attachments=new ArrayList<>(count);
             ArrayList<String> types=new ArrayList<>(count);
             for (int i=0;i<count;i++) {
