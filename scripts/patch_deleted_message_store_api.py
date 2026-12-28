@@ -17,6 +17,7 @@ methods = r'''
 # yagodka_deleted_message_store_api_v1
 .method public final saveDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJJII)V
     .locals 6
+    invoke-direct {p0}, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;->workerOnly()V
 
     if-eqz p1, :bad_input
     if-eqz p2, :bad_input
@@ -98,6 +99,7 @@ methods = r'''
 
 .method public final deleteDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;)V
     .locals 4
+    invoke-direct {p0}, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;->workerOnly()V
 
     if-eqz p1, :bad_key
     const/4 v0, 0x3
@@ -142,6 +144,7 @@ methods = r'''
 
 .method public final pruneDeletedSnapshots(J)V
     .locals 4
+    invoke-direct {p0}, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;->workerOnly()V
 
     const/4 v0, 0x1
     new-array v0, v0, [Ljava/lang/Object;
@@ -159,6 +162,7 @@ methods = r'''
 
 .method public final loadDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;)[B
     .locals 4
+    invoke-direct {p0}, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;->workerOnly()V
 
     if-eqz p1, :bad_key
     invoke-direct {p0}, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;->database()Landroid/database/sqlite/SQLiteDatabase;
