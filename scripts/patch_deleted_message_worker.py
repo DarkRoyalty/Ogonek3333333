@@ -39,9 +39,15 @@ cache_methods = r"""
 
     iget-object v1, p0, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->currentState:Lapp/vkcat/next/domain/history/HistoryCacheState;
     if-eqz v1, :reject
+    invoke-virtual {v1}, Lapp/vkcat/next/domain/history/HistoryCacheState;->getAccountActive()Z
+    move-result v2
+    if-eqz v2, :reject
     invoke-virtual {v1}, Lapp/vkcat/next/domain/history/HistoryCacheState;->getReady()Z
     move-result v2
     if-eqz v2, :reject
+    invoke-virtual {v1}, Lapp/vkcat/next/domain/history/HistoryCacheState;->getStorageFailed()Z
+    move-result v2
+    if-nez v2, :reject
     invoke-virtual {v1}, Lapp/vkcat/next/domain/history/HistoryCacheState;->getSettings()Lapp/vkcat/next/domain/history/HistorySettings;
     move-result-object v2
     if-eqz v2, :reject
@@ -183,9 +189,15 @@ cache_load_methods = r"""
     if-nez v0, :load_reject
     iget-object v0, p0, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->currentState:Lapp/vkcat/next/domain/history/HistoryCacheState;
     if-eqz v0, :load_reject
+    invoke-virtual {v0}, Lapp/vkcat/next/domain/history/HistoryCacheState;->getAccountActive()Z
+    move-result v1
+    if-eqz v1, :load_reject
     invoke-virtual {v0}, Lapp/vkcat/next/domain/history/HistoryCacheState;->getReady()Z
     move-result v1
     if-eqz v1, :load_reject
+    invoke-virtual {v0}, Lapp/vkcat/next/domain/history/HistoryCacheState;->getStorageFailed()Z
+    move-result v1
+    if-nez v1, :load_reject
     invoke-virtual {v0}, Lapp/vkcat/next/domain/history/HistoryCacheState;->getSettings()Lapp/vkcat/next/domain/history/HistorySettings;
     move-result-object v1
     if-eqz v1, :load_reject
