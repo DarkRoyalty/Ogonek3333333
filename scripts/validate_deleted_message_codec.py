@@ -27,6 +27,9 @@ required_java = (
     '"photo".equals(type)',
     '"doc".equals(type)',
     "MAX_ATTACHMENTS = 10",
+    "(!textPresent && attachments.isEmpty())",
+    "(textPresent && !textComplete)",
+    "(!textPresent && count==0)",
     "constructMessage(",
     "DeletedMessageSnapshotCodec",
 )
