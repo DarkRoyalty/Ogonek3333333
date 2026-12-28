@@ -185,9 +185,10 @@ public final class DeletedMessageSnapshotCodec {
         String ext=(String)value(a,"getDocumentExt");
         Float aspect=(Float)value(a,"getPhotoAspect");
         if ("photo".equals(type)) {
-            if (bytes!=null || ext!=null || stickerId!=null || stickerContext!=null
-                    || stickerProductId!=null || voice!=null || voiceAlt!=null
-                    || duration!=0 || round || (preview==null && url==null)) return null;
+            if (bytes!=null || ext!=null || (aspect!=null && aspect.floatValue()<=0f)
+                    || stickerId!=null || stickerContext!=null || stickerProductId!=null
+                    || voice!=null || voiceAlt!=null || duration!=0 || round
+                    || (preview==null && url==null)) return null;
         } else if ("doc".equals(type)) {
             if (preview!=null || aspect!=null || stickerId!=null || stickerContext!=null
                     || stickerProductId!=null || voice!=null || voiceAlt!=null
