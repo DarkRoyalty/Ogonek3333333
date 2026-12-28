@@ -177,8 +177,8 @@ def inject(text, anchor, block, label):
         raise SystemExit(f"Could not locate {label} insertion point: {anchor}")
     return text[:index] + block + "\n" + text[index:]
 
-cache_anchor = ".method private final boolean submit(Lkotlin/jvm/functions/Function0;)Z"
-live_anchor = ".method public final boolean history(Lapp/vkcat/next/domain/history/ReceivedMessageKey;"
+cache_anchor = ".method private final submit(Lkotlin/jvm/functions/Function0;)Z"
+live_anchor = ".method public final history(Lapp/vkcat/next/domain/history/ReceivedMessageKey;"
 cache_text = inject(cache_text, cache_anchor, cache_methods, "cache worker")
 live_text = inject(live_text, live_anchor, live_method, "live-history facade")
 cache.write_text(cache_text, encoding="utf-8")
