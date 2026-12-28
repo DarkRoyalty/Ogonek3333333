@@ -199,7 +199,7 @@ callback_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistor
 .field private final holder:Lapp/vkcat/next/ui/ChatHolder;
 .field private final message:Lapp/vkcat/next/domain/service/VkMessage;
 
-.method public constructor <init>(Lapp/vkcat/next/network/LiveReceivedHistory;Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;Lapp/vkcat/next/domain/history/MessageHistoryAccess;)V
+.method public <init>(Lapp/vkcat/next/network/LiveReceivedHistory;Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;Lapp/vkcat/next/domain/history/MessageHistoryAccess;)V
     .locals 0
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
     iput-object p1, p0, Lapp/vkcat/next/ui/DeletedMessageHistoryUi$Callback;->cache:Lapp/vkcat/next/network/LiveReceivedHistory;
@@ -314,10 +314,7 @@ restore_method = r"""
 .end method
 """
 if ".method public static replaceTimelineMessage(" not in ui_smali:
-    ui_smali = ui_smali.replace(".end method
-", ".end method
-
-" + restore_method, 1)
+    ui_smali = ui_smali.replace(".end method\n", ".end method\n\n" + restore_method, 1)
 
 (UI / "DeletedMessageHistoryUi$Callback.smali").write_text(callback_smali, encoding="utf-8")
 readCallback = r""".class public final Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;
