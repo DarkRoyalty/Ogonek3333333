@@ -63,7 +63,6 @@ for token in (
     "getAttachments()Ljava/util/List;",
     "Ljava/util/List;->size()I",
     "0xa",
-    "getFromHistoryPage()Z",
     "DeletedMessageSnapshotCodec;->encode(Ljava/lang/Object;Ljava/lang/Object;)[B",
     "DeletedSnapshotTextCallback",
     "DeletedSnapshotArchiveReader;->markDeleted(Ljava/lang/Object;Ljava/lang/Object;)V",
