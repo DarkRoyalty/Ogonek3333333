@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Extend the existing profile overflow using host callbacks only."""
 from pathlib import Path
+import re
 import sys
 
 ROOT = Path(sys.argv[1])
@@ -86,6 +87,32 @@ if "ProfileOverflowPhotosAction" not in method:
         1,
     )
     page = page[:start] + method + page[end:]
+
+# Ensure the Dialog survives the callback-register shuffle even when the action
+# rows were already injected by an earlier build of the base APK.
+start = page.index(".method private final overflow()V")
+end = page.index(".end method", start) + len(".end method")
+method = page[start:end]
+locals_match = re.search(r"(?m)^    \.locals \d+$", method)
+if not locals_match:
+    raise SystemExit("Could not locate overflow() local register declaration")
+method = method[:locals_match.start()] + "    .locals 11" + method[locals_match.end():]
+if "move-object v10, v2" not in method:
+    marker = "    :profile_overflow_no_search"
+    if marker not in method:
+        raise SystemExit("Could not locate Dialog preservation point in overflow()")
+    method = method.replace(marker, marker + "\\n    move-object v10, v2", 1)
+if "move-object v2, v10" not in method:
+    invoke = "invoke-static/range {v0 .. v7}, Lapp/vkcat/next/ui/UserProfilePageKt;->profileActionsBody("
+    pos = method.find(invoke)
+    if pos < 0:
+        raise SystemExit("Could not locate profileActionsBody range invoke for Dialog restore")
+    result_pos = method.find("    move-result-object v0", pos)
+    if result_pos < 0:
+        raise SystemExit("Could not locate profileActionsBody result for Dialog restore")
+    result_end = result_pos + len("    move-result-object v0")
+    method = method[:result_end] + "\\n    move-object v2, v10" + method[result_end:]
+page = page[:start] + method + page[end:]
 
 # 2) Extend the existing compact action sheet. Optional actions appear only when
 # the host supplied the corresponding callback.
