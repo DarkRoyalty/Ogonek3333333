@@ -169,7 +169,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c 4 work/YAGODKA-NEXT-test-signed.apk
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging work/YAGODKA-NEXT-test-signed.apk > work/report/final-badging.txt
           unzip -t work/YAGODKA-NEXT-test-signed.apk > work/report/zip-integrity.txt
-          unzip -l work/YAGODKA-NEXT-test-signed.apk | grep -E 'classes[0-9]*\.dex|report_paths' > work/report/injected-files.txt
+          unzip -l work/YAGODKA-NEXT-test-signed.apk | grep -E 'classes[0-9]*[.]dex|report_paths' > work/report/injected-files.txt
 
       - name: Upload signed test APK and reports
         uses: actions/upload-artifact@v4
