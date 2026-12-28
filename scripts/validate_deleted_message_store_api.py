@@ -12,6 +12,8 @@ checks={
 "write API":".method public final saveDeletedSnapshot(",
 "delete API":".method public final deleteDeletedSnapshot(",
 "read API":".method public final loadDeletedSnapshot(",
+"retention API":".method public final pruneDeletedSnapshots(J)V",
+"retention delete":"DELETE FROM deleted_messages WHERE captured_at < ?",
 "payload query":"SELECT payload FROM deleted_messages WHERE peer=? AND message_id=? AND kind=?",
 "payload size bound":"const v1, 0x40000",
 "account-local database accessor":"invoke-direct {p0}, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;->database()",
@@ -22,7 +24,7 @@ checks={
 missing=[name for name,needle in checks.items() if needle not in s]
 if missing:
  raise SystemExit("Missing deleted-message API checks: "+", ".join(missing))
-for name in ("saveDeletedSnapshot","loadDeletedSnapshot","deleteDeletedSnapshot"):
+for name in ("saveDeletedSnapshot","loadDeletedSnapshot","deleteDeletedSnapshot","pruneDeletedSnapshots"):
  if s.count(".method public final "+name+"(")!=1:
   raise SystemExit(f"{name} method is not unique")
 print("Deleted-message SQLite API static validation passed.")
