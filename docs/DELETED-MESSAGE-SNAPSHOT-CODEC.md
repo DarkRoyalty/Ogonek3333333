@@ -1,6 +1,6 @@
 # Deleted-message snapshot codec contract
 
-The APK patch pipeline now packages `DeletedMessageSnapshotCodec` into the injected DEX and wires it to live chat-row capture/readback. YDSN v2 is the current full-message format. The previous YGTX v1 text-only format remains read-compatible for snapshots already stored before this migration. No build or runtime verification has been performed for this integration.
+The APK patch pipeline now packages `DeletedMessageSnapshotCodec` into the injected DEX and wires it to live chat-row capture/readback. YDSN v3 is the current full-message format; the runtime decoder remains backward-compatible with v2. The previous YGTX v1 text-only format remains read-compatible for snapshots already stored before this migration. No build or runtime verification has been performed for this integration.
 
 ## Envelope
 
@@ -21,7 +21,7 @@ All integers are big-endian. Strings are UTF-8 with a 32-bit byte length, not Ja
 
 The runtime implementation is `deleted-message-runtime/src/app/vkcat/next/deleted/DeletedMessageSnapshotCodec.java`; the workflow compiles it with Java 8 compatibility and merges it into `classes5.dex` using D8. The offline implementation `scripts/deleted_snapshot_codec_reference.py` remains a format oracle and fixture generator.
 
-The exact YDSN v2 envelope is:
+The YDSN v2 envelope (still accepted by the decoder) is:
 
 - Header: `magic[4] = YDSN`, `version:u16 = 2`, `flags:u16 = 0`, `messageSectionLength:u32`.
 - Message section: `id:i64, cmid:i64, peerId:i64, fromId:i64, dateSeconds:i64, keyKind:u8`; then five one-byte booleans in order `outgoing, textPresent, textComplete, directionKnown, fromHistoryPage`; optional `randomId` (marker:u8, then i32 when present); optional `revision` (marker:u8, then i64 when present); and `text` (UTF-8 length:u32 followed by bytes).
@@ -43,7 +43,7 @@ The reconstructed APK's `VkMessage` constructor maps the first five longs to:
 
 It then stores direction, text, attachment type list, forwarded/reply flags, action type, unavailable/deleted flags, random ID, attachment objects, reply object, forwarded messages, text-present/text-complete flags, direction-known, revision, from-history-page, chat action, keyboard, edit-attachment references and compact-forward metadata.
 
-For YDSN version 2:
+For YDSN version 2 and later:
 - Persist the five identifiers/date values, outgoing flag, text, attachment type names, action type, random ID, text completeness/presence, direction-known, revision, and original list position in the database metadata.
 - Persist the complete top-level attachment records only for the allow-listed types below.
 - Reject unavailable messages, messages whose text is not complete, unknown direction, or invalid peer/message identifiers.
@@ -86,7 +86,7 @@ The reconstructed `VkAttachment` constructor has 30 parameters in this exact ord
 30. `poll:WallPoll?`
 
 
-For YDSN v2 the conservative allow-list is narrowed to:
+For YDSN v2 the conservative allow-list is narrowed to photo and document. YDSN v3 additionally supports standard stickers and voice notes as described below. The v2 allow-list is:
 - photo: `type/title/preview/url/reference/photoAspect`; all other fields must be default/null;
 - document: `type/title/url/reference/documentBytes/documentExt`; `preview` and `photoAspect` must be null, and all other fields must be default/null.
 
@@ -109,7 +109,7 @@ The local key is `ReceivedMessageKey(peerId, messageId, kind)`; `kind` is either
 
 ## Legacy text snapshot compatibility
 
-The APK patcher previously wrote a deliberately narrower `YGTX` v1 payload for text-only messages with no attachments. New captures use YDSN v2. This is a legacy compatibility format and is no longer written by the current capture path.
+The APK patcher previously wrote a deliberately narrower `YGTX` v1 payload for text-only messages with no attachments. New captures use YDSN v3. This is a legacy compatibility format and is no longer written by the current capture path.
 
 - Bytes 0..3: ASCII `YGTX`.
 - Byte 4: version `1`.
@@ -117,18 +117,32 @@ The APK patcher previously wrote a deliberately narrower `YGTX` v1 payload for t
 - The capture path rejects deleted/unavailable/incomplete messages, messages not marked as loaded history, messages with unknown direction, empty text, text larger than the storage bound, and every message containing one or more attachments.
 - The database row's `attachment_count` is therefore always zero for this interim path.
 - Readback checks the envelope magic/version and current holder-to-message identity. The worker bridge rejects stale account/cache generations before delivering bytes.
-- The callback retains this format as a backward-compatible fallback. It restores only the text view and never reconstructs attachments. New YDSN v2 payloads are decoded into a complete `VkMessage` and replace the immutable timeline item at the same adapter position, subject to the holder identity guard.
+- The callback retains this format as a backward-compatible fallback. It restores only the text view and never reconstructs attachments. New YDSN v3 payloads are decoded into a complete `VkMessage` and replace the immutable timeline item at the same adapter position, subject to the holder identity guard.
+
+## YDSN version 3 attachment extensions
+
+The envelope header remains the same and stores codec version 3. The decoder accepts both v2 and v3; v2 attachment records retain their original layout. In v3 each attachment record appends:
+
+- `duration:i32, round:u8` for the native attachment timing/round flag;
+- nullable `stickerId:i64` and `stickerProductId:i64`;
+- optional `StickerImageContext` containing nullable `configId:i64` and `version:i64`;
+- optional voice metadata: nullable ID/owner ID, bounded waveform samples (0–255), nullable transcript, transcript-state enum, optional transcript error and update timestamp;
+- nullable alternate voice URL.
+
+Standard `sticker` attachments require a sticker ID and a usable preview or URL; image configuration context is retained when present so the existing sticker image renderer can resolve the correct variant. UGC sticker objects remain rejected because their identity/availability models require a separate verified reconstruction path.
+
+Voice notes are accepted only for the exact `audio_message` attachment type, with `VkVoiceMetadata` and at least one safe primary/alternate media URL. The original duration, round flag, waveform, transcript metadata and URLs are preserved so the existing voice row binding can reconstruct its clip. This stores voice metadata, not an offline copy of the audio bytes; playback still depends on an available source URL.
 
 ## Runtime integration and current limitations
 
 - The chat adapter invokes the snapshot capture hook for eligible, non-deleted messages. Capture requires complete text, known direction, history-page provenance, and a valid message key; the codec rejects unsupported message structures and unsupported attachment types rather than silently dropping them.
 - The worker bridge writes/reads the payload on the account-scoped history worker. It rechecks active account/cache generation and the save-deleted preference around asynchronous delivery.
 - On readback, the callback verifies the holder still contains the same deleted message, decodes YDSN v2 against the exact peer/message/key-kind tuple, and asks the conversation page to replace that timeline item in place. The restored model is a local reconstructed copy; it does not undelete anything on VK servers.
-- YDSN v2 supports only photo and document attachments. Music, video, stickers, voice, location, poll, nested replies/forwards, actions, and keyboards are intentionally rejected. A photo must have at least one usable preview/full URL. Attachment URLs are restricted to HTTP(S) and credential-like query keys are rejected; opaque attachment references use a conservative identifier allow-list.
-- Photo/document records preserve attachment model metadata and safe HTTP(S) references; they do not download or embed the original media file bytes. Rendering/download therefore still depends on the preserved URL/reference remaining available. Expired or revoked URLs cannot be reconstructed locally by this codec.
+- YDSN v3 supports photo, document, standard sticker, and voice-note (`audio_message`) attachments. Music, video, location, poll, UGC stickers, nested replies/forwards, actions, and keyboards remain intentionally rejected. A photo must have at least one usable preview/full URL. Attachment URLs are restricted to HTTP(S) and credential-like query keys are rejected; opaque attachment references use a conservative identifier allow-list.
+- Photo/document/sticker/voice records preserve supported attachment model metadata and safe HTTP(S) references; they do not download or embed original media file bytes. Rendering/download therefore still depends on the preserved URL/reference remaining available. Expired or revoked URLs cannot be reconstructed locally by this codec.
 - The current chat hook restores a tombstone row already present in the conversation timeline. It does not intercept VK's server-side delete operation or synthesize a row if a later history refresh removes the message entirely. YAGODKA has no verified equivalent of VK's internal `MsgDeleteLpTask` pipeline, so this limitation remains explicit rather than claiming VTosters' local-database deletion suppression.
 - Messages not marked `fromHistoryPage`, with incomplete text or unknown direction, are not captured by this path. Such rows remain outside deleted-message restoration until their provenance/metadata is available.
-- Legacy YGTX rows remain readable. The SQLite insert-select migration upgrades a row only when its stored snapshot version is older than v2: YGTX v1 is upgraded to YDSN v2, while an existing YDSN v2 first capture is preserved on repeated RecyclerView binds. The SQL avoids newer UPSERT syntax for compatibility with older Android SQLite versions.
+- Legacy YGTX rows remain readable. The SQLite insert-select migration upgrades a row only when its stored snapshot version is older than v3: YGTX v1 and YDSN v2 are upgraded to YDSN v3, while an existing YDSN v2 first capture is preserved on repeated RecyclerView binds. The SQL avoids newer UPSERT syntax for compatibility with older Android SQLite versions.
 - This integration is source-level only at this point. No Gradle/APK build, static validator, unit test, or device test has been run, so DEX packaging, reflection signatures, and end-to-end rendering remain unverified.
 
 ## Reconstruction and identity
