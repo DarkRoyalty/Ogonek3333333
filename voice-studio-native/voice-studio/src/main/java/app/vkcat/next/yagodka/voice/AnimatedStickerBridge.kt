@@ -68,7 +68,11 @@ object AnimatedStickerBridge {
             if (previous?.key == key) {
                 val current = view.drawable as? AnimatedImageDrawable
                 if (current != null) {
-                    if (view.isAttachedToWindow && view.isShown && !current.isRunning) current.start()
+                    if (view.isAttachedToWindow && view.isShown) {
+                        if (!current.isRunning) current.start()
+                    } else {
+                        current.stop()
+                    }
                     return true
                 }
             }
@@ -95,6 +99,9 @@ object AnimatedStickerBridge {
             ?: 256
 
         return ImageDecoder.decodeDrawable(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) { decoder, info, _ ->
+            require(info.size.width.toLong() * info.size.height.toLong() <= 80_000_000L) {
+                "Animated sticker exceeds the image pixel limit."
+            }
             val largest = maxOf(info.size.width, info.size.height)
             var sample = 1
             while (largest / sample > side * 2 && sample < 64) sample *= 2
