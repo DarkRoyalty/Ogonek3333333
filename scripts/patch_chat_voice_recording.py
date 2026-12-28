@@ -60,6 +60,72 @@ if "VoiceStudioRecordingBridge;->start(" not in adapter:
     if adapter.count(start_anchor) != 1:
         raise SystemExit(f"NativeRecordingAdapter MIC-start anchor must occur once, found {adapter.count(start_anchor)}")
     adapter = adapter.replace(start_anchor, start_replacement, 1)
+# The original base APK still contains the legacy finish/cancel methods. Route
+# finish through the bridge (which falls back to the original synthetic finish
+# lambda on API 26-28), and cancel through the bridge without touching video.
+def find_method_bounds(source: str, name: str, descriptor: str):
+    lines = source.splitlines(keepends=True)
+    offsets = []
+    pos = 0
+    for line in lines:
+        if line.startswith(".method ") and line.rstrip().endswith(" " + name + descriptor):
+            offsets.append(pos)
+        pos += len(line)
+    if len(offsets) != 1:
+        raise SystemExit(
+            f"Expected exactly one NativeRecordingAdapter.{name}{descriptor}, found {len(offsets)}"
+        )
+    start = offsets[0]
+    end = source.find(".end method", start)
+    if end < 0:
+        raise SystemExit(f"Malformed NativeRecordingAdapter.{name}{descriptor}")
+    return start, end + len(".end method")
+
+finish_descriptor = "(Lkotlin/jvm/functions/Function1;)V"
+finish_start, finish_end = find_method_bounds(adapter, "finish", finish_descriptor)
+finish_header = adapter[finish_start:adapter.find("\n", finish_start)]
+finish_bridge = (
+    finish_header + "\n"
+    "    .locals 0\n"
+    "    invoke-static {p0, p1}, "
+    "Lapp/vkcat/next/yagodka/voice/VoiceStudioRecordingBridge;->finish("
+    "Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)V\n"
+    "    return-void\n"
+    ".end method"
+)
+adapter = adapter[:finish_start] + finish_bridge + adapter[finish_end:]
+
+def inject_bridge_call(source: str, name: str, descriptor: str, invoke: str) -> str:
+    start, end = find_method_bounds(source, name, descriptor)
+    method = source[start:end]
+    if invoke in method:
+        return source
+    lines = method.splitlines(keepends=True)
+    directive_index = next(
+        (i for i, line in enumerate(lines)
+         if line.strip().startswith(".locals ") or line.strip().startswith(".registers ")),
+        None,
+    )
+    if directive_index is None:
+        raise SystemExit(f"Missing register declaration in NativeRecordingAdapter.{name}{descriptor}")
+    lines.insert(directive_index + 1, "    " + invoke + "\n")
+    replacement = "".join(lines)
+    return source[:start] + replacement + source[end:]
+
+adapter = inject_bridge_call(
+    adapter, "cancel", "()V",
+    "invoke-static {p0}, Lapp/vkcat/next/yagodka/voice/VoiceStudioRecordingBridge;->cancel(Ljava/lang/Object;)V",
+)
+adapter = inject_bridge_call(
+    adapter, "close", "()V",
+    "invoke-static {p0}, Lapp/vkcat/next/yagodka/voice/VoiceStudioRecordingBridge;->cancel(Ljava/lang/Object;)V",
+)
+adapter = inject_bridge_call(
+    adapter, "release", "(Z)V",
+    "invoke-static {p0}, Lapp/vkcat/next/yagodka/voice/VoiceStudioRecordingBridge;->cancel(Ljava/lang/Object;)V",
+)
+write(ADAPTER, adapter)
+
 write(ADAPTER, adapter)
 
 
@@ -180,8 +246,8 @@ adapter = ROOT / "smali_classes2/app/vkcat/next/recording/NativeRecordingAdapter
 adapter_text = read(adapter)
 for required in (
     "VoiceStudioRecordingBridge;->start(",
-    "VoiceStudioRecordingBridge;->finish(",
-    "VoiceStudioRecordingBridge;->cancel(",
+    "VoiceStudioRecordingBridge;->finish(Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)V",
+    "VoiceStudioRecordingBridge;->cancel(Ljava/lang/Object;)V",
 ):
     if required not in adapter_text:
         raise SystemExit(f"Shared Voice Studio chat pipeline hook is missing: {required}")
