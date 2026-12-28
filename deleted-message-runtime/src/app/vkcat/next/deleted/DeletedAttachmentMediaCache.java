@@ -247,7 +247,7 @@ public final class DeletedAttachmentMediaCache {
             final String account=account(live);
             if(account==null) return;
             final Object context=field(page,"host").get(page);
-            final File root=new File((File)invoke(context,"getFilesDir"),"yagodka_deleted_media/"+sha256(account));
+            final File root=new File((File)invoke(context,"getNoBackupFilesDir"),"yagodka_deleted_media/"+sha256(account));
             if(!DISABLED_ACCOUNTS.add(account)) return;
             String prefix=account+"\\n";
             for(String key:new ArrayList<String>(URL_FILES.keySet())) {
