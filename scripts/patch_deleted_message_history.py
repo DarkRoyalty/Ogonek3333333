@@ -251,8 +251,6 @@ if "YAGODKA_DELETED_HISTORY_ROW_REFRESH" not in page:
     invoke-virtual {v0}, Lapp/vkcat/next/network/LiveReceivedHistory;->capture()Lapp/vkcat/next/domain/history/HistoryTicket;
     move-result-object v1
     if-eqz v1, :yagodka_history_done
-    const/4 v2, 0x1
-    iput-boolean v2, p0, Lapp/vkcat/next/ui/LiveConversationPage;->historyCaptureEnabled:Z
     iget-object v2, p0, Lapp/vkcat/next/ui/LiveConversationPage;->live:Lapp/vkcat/next/network/LiveMessagesController;
     invoke-virtual {v2}, Lapp/vkcat/next/network/LiveMessagesController;->getMessages()Ljava/util/List;
     move-result-object v2
@@ -261,6 +259,10 @@ if "YAGODKA_DELETED_HISTORY_ROW_REFRESH" not in page:
     const/16 v5, 0x8
     const/4 v6, 0x0
     invoke-static/range {v0 .. v6}, Lapp/vkcat/next/network/LiveReceivedHistory;->receiveMessages$default(Lapp/vkcat/next/network/LiveReceivedHistory;Lapp/vkcat/next/domain/history/HistoryTicket;Ljava/util/List;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Z
+    move-result v1
+    if-eqz v1, :yagodka_history_reset
+    const/4 v1, 0x1
+    iput-boolean v1, p0, Lapp/vkcat/next/ui/LiveConversationPage;->historyCaptureEnabled:Z
     goto :yagodka_history_done
 
     :yagodka_history_reset
