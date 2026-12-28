@@ -6,8 +6,9 @@ import sys
 root=Path(sys.argv[1]).resolve()
 remote=root/"smali_classes2/app/vkcat/next/network/RemoteImages.smali"
 documents=root/"smali_classes2/app/vkcat/next/ui/ChatDocumentFiles.smali"
-if not remote.is_file() or not documents.is_file():
-    raise SystemExit("Missing RemoteImages or ChatDocumentFiles smali class.")
+voice=root/"smali_classes2/app/vkcat/next/voice/VoiceMediaUrl$Companion.smali"
+if not remote.is_file() or not documents.is_file() or not voice.is_file():
+    raise SystemExit("Missing RemoteImages, ChatDocumentFiles, or VoiceMediaUrl smali class.")
 
 source=remote.read_text(encoding="utf-8")
 marker="# yagodka_deleted_media_local_fallback_v1"
@@ -89,4 +90,41 @@ if doc_marker not in doc_source:
     doc_source=doc_source[:start]+method+doc_source[end:]
     documents.write_text(doc_source,encoding="utf-8")
 
-print("Installed private local-file fallback for chat photos/stickers and document opening.")
+voice_source=voice.read_text(encoding="utf-8")
+voice_marker="# yagodka_deleted_media_voice_fallback_v1"
+if voice_marker not in voice_source:
+    method_token=".method public final fromApi(Ljava/lang/String;)Lapp/vkcat/next/voice/VoiceMediaUrl;"
+    start=voice_source.find(method_token)
+    if start<0:
+        raise SystemExit("Could not locate VoiceMediaUrl.Companion.fromApi().")
+    end=voice_source.find(".end method",start)
+    if end<0:
+        raise SystemExit("Could not locate end of VoiceMediaUrl.Companion.fromApi().")
+    end+=len(".end method")
+    method=voice_source[start:end]
+    method=method.replace("    .locals 1","    .locals 4",1)
+    anchor="""    .line 25
+    sget-object v0, Lapp/vkcat/next/domain/music/PlayableAudioUrl;->Companion:Lapp/vkcat/next/domain/music/PlayableAudioUrl$Companion;"""
+    replacement="""    # yagodka_deleted_media_voice_fallback_v1
+    invoke-static {p1}, Lapp/vkcat/next/deleted/DeletedAttachmentMediaCache;->localFile(Ljava/lang/String;)Ljava/io/File;
+    move-result-object v0
+    if-eqz v0, :yagodka_remote_voice_url
+    invoke-virtual {v0}, Ljava/io/File;->toURI()Ljava/net/URI;
+    move-result-object v0
+    new-instance v1, Lapp/vkcat/next/voice/VoiceMediaUrl;
+    const/4 v2, 0x0
+    const/4 v3, 0x0
+    invoke-direct {v1, v0, v2, v3}, Lapp/vkcat/next/voice/VoiceMediaUrl;-><init>(Ljava/net/URI;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+    return-object v1
+
+    :yagodka_remote_voice_url
+    .line 25
+    sget-object v0, Lapp/vkcat/next/domain/music/PlayableAudioUrl;->Companion:Lapp/vkcat/next/domain/music/PlayableAudioUrl$Companion;"""
+    if method.count(anchor)!=1:
+        raise SystemExit("Expected one VoiceMediaUrl remote-source branch.")
+    method=method.replace(anchor,replacement,1)
+    voice_source=voice_source[:start]+method+voice_source[end:]
+    voice.write_text(voice_source,encoding="utf-8")
+
+print("Installed local-file fallback for photos/stickers, documents, and voice notes.")
+
