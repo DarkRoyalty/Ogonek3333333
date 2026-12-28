@@ -26,17 +26,11 @@ regular = """    :favorites_regular_pack
     .line 118
     invoke-virtual {v14}, Lapp/vkcat/next/domain/stickers/ChatStickerPack;->getStickers()Ljava/util/List;"""
 
-if (
-    "    .locals 16\n" in method
-    and capture in method
-    and regular in method
-):
+if ".locals 15" not in method:
+    raise SystemExit("Unexpected ChatStickerPanel.render locals declaration")
+if capture in method and regular in method:
     print("ChatStickerPanel selected-pack register fix already present.")
     raise SystemExit(0)
-
-if "    .locals 15\n" not in method:
-    raise SystemExit("Unexpected ChatStickerPanel.render locals declaration")
-method = method.replace("    .locals 15\n", "    .locals 16\n", 1)
 
 needle = """    :goto_e
     iget-wide v6, p0, Lapp/vkcat/next/ui/ChatStickerPanel;->selectedPack:J"""
@@ -57,4 +51,4 @@ method = method.replace(needle, regular, 1)
 
 source = source[:start] + method + source[end:]
 path.write_text(source, encoding="utf-8")
-print("Preserved selected ChatStickerPack in v14 before v6 is reused by Favorites selection logic.")
+print("Preserved selected ChatStickerPack in v14 without shifting parameter registers.")
