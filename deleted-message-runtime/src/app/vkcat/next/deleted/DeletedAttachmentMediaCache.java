@@ -24,6 +24,7 @@ public final class DeletedAttachmentMediaCache {
     private static final Map<String,AtomicLong> MESSAGE_BYTES = new ConcurrentHashMap<String,AtomicLong>();
     private static final Set<String> MESSAGE_SCANNED = Collections.newSetFromMap(new ConcurrentHashMap<String,Boolean>());
     private static final Map<String,AtomicLong> ACCOUNT_BYTES = new ConcurrentHashMap<String,AtomicLong>();
+    private static final Map<String,AtomicLong> ACCOUNT_GENERATIONS = new ConcurrentHashMap<String,AtomicLong>();
     private static final Set<String> ACCOUNT_SCANNED = Collections.newSetFromMap(new ConcurrentHashMap<String,Boolean>());
     private static volatile String activeAccount;
     private static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(2,new ThreadFactory() {
@@ -49,9 +50,8 @@ public final class DeletedAttachmentMediaCache {
         try {
             if(live==null || key==null || message==null || context==null) return;
             String account=account(live);
-            if(account==null || account.length()==0) return;
+            if(account==null || account.length()==0 || DISABLED_ACCOUNTS.contains(account)) return;
             activeAccount=account;
-            DISABLED_ACCOUNTS.remove(account);
             File root=new File((File)invoke(context,"getNoBackupFilesDir"),"yagodka_deleted_media/"+sha256(account));
             if(!root.exists() && !root.mkdirs()) return;
             long peer=number(key,"getPeerId"), messageId=number(key,"getMessageId");
@@ -90,6 +90,8 @@ public final class DeletedAttachmentMediaCache {
     private static void schedule(final File root,final String account,final String messageKey,
             long peer,long messageId,int kind,int index,final String rawUrl,final String type) {
         if(!safeUrl(rawUrl)) return;
+        if(DISABLED_ACCOUNTS.contains(account)) return;
+        final long accountGeneration=generationFor(account);
         final String lookup=account+"\\n"+rawUrl;
         final String id=messageKey+":"+index+":"+sha256(rawUrl);
         final String messagePrefix=sha256(messageKey).substring(0,20);
@@ -131,9 +133,9 @@ public final class DeletedAttachmentMediaCache {
                 long reservedBytes=0;
                 long reservedAccountBytes=0;
                 try {
-                    if(DISABLED_ACCOUNTS.contains(account)) return;
+                    if(!generationMatches(account,accountGeneration)) return;
                     byte[] bytes=download(rawUrl,type);
-                    if(DISABLED_ACCOUNTS.contains(account) || bytes==null || bytes.length==0 || bytes.length>MAX_ATTACHMENT) return;
+                    if(!generationMatches(account,accountGeneration) || bytes==null || bytes.length==0 || bytes.length>MAX_ATTACHMENT) return;
                     long total=used.addAndGet(bytes.length);
                     if(total>MAX_MESSAGE) {
                         used.addAndGet(-bytes.length);
@@ -147,11 +149,11 @@ public final class DeletedAttachmentMediaCache {
                     }
                     reservedBytes=bytes.length;
                     reservedAccountBytes=bytes.length;
-                    if(DISABLED_ACCOUNTS.contains(account)) return;
+                    if(!generationMatches(account,accountGeneration)) return;
                     File temp=new File(target.getParentFile(),target.getName()+".tmp");
                     FileOutputStream out=new FileOutputStream(temp);
                     try { out.write(bytes); out.getFD().sync(); } finally { out.close(); }
-                    if(DISABLED_ACCOUNTS.contains(account)) { temp.delete(); return; }
+                    if(!generationMatches(account,accountGeneration)) { temp.delete(); return; }
                     if(target.exists()) target.delete();
                     if(!temp.renameTo(target)) temp.delete();
                     else target.setLastModified(System.currentTimeMillis());
@@ -265,6 +267,7 @@ public final class DeletedAttachmentMediaCache {
             File base=database.getParentFile().getParentFile();
             final File root=new File(base,"yagodka_deleted_media/"+sha256(account));
             if(!DISABLED_ACCOUNTS.add(account)) return;
+            generationFor(account).incrementAndGet();
             String prefix=account+"\\n";
             for(String key:new ArrayList<String>(URL_FILES.keySet())) {
                 if(key.startsWith(prefix)) URL_FILES.remove(key);
@@ -273,7 +276,7 @@ public final class DeletedAttachmentMediaCache {
             final String accountKey=account;
             EXECUTOR.execute(new Runnable() {
                 @Override public void run() {
-                    if(DISABLED_ACCOUNTS.contains(accountKey)) deleteTree(root);
+                    deleteTree(root);
                     for(String key:new ArrayList<String>(MESSAGE_BYTES.keySet())) {
                         if(key.startsWith(accountKey+":")) MESSAGE_BYTES.remove(key);
                     }
@@ -282,6 +285,7 @@ public final class DeletedAttachmentMediaCache {
                     }
                     ACCOUNT_BYTES.remove(accountKey);
                     ACCOUNT_SCANNED.remove(accountKey);
+                    DISABLED_ACCOUNTS.remove(accountKey);
                 }
             });
         } catch(Throwable ignored) { }
@@ -301,7 +305,7 @@ public final class DeletedAttachmentMediaCache {
             if(account.equals(activeAccount)) activeAccount=null;
             EXECUTOR.execute(new Runnable() {
                 @Override public void run() {
-                    if(DISABLED_ACCOUNTS.contains(account)) deleteTree(root);
+                    deleteTree(root);
                     for(String key:new ArrayList<String>(MESSAGE_BYTES.keySet())) {
                         if(key.startsWith(account+":")) MESSAGE_BYTES.remove(key);
                     }
@@ -310,9 +314,22 @@ public final class DeletedAttachmentMediaCache {
                     }
                     ACCOUNT_BYTES.remove(account);
                     ACCOUNT_SCANNED.remove(account);
+                    DISABLED_ACCOUNTS.remove(account);
                 }
             });
         } catch(Throwable ignored) { }
+    }
+
+    private static AtomicLong generationFor(String account) {
+        AtomicLong value=ACCOUNT_GENERATIONS.get(account);
+        if(value!=null) return value;
+        AtomicLong fresh=new AtomicLong();
+        AtomicLong prior=ACCOUNT_GENERATIONS.putIfAbsent(account,fresh);
+        return prior==null?fresh:prior;
+    }
+
+    private static boolean generationMatches(String account,long expected) {
+        return !DISABLED_ACCOUNTS.contains(account) && generationFor(account).get()==expected;
     }
 
     private static void deleteTree(File file) {
