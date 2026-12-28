@@ -13,7 +13,7 @@ end = page.index(".end method", start) + len(".end method")
 overflow = page[start:end]
 
 checks = {
-    "overflow uses a safe local-register count": ".locals 10" in overflow,
+    "overflow preserves the Dialog in a dedicated local register": ".locals 11" in overflow and "move-object v10, v2" in overflow and "move-object v2, v10" in overflow,
     "overflow avoids out-of-range v16/v17 registers": "v16" not in overflow and "v17" not in overflow,
     "profile action arguments are packed into a valid range": "invoke-static/range {v0 .. v7}" in overflow,
     "optional notification callback is initialized when absent": "move-object v6, v8" in overflow,
