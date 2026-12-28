@@ -32,7 +32,10 @@ public final class DeletedSnapshotArchiveReader {
             @Override public void run() {
                 try {
                     Object db = database(live, account);
-                    if (db == null || !account.equals(account(live))) return;
+                    if (db == null || !account.equals(account(live))) {
+                        RESTORE_PENDING.remove(page);
+                        return;
+                    }
                     long now = System.currentTimeMillis();
                     String sql = "INSERT OR REPLACE INTO deleted_message_marks(peer,message_id,kind,deleted_at) "
                             + "SELECT ?,?,?,? WHERE EXISTS (SELECT 1 FROM deleted_messages "
