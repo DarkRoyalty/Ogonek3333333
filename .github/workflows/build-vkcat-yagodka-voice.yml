@@ -94,13 +94,19 @@ jobs:
           CORE_AAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/androidx.core/core/1.13.1" -name '*.aar' -type f | head -1)"
           KOTLIN_JAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21" -name '*.jar' -type f | head -1)"
           RNNOISE_AAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/cn.enaium.rnnoise/rnnoise-kmp-android/1.0.2-fixed.0.2.0" -name '*.aar' -type f | head -1)"
-          SHERPA_AAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/com.github.k2-fsa/sherpa-onnx/v2.0.4" -name '*.aar' -type f | head -1)"
+          SHERPA_ARTIFACT="$(find "$HOME/.gradle/caches/modules-2/files-2.1/com.github.k2-fsa/sherpa-onnx/v2.0.4" -type f \\( -name '*.aar' -o -name '*.jar' \\) | head -1)"
+          echo "DIAG: RNNoise artifact: $RNNOISE_AAR"
+          echo "DIAG: sherpa-onnx artifact: ${SHERPA_ARTIFACT:-<missing>}"
           test -s "$RNNOISE_AAR"
-          test -s "$SHERPA_AAR"
-          unzip -p "$SHERPA_AAR" classes.jar > work/module/sherpa-onnx.jar
+          test -s "$SHERPA_ARTIFACT"
+          if [[ "$SHERPA_ARTIFACT" == *.aar ]]; then
+            unzip -p "$SHERPA_ARTIFACT" classes.jar > work/module/sherpa-onnx.jar
+          else
+            cp "$SHERPA_ARTIFACT" work/module/sherpa-onnx.jar
+          fi
           test -s work/module/sherpa-onnx.jar
           mkdir -p work/native/lib work/sherpa
-          unzip -oq "$SHERPA_AAR" 'jni/*' -d work/sherpa
+          unzip -oq "$SHERPA_ARTIFACT" 'jni/*' -d work/sherpa
           cp -a work/sherpa/jni/. work/native/lib/
           unzip -p "$RNNOISE_AAR" classes.jar > work/module/rnnoise-kmp.jar
           test -s work/module/rnnoise-kmp.jar
