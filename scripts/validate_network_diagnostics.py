@@ -40,6 +40,14 @@ for forbidden in ("WifiManager", "connectionInfo", "getBSSID", "getSSID", "InetA
     if forbidden in kotlin:
         raise SystemExit(f"Network diagnostics must not collect network identifiers or addresses: {forbidden}")
 
+tests = Path("voice-studio-native/voice-studio/src/test/java/app/vkcat/next/yagodka/voice/NetworkDiagnosticsScreenTest.kt")
+if not tests.is_file():
+    raise SystemExit("Network diagnostics regression tests are missing")
+test_source = tests.read_text(encoding="utf-8")
+for case in ("vpnTakesPrecedenceOverUnderlyingTransport", "recognizesWifiAndCellularNetworks", "internetAndValidationAreReportedSeparately"):
+    if case not in test_source:
+        raise SystemExit(f"Network diagnostics regression test is missing: {case}")
+
 workflow = Path(".github/workflows/build-vkcat-yagodka-voice.yml").read_text(encoding="utf-8")
 if "python scripts/patch_network_diagnostics.py work/decoded" not in workflow:
     raise SystemExit("Network diagnostics patcher is not wired into the APK pipeline")
