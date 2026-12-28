@@ -13,7 +13,7 @@ if start < 0 or end < 0:
 method = source[start:end]
 required = [
     "    .locals 16",
-    "    move-object v15, v6\n\n    goto :goto_e",
+    "    move-result-object v6\n\n    move-object v15, v6",
     "    :cond_17\n    move-object v15, v4",
     "    :goto_e\n    check-cast v15, Lapp/vkcat/next/domain/stickers/ChatStickerPack;",
     "invoke-virtual {v15}, Lapp/vkcat/next/domain/stickers/ChatStickerPack;->getStickers()Ljava/util/List;",
