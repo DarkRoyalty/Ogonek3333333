@@ -73,14 +73,14 @@ ui_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistoryUi;
     invoke-virtual {v4, v5}, Landroid/widget/TextView;->setTextColor(I)V
     const/high16 v5, 0x41a00000    # 20.0f
     invoke-virtual {v4, v5}, Landroid/widget/TextView;->setTextSize(F)V
-    const v5, 0x800005
+    const v5, 0x800055
     invoke-virtual {v4, v5}, Landroid/widget/TextView;->setGravity(I)V
 
     new-instance v5, Landroid/widget/LinearLayout$LayoutParams;
     const/4 v6, -0x2
     const/4 v7, -0x2
     invoke-direct {v5, v6, v7}, Landroid/widget/LinearLayout$LayoutParams;-><init>(II)V
-    const v6, 0x800005
+    const v6, 0x800055
     iput v6, v5, Landroid/widget/LinearLayout$LayoutParams;->gravity:I
     invoke-virtual {v3, v4, v5}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
 
