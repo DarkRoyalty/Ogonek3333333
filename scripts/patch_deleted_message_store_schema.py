@@ -52,7 +52,7 @@ insert = r"""
     invoke-virtual {v0, v1}, Landroid/database/sqlite/SQLiteDatabase;->execSQL(Ljava/lang/String;)V
 """
 
-method = method.replace(anchor, insert + "\n" + anchor, 1)
+method = method.replace(anchor, anchor + "\n" + insert, 1)
 updated = source[:start] + method + source[end:]
 DB.write_text(updated, encoding="utf-8")
 print("Installed account-scoped deleted_messages table and ordering/retention indexes.")
