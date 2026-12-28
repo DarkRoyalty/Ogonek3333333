@@ -125,7 +125,7 @@ jobs:
           matches = [i for i in range(start + 1, end) if re.match(r"^\s+versionCode:", lines[i])]
           if len(matches) != 1:
               raise SystemExit(f"Expected one versionCode in versionInfo, found {len(matches)}")
-          lines[matches[0]] = "  versionCode: '12'"
+          lines[matches[0]] = "  versionCode: 12"
           metadata.write_text("\n".join(lines) + "\n", encoding="utf-8")
           print("Patched apktool.yml versionCode to 12.")
           PY
