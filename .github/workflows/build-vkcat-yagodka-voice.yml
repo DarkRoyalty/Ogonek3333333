@@ -220,6 +220,7 @@ jobs:
           # Connect the existing received-history store to deleted rows in live conversations.
           python scripts/patch_deleted_message_history.py work/decoded
           python scripts/validate_deleted_message_history.py work/decoded
+          python scripts/validate_deleted_message_codec.py
           # Add the account-scoped SQLite table for complete deleted-message snapshots.
           python scripts/patch_deleted_message_store_schema.py work/decoded
           python scripts/validate_deleted_message_store_schema.py work/decoded
