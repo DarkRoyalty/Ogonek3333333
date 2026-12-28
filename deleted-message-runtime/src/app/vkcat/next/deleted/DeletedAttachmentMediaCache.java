@@ -123,9 +123,11 @@ public final class DeletedAttachmentMediaCache {
                         return;
                     }
                     reservedBytes=bytes.length;
+                    if(DISABLED_ACCOUNTS.contains(account)) return;
                     File temp=new File(target.getParentFile(),target.getName()+".tmp");
                     FileOutputStream out=new FileOutputStream(temp);
                     try { out.write(bytes); out.getFD().sync(); } finally { out.close(); }
+                    if(DISABLED_ACCOUNTS.contains(account)) { temp.delete(); return; }
                     if(target.exists()) target.delete();
                     if(!temp.renameTo(target)) temp.delete();
                     else target.setLastModified(System.currentTimeMillis());
