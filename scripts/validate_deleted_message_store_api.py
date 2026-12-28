@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+"""Static checks for deleted-message SQLite snapshot APIs."""
+from pathlib import Path
+import sys
+
+root=Path(sys.argv[1]).resolve()
+p=root/"smali_classes2/app/vkcat/next/storage/SqliteReceivedHistoryDisk.smali"
+if not p.is_file():
+ raise SystemExit(f"Missing SQLite history class: {p}")
+s=p.read_text(encoding="utf-8")
+checks={
+"write API":".method public final saveDeletedSnapshot(",
+"delete API":".method public final deleteDeletedSnapshot(",
+"payload size bound":"const v1, 0x40000",
+"account-local database accessor":"invoke-direct {p0}, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;->database()",
+"replace semantics":"INSERT OR REPLACE INTO deleted_messages",
+"delete by composite key":"DELETE FROM deleted_messages WHERE peer=? AND message_id=? AND kind=?",
+"snapshot version":"snapshot_version,attachment_count,payload",
+}
+missing=[name for name,needle in checks.items() if needle not in s]
+if missing:
+ raise SystemExit("Missing deleted-message API checks: "+", ".join(missing))
+for name in ("saveDeletedSnapshot","deleteDeletedSnapshot"):
+ if s.count(".method public final "+name+"(")!=1:
+  raise SystemExit(f"{name} method is not unique")
+print("Deleted-message SQLite API static validation passed.")
