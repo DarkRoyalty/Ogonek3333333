@@ -28,7 +28,7 @@ if rows[0][3] != "voice_studio":
 known_routes = {
     "diagnostics", "cache", "vk_help", "chats", "vk_settings",
     "vk_account", "accounts", "vk_appearance", "vk_about", "vk_privacy", "vk_blocked",
-    "network", "appearance", "integrations", "android_locale",
+    "network", "appearance", "integrations", "android_locale", "android_app_info",
 }
 for title, subtitle, icon, route in rows[1:]:
     if route not in known_routes:
@@ -42,6 +42,9 @@ expected_descriptions = {
     "Мульти": "Добавление, переключение и удаление сохранённых аккаунтов",
     "Начать заново/Сменить профиль": "Выбрать другой сохранённый аккаунт",
     "Сменить регион": "Язык приложения в Android 13+; регион устройства — в настройках системы",
+    "Настройки": "Уведомления, профиль и параметры приложения",
+    "Мессенджер": "Открыть список диалогов и переписку",
+    "Информация": "Разрешения и сведения об установленном приложении",
 }
 for title, description in expected_descriptions.items():
     if not any(row[0] == title and row[1] == description for row in rows):
@@ -58,7 +61,7 @@ if missing_symbols:
     raise SystemExit("Unknown settings icons: " + ", ".join(missing_symbols))
 main_activity = Path("reconstruction/yagodka-next/apktool/smali_classes2/app/vkcat/next/ui/MainActivity.smali").read_text(encoding="utf-8")
 declared_routes = set(re.findall(r'const-string(?:/jumbo)?\s+\w+,\s+"([^"]+)"', main_activity))
-missing_routes = sorted({route for _, _, _, route in rows[1:] if route != "android_locale"} - declared_routes)
+missing_routes = sorted({route for _, _, _, route in rows[1:] if route not in {"android_locale", "android_app_info"}} - declared_routes)
 if missing_routes:
     raise SystemExit("Settings rows point to routes not declared by MainActivity: " + ", ".join(missing_routes))
 # Verify the changed destinations against the actual screen-rendering branches,
@@ -110,7 +113,7 @@ required_route_map = {
     "Помощь": "vk_help",
     "Приватность": "vk_privacy",
     "Чёрный список": "vk_blocked",
-    "Информация": "vk_about",
+    "Информация": "android_app_info",
 }
 for title, route in required_route_map.items():
     if not any(row[0] == title and row[3] == route for row in rows):
@@ -150,6 +153,17 @@ if "Function0<Unit>" not in region_text or "override fun invoke()" not in region
 catalog_source = Path("scripts/rewrite_settings_catalog.py").read_text(encoding="utf-8")
 if 'if title == "Сменить регион"' not in catalog_source or "RegionSettingsAction;" not in catalog_source:
     raise SystemExit("Region catalog row is not wired to the Android language settings action")
+
+app_info_action = Path("voice-studio-native/voice-studio/src/main/java/app/vkcat/next/yagodka/voice/AppInfoSettingsAction.kt")
+if not app_info_action.is_file():
+    raise SystemExit("Android application information action source is missing")
+app_info_text = app_info_action.read_text(encoding="utf-8")
+if "Settings.ACTION_APPLICATION_DETAILS_SETTINGS" not in app_info_text or "Uri.fromParts(\"package\", context.packageName, null)" not in app_info_text:
+    raise SystemExit("Application information action does not open this app's Android settings")
+if "Function0<Unit>" not in app_info_text or "override fun invoke()" not in app_info_text:
+    raise SystemExit("Application information action is not a valid preference-row callback")
+if 'if title == "Информация"' not in catalog_source or "AppInfoSettingsAction;" not in catalog_source:
+    raise SystemExit("Information catalog row is not wired to Android application details")
 
 accounts_source = Path("reconstruction/yagodka-next/jadx/sources/app/vkcat/next/ui/SavedAccountScreenKt.java")
 if not accounts_source.is_file():
