@@ -28,10 +28,10 @@ groups = [
         ("Приватность", "Настройки видимости и конфиденциальности аккаунта VK", "LOCK", "vk_privacy"),
         ("Чёрный список", "Просмотр и управление заблокированными профилями", "PEOPLE", "vk_blocked"),
         ("Помощь", "Частые вопросы и инструкции", "LINK", "vk_help"),
-        ("Мульти", "Дополнительные профили и управление аккаунтами", "PEOPLE", "accounts"),
+        ("Мульти", "Добавление, переключение и удаление сохранённых аккаунтов", "PEOPLE", "accounts"),
         ("Внешний вид", "Тема, шрифт, масштаб и цвета", "COLORS", "appearance"),
-        ("Начать заново/Сменить профиль", "Управление подключёнными профилями", "PEOPLE", "accounts"),
-        ("Сменить регион", "Региональные параметры и язык приложения", "HOME", "vk_settings"),
+        ("Начать заново/Сменить профиль", "Выбрать другой сохранённый аккаунт", "PEOPLE", "accounts"),
+        ("Сменить регион", "Язык приложения в системных настройках Android 13+", "HOME", "vk_settings"),
         ("Новая версия и чат", "Сведения о версии и проекте", "BELL", "vk_about"),
         ("Информация", "Версия, лицензия и данные", "LOCK", "vk_about"),
     ]),
@@ -68,6 +68,10 @@ for group, rows in groups:
                     "    new-instance v14, Lapp/vkcat/next/yagodka/voice/VoiceStudioSettingsAction;",
                     "    invoke-direct {v14, v0}, Lapp/vkcat/next/yagodka/voice/VoiceStudioSettingsAction;-><init>(Landroid/content/Context;)V",
                 ] if title == "Voice Studio" else
+                [
+                    "    new-instance v14, Lapp/vkcat/next/yagodka/voice/RegionSettingsAction;",
+                    "    invoke-direct {v14, v0}, Lapp/vkcat/next/yagodka/voice/RegionSettingsAction;-><init>(Landroid/content/Context;)V",
+                ] if title == "Сменить регион" else
                 [
                     "    new-instance v14, Lapp/vkcat/next/ui/YagodkaSettingsRouteAction;",
                     f'    const-string v15, "{route}"',
