@@ -91,7 +91,7 @@ ui_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistoryUi;
     :history
     invoke-static {p0, v0}, Lapp/vkcat/next/deleted/DeletedSnapshotArchiveReader;->markDeleted(Ljava/lang/Object;Ljava/lang/Object;)V
     new-instance v3, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;
-    invoke-direct {v3, p1, p2, v0}, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;-><init>(Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;Lapp/vkcat/next/domain/history/ReceivedMessageKey;)V
+    invoke-direct {v3, p0, p1, p2, v0}, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;-><init>(Lapp/vkcat/next/network/LiveReceivedHistory;Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;Lapp/vkcat/next/domain/history/ReceivedMessageKey;)V
     invoke-virtual {p0, v0, v3}, Lapp/vkcat/next/network/LiveReceivedHistory;->loadDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;Lkotlin/jvm/functions/Function1;)Z
 
     sget-object v2, Lapp/vkcat/next/domain/history/MessageHistoryAccess;->Companion:Lapp/vkcat/next/domain/history/MessageHistoryAccess$Companion;
@@ -311,16 +311,18 @@ readCallback = r""".class public final Lapp/vkcat/next/ui/DeletedSnapshotTextCal
 .implements Lkotlin/jvm/functions/Function1;
 .source "DeletedMessageHistoryUi.kt"
 
+.field private final history:Lapp/vkcat/next/network/LiveReceivedHistory;
 .field private final holder:Lapp/vkcat/next/ui/ChatHolder;
 .field private final message:Lapp/vkcat/next/domain/service/VkMessage;
 .field private final key:Lapp/vkcat/next/domain/history/ReceivedMessageKey;
 
-.method public constructor <init>(Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;Lapp/vkcat/next/domain/history/ReceivedMessageKey;)V
+.method public constructor <init>(Lapp/vkcat/next/network/LiveReceivedHistory;Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;Lapp/vkcat/next/domain/history/ReceivedMessageKey;)V
     .locals 0
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
-    iput-object p1, p0, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;->holder:Lapp/vkcat/next/ui/ChatHolder;
-    iput-object p2, p0, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;->message:Lapp/vkcat/next/domain/service/VkMessage;
-    iput-object p3, p0, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;->key:Lapp/vkcat/next/domain/history/ReceivedMessageKey;
+    iput-object p1, p0, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;->history:Lapp/vkcat/next/network/LiveReceivedHistory;
+    iput-object p2, p0, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;->holder:Lapp/vkcat/next/ui/ChatHolder;
+    iput-object p3, p0, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;->message:Lapp/vkcat/next/domain/service/VkMessage;
+    iput-object p4, p0, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;->key:Lapp/vkcat/next/domain/history/ReceivedMessageKey;
     return-void
 .end method
 
@@ -375,6 +377,12 @@ readCallback = r""".class public final Lapp/vkcat/next/ui/DeletedSnapshotTextCal
     if-eqz v7, :snapshot_done
     check-cast v7, Lapp/vkcat/next/ui/LiveConversationPage$adapter$1;
     check-cast v6, Lapp/vkcat/next/domain/service/VkMessage;
+    iget-object v8, p0, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;->history:Lapp/vkcat/next/network/LiveReceivedHistory;
+    invoke-virtual {v2}, Lapp/vkcat/next/ui/ChatHolder;->getRow()Landroid/widget/LinearLayout;
+    move-result-object v9
+    invoke-virtual {v9}, Landroid/view/View;->getContext()Landroid/content/Context;
+    move-result-object v9
+    invoke-static {v8, v5, v6, v9}, Lapp/vkcat/next/deleted/DeletedAttachmentMediaCache;->register(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V
     invoke-static {v7, v2, v6}, Lapp/vkcat/next/ui/DeletedMessageHistoryUi;->replaceTimelineMessage(Lapp/vkcat/next/ui/LiveConversationPage$adapter$1;Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;)V
     goto :snapshot_done
 
