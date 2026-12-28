@@ -161,7 +161,7 @@ class VoiceRecorder {
             originalEncoder = abEncoder
             originalWriter = abWriter
             originalFileValue = abFile
-            processor = PcmAudioProcessor(config)
+            processor = PcmAudioProcessor(config, context?.assets)
             currentConfig = config
             if (config.echoCancellation && processor?.apmActive == true) {
                 ApmRenderReferenceRouter.attach(this)
@@ -210,11 +210,13 @@ class VoiceRecorder {
                 frameFill = 0
             }
 
+            processor?.finish()?.forEach(::encodeProcessedFrame)
+
             val lookahead = checkNotNull(encoder).lookahead
             val flushFrames = ceil(lookahead.toDouble() / FRAME_SAMPLES).toInt().coerceAtLeast(1)
             repeat(flushFrames) {
                 frameBuffer.fill(0)
-                encodeFrame()
+                encodeProcessedFrame(frameBuffer)
             }
 
             checkNotNull(oggWriter).finish(capturedSamples)
@@ -295,7 +297,11 @@ class VoiceRecorder {
             check(originalSize > 0) { "Original Opus preview encoder returned an invalid packet." }
             originalWriter?.writePacket(originalPacket.copyOf(originalSize))
         }
-        processor?.processInPlace(pcm)
+        val processedFrames = processor?.processFrames(pcm) ?: listOf(pcm.copyOf())
+        processedFrames.forEach(::encodeProcessedFrame)
+    }
+
+    private fun encodeProcessedFrame(pcm: ShortArray) {
         var peak = 0
         for (sample in pcm) peak = maxOf(peak, kotlin.math.abs(sample.toInt()))
         synchronized(waveform) {
@@ -319,12 +325,14 @@ class VoiceRecorder {
         if (config.dsp.deEsserEnabled) active += "De-Esser"
 
         when {
+            processor?.dpdfnetActive == true -> active += "DPDFNet"
             processor?.rnnoiseActive == true -> active += "RNNoise"
             processor?.apmNoiseSuppressionActive == true -> active += "WebRTC NS"
             noiseSuppressor?.enabled == true -> active += "Android NS"
             config.noiseSuppression -> active += "Noise suppression unavailable"
         }
         if (config.dsp.multibandNoiseReductionEnabled &&
+            processor?.dpdfnetActive != true &&
             processor?.rnnoiseActive != true &&
             processor?.apmNoiseSuppressionActive != true
         ) active += "Multiband NR"
@@ -352,6 +360,7 @@ class VoiceRecorder {
 
     private fun attachCaptureEffects(audioSessionId: Int, config: VoiceRecordingConfig) {
         if (config.noiseSuppression &&
+            processor?.dpdfnetActive != true &&
             processor?.rnnoiseActive != true &&
             processor?.apmNoiseSuppressionActive != true &&
             NoiseSuppressor.isAvailable()

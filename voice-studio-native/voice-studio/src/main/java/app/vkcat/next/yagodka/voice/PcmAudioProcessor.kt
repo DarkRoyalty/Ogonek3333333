@@ -3,7 +3,12 @@ package app.vkcat.next.yagodka.voice
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.pow
+import android.content.res.AssetManager
 import cn.enaium.rnnoise.createRnnoise
+import com.k2fsa.sherpa.onnx.OfflineSpeechDenoiserDpdfNetModelConfig
+import com.k2fsa.sherpa.onnx.OfflineSpeechDenoiserModelConfig
+import com.k2fsa.sherpa.onnx.OnlineSpeechDenoiser
+import com.k2fsa.sherpa.onnx.OnlineSpeechDenoiserConfig
 
 /**
  * Real-time speech DSP, applied to microphone PCM before Opus encoding.
@@ -14,10 +19,35 @@ import cn.enaium.rnnoise.createRnnoise
  */
 internal class PcmAudioProcessor(
     private val config: VoiceRecordingConfig,
+    assetManager: AssetManager? = null,
 ) : AutoCloseable {
     private val settings = config.dsp
+    private var dpdfnet: OnlineSpeechDenoiser? = if (
+        config.profile != VoiceRecordingProfile.ORIGINAL &&
+        settings.neuralNoiseReductionEnabled &&
+        assetManager != null
+    ) {
+        runCatching {
+            OnlineSpeechDenoiser(
+                assetManager = assetManager,
+                config = OnlineSpeechDenoiserConfig(
+                    model = OfflineSpeechDenoiserModelConfig(
+                        dpdfnet = OfflineSpeechDenoiserDpdfNetModelConfig(
+                            model = "voice/dpdfnet2_48khz_hr.onnx",
+                            attenuationLimitDb = 12f,
+                        ),
+                        numThreads = 1,
+                        provider = "cpu",
+                    ),
+                ),
+            )
+        }.getOrNull()
+    } else null
+    private val dpdfnetFrameBuffer = DpdfNetFrameBuffer(FRAME_SAMPLES)
     private var rnnoise = if (
-        config.profile != VoiceRecordingProfile.ORIGINAL && settings.neuralNoiseReductionEnabled
+        dpdfnet == null &&
+        config.profile != VoiceRecordingProfile.ORIGINAL &&
+        settings.neuralNoiseReductionEnabled
     ) {
         val engine = runCatching { createRnnoise() }.getOrNull()
         if (engine == null) null else runCatching {
@@ -31,7 +61,7 @@ internal class PcmAudioProcessor(
     @Volatile private var apm: WebRtcApmEngine? = if (config.profile != VoiceRecordingProfile.ORIGINAL) {
         runCatching {
             WebRtcApmEngine(
-                noiseSuppression = config.noiseSuppression && rnnoise == null,
+                noiseSuppression = config.noiseSuppression && dpdfnet == null && rnnoise == null,
                 echoCancellation = config.echoCancellation,
                 automaticGainControl = config.automaticGainControl,
                 highPass = settings.highPassEnabled,
@@ -40,6 +70,7 @@ internal class PcmAudioProcessor(
     } else null
     private val rnnoiseInput = FloatArray(RNNOISE_FRAME_SAMPLES)
     private val rnnoiseOutput = FloatArray(RNNOISE_FRAME_SAMPLES)
+    val dpdfnetActive: Boolean get() = dpdfnet != null
     val rnnoiseActive: Boolean get() = rnnoise != null
     val apmActive: Boolean get() = apm?.active == true
     val apmNoiseSuppressionActive: Boolean get() = apm?.noiseSuppressionActive == true
@@ -156,11 +187,74 @@ internal class PcmAudioProcessor(
     private val threshold = dbToLinear(settings.compressorThresholdDb)
     private val gateThreshold = dbToLinear(settings.noiseGateThresholdDb)
 
-    fun processInPlace(samples: ShortArray) {
-        if (config.profile == VoiceRecordingProfile.ORIGINAL) return
+    /**
+     * May return no frame while DPDFNet fills its first analysis window.
+     * VoiceRecorder packetizes output into the existing fixed-size Opus frames.
+     */
+    fun processFrames(samples: ShortArray): List<ShortArray> {
+        if (config.profile == VoiceRecordingProfile.ORIGINAL) return listOf(samples.copyOf())
         applyApm(samples)
-        applyRnnoise(samples)
 
+        val enhancedFrames = dpdfnet?.let { engine ->
+            runCatching {
+                val hop = engine.frameShiftInSamples
+                check(hop > 0 && samples.size % hop == 0) {
+                    "Unsupported DPDFNet frame shift: $hop"
+                }
+                val ready = mutableListOf<ShortArray>()
+                var offset = 0
+                while (offset < samples.size) {
+                    val input = FloatArray(hop) { index ->
+                        samples[offset + index] / 32768f
+                    }
+                    val result = engine.run(input, SAMPLE_RATE.toInt())
+                    check(result.sampleRate == SAMPLE_RATE.toInt()) {
+                        "DPDFNet returned an unexpected sample rate: ${result.sampleRate}"
+                    }
+                    ready += dpdfnetFrameBuffer.append(result.samples)
+                    offset += hop
+                }
+                ready
+            }.getOrElse {
+                val failedEngine = dpdfnet
+                dpdfnet = null
+                runCatching { failedEngine?.release() }
+                val buffered = dpdfnetFrameBuffer.finish()
+                applyRnnoise(samples)
+                buffered + listOf(samples.copyOf())
+            }
+        } ?: run {
+            applyRnnoise(samples)
+            listOf(samples.copyOf())
+        }
+
+        return enhancedFrames.map { frame ->
+            applyPostProcessing(frame)
+            frame
+        }
+    }
+
+    /** Compatibility entry point for the existing DSP unit tests. */
+    fun processInPlace(samples: ShortArray) {
+        val frames = processFrames(samples)
+        if (frames.size == 1) frames[0].copyInto(samples) else samples.fill(0)
+    }
+
+    /** Drains DPDFNet's look-ahead tail before Opus encoder padding is written. */
+    fun finish(): List<ShortArray> {
+        val engine = dpdfnet ?: return emptyList()
+        val ready = runCatching {
+            val tail = engine.flush()
+            check(tail.sampleRate == SAMPLE_RATE.toInt())
+            dpdfnetFrameBuffer.append(tail.samples)
+        }.getOrDefault(emptyList())
+        return (ready + dpdfnetFrameBuffer.finish()).map { frame ->
+            applyPostProcessing(frame)
+            frame
+        }
+    }
+
+    private fun applyPostProcessing(samples: ShortArray) {
         for (index in samples.indices) {
             val raw = samples[index] / 32768f
             val lowBand = windLowPass.process(raw) - windLowCut.process(raw)
@@ -351,6 +445,9 @@ internal class PcmAudioProcessor(
     }
 
     override fun close() {
+        val activeDpdfNet = dpdfnet
+        dpdfnet = null
+        runCatching { activeDpdfNet?.release() }
         val activeApm = apm
         apm = null
         runCatching { activeApm?.close() }

@@ -46,6 +46,7 @@ dependencies {
     compileOnly("io.github.jaredmdobson:concentus:1.0.2")
     compileOnly("androidx.core:core:1.13.1")
     implementation("cn.enaium.rnnoise:rnnoise-kmp-android:1.0.2-fixed.0.2.0")
+    implementation("com.github.k2-fsa:sherpa-onnx:v2.0.4")
     add(opusRuntime.name, "io.github.jaredmdobson:concentus:1.0.2")
     testImplementation("junit:junit:4.13.2")
 }

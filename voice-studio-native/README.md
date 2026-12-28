@@ -4,7 +4,8 @@ This module is built separately and merged into the decoded VK CAT APK as an add
 The host's existing screens and voice-message pipeline are not replaced. The existing VK CAT FileProvider is reused; only its path whitelist is extended for the app-private voice folder.
 
 - Native Android Views UI (no Compose runtime added).
-- AudioRecord capture at 48 kHz mono, WebRTC APM native JNI (AEC3 reverse-reference input, NS, AGC2, HPF and VAD), RNNoise neural suppression (480-sample / 10 ms frames), adaptive multiband fallback, PCM processing and Ogg/Opus encoding.
+- AudioRecord capture at 48 kHz mono, WebRTC APM native JNI (AEC3 reverse-reference input, NS, AGC2, HPF and VAD), DPDFNet 48 kHz streaming neural suppression (10 ms hops, 20 ms initial window), RNNoise fallback, adaptive PCM processing and Ogg/Opus encoding.
+- DPDFNet is loaded locally from the packaged ONNX model through sherpa-onnx; microphone audio is not uploaded. The shared OGG/Opus recording and VK send contract remains unchanged.
 - RNNoise native libraries are packaged for arm64-v8a, armeabi-v7a, x86 and x86_64 in the final APK; the capture path falls back safely if the native runtime is unavailable.
 - Local recordings, playback and Android share sheet.
 - One new row is inserted under the existing recording settings group.

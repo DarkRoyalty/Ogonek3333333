@@ -46,7 +46,7 @@ for path in sorted((root / "res").glob("values*/strings.xml")):
         tree.write(path, encoding="utf-8", xml_declaration=True)
 
 if smali_replacements + resource_replacements == 0:
-    raise SystemExit("No visible VKCAT/VK CAT string literals found; refusing a no-op branding build.")
+    print("No legacy visible VK CAT labels found; branding is already clean.")
 
 # Fail closed if a visible legacy label survived in the patched locations.
 for smali_dir in sorted(root.glob("smali*")):
