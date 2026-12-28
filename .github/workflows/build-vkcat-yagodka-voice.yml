@@ -120,8 +120,6 @@ jobs:
           cp -a work/sherpa/jniLibs/. work/native/lib/
           echo 'DIAG: extracted official Sherpa Android native runtime'
           find work/native/lib -maxdepth 2 -type f -name '*.so' -printf '%P %s bytes\\n' | sort
-          # Ship phone ABIs only; emulator ABIs are excluded from the universal APK.
-          rm -rf work/native/lib/x86 work/native/lib/x86_64
           unzip -p "$RNNOISE_AAR" classes.jar > work/module/rnnoise-kmp.jar
           test -s work/module/rnnoise-kmp.jar
           mkdir -p work/rnnoise work/native/lib
@@ -132,6 +130,8 @@ jobs:
           mkdir -p work/apm-native
           unzip -oq "$VOICE_AAR" 'jni/*' -d work/apm-native
           cp -a work/apm-native/jni/. work/native/lib/
+          # Remove emulator ABIs only after every native archive has been merged.
+          rm -rf work/native/lib/x86 work/native/lib/x86_64
           echo 'DIAG: native libraries extracted from all AARs'
           find work/native/lib -maxdepth 2 -type f -name '*.so' -printf '%P %s bytes\\n' | sort
           for ABI in arm64-v8a armeabi-v7a; do
@@ -217,6 +217,10 @@ jobs:
           # Stored native entries must also be aligned for 16 KB memory pages.
           (cd work && zip -0 -q VK-CAT-YAGODKA-unsigned.apk classes5.dex)
           (cd work/native && zip -0 -q -r ../VK-CAT-YAGODKA-unsigned.apk lib)
+          if unzip -l work/VK-CAT-YAGODKA-unsigned.apk | grep -Eq 'lib/(x86|x86_64)/.*[.]so$'; then
+            echo '::error::Emulator-only x86 native libraries must not be packaged.'
+            exit 1
+          fi
           python - <<'PY'
           import zipfile
           apk = "work/VK-CAT-YAGODKA-unsigned.apk"
