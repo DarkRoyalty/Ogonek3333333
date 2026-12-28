@@ -53,10 +53,12 @@ cache_methods = r"""
     move-result-object v3
     if-eqz v3, :reject
 
+    invoke-virtual {p2}, [B->clone()Ljava/lang/Object;
+    move-result-object v4
+    check-cast v4, [B
     new-instance v0, Lapp/vkcat/next/domain/history/DeletedSnapshotWrite;
     move-object v1, p0
     move-object v3, p1
-    move-object v4, p2
     move-wide v5, p3
     move v7, p5
     move-wide v8, p6
