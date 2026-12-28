@@ -237,7 +237,7 @@ public final class DeletedAttachmentMediaCache {
         try {
             String account=activeAccount;
             if(account==null || !safeUrl(rawUrl)) return false;
-            File file=URL_FILES.get(account+"\n"+rawUrl);
+            File file=URL_FILES.get(account+"\\n"+rawUrl);
             if(file==null || !file.isFile() || file.length()<=0 || file.length()>MAX_ATTACHMENT) return false;
             Class<?> factory=Class.forName("android.graphics.BitmapFactory");
             Object bitmap=factory.getMethod("decodeFile",String.class).invoke(null,file.getAbsolutePath());
