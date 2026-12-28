@@ -13,7 +13,9 @@ if not cache.is_file() or not live.is_file():
 cache_text = cache.read_text(encoding="utf-8")
 live_text = live.read_text(encoding="utf-8")
 marker = "# yagodka_deleted_snapshot_worker_v1"
-if marker in cache_text and marker in live_text:
+if (marker in cache_text and marker in live_text
+        and "# yagodka_deleted_snapshot_read_v1" in cache_text
+        and "# yagodka_deleted_snapshot_read_v1" in live_text):
     print("Deleted snapshot worker bridge is already installed.")
     raise SystemExit(0)
 
@@ -53,7 +55,7 @@ cache_methods = r"""
     move-result-object v3
     if-eqz v3, :reject
 
-    invoke-virtual {p2}, [B->clone()Ljava/lang/Object;
+    invoke-virtual {p2}, Ljava/lang/Object;->clone()Ljava/lang/Object;
     move-result-object v4
     check-cast v4, [B
     new-instance v0, Lapp/vkcat/next/domain/history/DeletedSnapshotWrite;
