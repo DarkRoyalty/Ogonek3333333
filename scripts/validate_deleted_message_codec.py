@@ -20,6 +20,8 @@ required_java = (
     "private static final int VERSION = 2",
     "CRC32",
     "CodingErrorAction.REPORT",
+    "private static boolean readBool(DataInputStream d)",
+    "invalid boolean marker",
     "keyKind(key)",
     "safeUrl(preview)",
     "safeUrl(url)",
