@@ -6,7 +6,9 @@ import kotlin.math.pow
 import android.content.res.AssetManager
 import cn.enaium.rnnoise.createRnnoise
 import com.k2fsa.sherpa.onnx.OfflineSpeechDenoiserDpdfNetModelConfig
+import com.k2fsa.sherpa.onnx.OfflineSpeechDenoiserGtcrnModelConfig
 import com.k2fsa.sherpa.onnx.OfflineSpeechDenoiserModelConfig
+import com.k2fsa.sherpa.onnx.OfflineSpeechDenoiserVoxLockModelConfig
 import com.k2fsa.sherpa.onnx.OnlineSpeechDenoiser
 import com.k2fsa.sherpa.onnx.OnlineSpeechDenoiserConfig
 
@@ -29,15 +31,18 @@ internal class PcmAudioProcessor(
     ) {
         runCatching {
             OnlineSpeechDenoiser(
-                assetManager = assetManager,
-                config = OnlineSpeechDenoiserConfig(
-                    model = OfflineSpeechDenoiserModelConfig(
-                        dpdfnet = OfflineSpeechDenoiserDpdfNetModelConfig(
-                            model = "voice/dpdfnet2_48khz_hr.onnx",
-                            attenuationLimitDb = 12f,
+                assetManager,
+                OnlineSpeechDenoiserConfig(
+                    OfflineSpeechDenoiserModelConfig(
+                        OfflineSpeechDenoiserGtcrnModelConfig(""),
+                        OfflineSpeechDenoiserDpdfNetModelConfig(
+                            "voice/dpdfnet2_48khz_hr.onnx",
+                            12f,
                         ),
-                        numThreads = 1,
-                        provider = "cpu",
+                        OfflineSpeechDenoiserVoxLockModelConfig("", "", ""),
+                        1,
+                        false,
+                        "cpu",
                     ),
                 ),
             )
