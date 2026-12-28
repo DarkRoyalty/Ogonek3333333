@@ -138,7 +138,7 @@ methods = r'''
     invoke-direct {v0, v1}, Ljava/lang/IllegalArgumentException;-><init>(Ljava/lang/String;)V
     throw v0
 .end method
-'''
+
 
 .method public final loadDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;)[B
     .locals 4
@@ -171,6 +171,8 @@ methods = r'''
     invoke-direct {v0, v1}, Ljava/lang/IllegalArgumentException;-><init>(Ljava/lang/String;)V
     throw v0
 .end method
+
+'''
 
 anchor = ".method private final workerOnly()V"
 idx = source.find(anchor)
