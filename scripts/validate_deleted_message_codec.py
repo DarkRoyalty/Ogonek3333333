@@ -90,7 +90,7 @@ for token in ("DeletedAttachmentMediaCache;->bindCachedImage", "DeletedAttachmen
         raise SystemExit(f"Local media renderer integration is missing: {token}")
 archive = repo / "deleted-message-runtime/src/app/vkcat/next/deleted/DeletedSnapshotArchiveReader.java"
 archive_text = archive.read_text(encoding="utf-8")
-for token in ("INNER JOIN deleted_message_marks", "notifyItemInserted", "getDeclaredMethod(\"active\")", "account.equals(account(live))"):
+for token in ("INNER JOIN deleted_message_marks", "notifyItemInserted", "getDeclaredMethod(\"active\")", "account.equals(account(live))", "expectedGeneration", "expectedClear", "sameTarget(live,account,expectedGeneration,expectedClear)"):
 
     if token not in archive_text:
         raise SystemExit(f"Deleted-row archive is missing: {token}")
