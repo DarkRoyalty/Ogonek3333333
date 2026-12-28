@@ -136,3 +136,6 @@ Do not connect capture or restoration until:
 5. the APK patch pipeline has static checks for every injected descriptor and required branch.
 
 Builds and device validation remain intentionally disabled until the user changes that instruction.
+
+
+Credential safety: the reference codec accepts only absolute HTTP(S) attachment URLs and rejects credential-like query parameters (`access_key`, `token`, `auth`, `authorization`, `secret`, `sig`, `signature`, `hash`, `key`, `client_secret`). A snapshot containing one is rejected as a whole.
