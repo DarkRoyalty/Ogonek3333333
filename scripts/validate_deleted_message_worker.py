@@ -28,7 +28,7 @@ checks = {
     "retention prune": "->pruneDeletedSnapshots(J)V",
     "active account gate": "->getAccount()Ljava/lang/String;",
     "bounded payload": "const v1, 0x40000",
-    "immutable queued payload": "->clone()Ljava/lang/Object;",
+    "immutable queued payload": "Ljava/util/Arrays;->copyOf([BI)[B",
     "attachment count bound": "const/16 v1, 0x40",
     "existing serial worker submit": "->submit(Lkotlin/jvm/functions/Function0;)Z",
     "generation/account recheck": "->isCurrent(Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Z)Z",
