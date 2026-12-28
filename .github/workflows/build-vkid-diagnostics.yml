@@ -1,44 +1,6 @@
 name: Build YAGODKA NEXT original UI + Voice Studio APK
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "reconstruction/yagodka-next/apktool/**"
-      - "scripts/integrate_voice_studio.py"
-      - "scripts/patch_chat_voice_recording.py"
-      - "scripts/install_chat_folder_store.py"
-      - "scripts/patch_chat_folders_menu.py"
-      - "scripts/patch_chat_folder_filters.py"
-      - "scripts/patch_chat_list_drafts_status.py"
-      - "scripts/patch_visibility_settings.py"
-      - "scripts/patch_forwarded_message_lookup.py"
-      - "scripts/patch_sticker_favorites.py"
-      - "scripts/patch_sticker_favorites_tab.py"
-      - "scripts/patch_chat_stickerpanel_verify.py"
-      - "scripts/validate_chat_stickerpanel_verify.py"
-      - "scripts/patch_feed_mixed_media.py"
-      - "scripts/validate_feed_mixed_media.py"
-      - "scripts/validate_chat_interactions.py"
-      - "scripts/replace_clips_with_notifications.py"
-      - "scripts/patch_chat_wallpapers.py"
-      - "scripts/rewrite_settings_catalog.py"
-      - "scripts/patch_quick_actions_panel.py"
-      - "scripts/validate_quick_actions_panel.py"
-      - "scripts/patch_profile_overflow.py"
-      - "scripts/validate_profile_overflow.py"
-      - "scripts/validate_performance_lifecycle.py"
-      - "scripts/patch_local_repository_idle_worker.py"
-      - "scripts/patch_service_client_idle_workers.py"
-      - "scripts/patch_snapshot_theme_merge_by_id.py"
-      - "scripts/validate_theme_merge.py"
-      - "scripts/patch_independent_day_night_themes.py"
-      - "scripts/validate_theme_system.py"
-      - "scripts/patch_drawer_theme_and_colored_icons.py"
-      - "scripts/validate_drawer_theme.py"
-      - "scripts/patch_feed_auto_refresh.py"
-      - "scripts/validate_feed_auto_refresh.py"
-      - ".github/workflows/build-vkid-diagnostics.yml"
   workflow_dispatch:
 
 permissions:
