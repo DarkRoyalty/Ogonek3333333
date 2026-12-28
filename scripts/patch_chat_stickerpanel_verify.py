@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Preserve the selected sticker-pack reference across the Favorites branch."""
+"""Keep the selected ChatStickerPack in a reference-typed register."""
 from pathlib import Path
 import sys
 
@@ -14,41 +14,32 @@ if end < 0:
     raise SystemExit("ChatStickerPanel.render() end not found")
 method = source[start:end]
 
-capture = """    :goto_e
-    move-object v14, v6
+if ".locals 15" not in method:
+    raise SystemExit("Unexpected ChatStickerPanel.render locals declaration")
 
-    iget-wide v6, p0, Lapp/vkcat/next/ui/ChatStickerPanel;->selectedPack:J"""
-regular = """    :favorites_regular_pack
+fixed = """    :goto_e
+    move-object v14, v6
     check-cast v14, Lapp/vkcat/next/domain/stickers/ChatStickerPack;
 
     if-eqz v14, :cond_18
 
     .line 118
     invoke-virtual {v14}, Lapp/vkcat/next/domain/stickers/ChatStickerPack;->getStickers()Ljava/util/List;"""
-
-if ".locals 15" not in method:
-    raise SystemExit("Unexpected ChatStickerPanel.render locals declaration")
-if capture in method and regular in method:
+if fixed in method:
     print("ChatStickerPanel selected-pack register fix already present.")
     raise SystemExit(0)
 
-needle = """    :goto_e
-    iget-wide v6, p0, Lapp/vkcat/next/ui/ChatStickerPanel;->selectedPack:J"""
-if needle not in method:
-    raise SystemExit("Cannot find Favorites branch entry after selected-pack merge")
-method = method.replace(needle, capture, 1)
-
-needle = """    :favorites_regular_pack
+original = """    :goto_e
     check-cast v6, Lapp/vkcat/next/domain/stickers/ChatStickerPack;
 
     if-eqz v6, :cond_18
 
     .line 118
     invoke-virtual {v6}, Lapp/vkcat/next/domain/stickers/ChatStickerPack;->getStickers()Ljava/util/List;"""
-if needle not in method:
-    raise SystemExit("Cannot find regular-pack branch after Favorites filter")
-method = method.replace(needle, regular, 1)
+if original not in method:
+    raise SystemExit("Cannot find the selected-pack cast block in ChatStickerPanel.render()")
 
+method = method.replace(original, fixed, 1)
 source = source[:start] + method + source[end:]
 path.write_text(source, encoding="utf-8")
-print("Preserved selected ChatStickerPack in v14 without shifting parameter registers.")
+print("Preserved ChatStickerPack in v14; v6 is no longer used for the object cast.")
