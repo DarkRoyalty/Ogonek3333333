@@ -45,6 +45,19 @@ missing = [name for name, needle in checks.items() if needle not in c]
 if missing:
     raise SystemExit("Missing cache worker integration: " + ", ".join(missing))
 
+delivery_start = c.find(".method public final deliverDeletedSnapshot(")
+delivery_end = c.find(".end method", delivery_start)
+if delivery_start < 0 or delivery_end < 0:
+    raise SystemExit("Missing snapshot delivery method boundary")
+delivery_body = c[delivery_start:delivery_end]
+for token in (
+    "currentState:Lapp/vkcat/next/domain/history/HistoryCacheState;",
+    "getSettings()Lapp/vkcat/next/domain/history/HistorySettings;",
+    "getSaveDeleted()Z",
+):
+    if token not in delivery_body:
+        raise SystemExit(f"Snapshot delivery is missing final policy check: {token}")
+
 live_checks = {
     "main-thread facade": "->mainOnly()V",
     "delegates to cache queue": "->captureDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)Z",
