@@ -79,10 +79,17 @@ jobs:
           sha256sum "$MODEL" | tee "$RUNNER_TEMP/dpdfnet-model.sha256"
 
       - name: Compile native Voice Studio DEX inputs
+        shell: bash
         run: |
+          set -euo pipefail
+          set -x
           gradle -p voice-studio-native :voice-studio:testReleaseUnitTest :voice-studio:assembleRelease :voice-studio:copyOpusRuntime --no-daemon
+          echo 'DIAG: Gradle completed; inspect AAR and runtime artifacts'
           mkdir -p work/module work/dex work/report
+          ls -lh voice-studio-native/voice-studio/build/outputs/aar/voice-studio-release.aar
+          ls -lh voice-studio-native/voice-studio/build/voice-runtime/
           unzip -oq voice-studio-native/voice-studio/build/outputs/aar/voice-studio-release.aar classes.jar -d work/module
+          echo 'DIAG: extracted Voice Studio classes.jar'
           OPUS_JAR="$(find voice-studio-native/voice-studio/build/voice-runtime -name 'concentus-*.jar' -type f | head -1)"
           CORE_AAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/androidx.core/core/1.13.1" -name '*.aar' -type f | head -1)"
           KOTLIN_JAR="$(find "$HOME/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.4.21" -name '*.jar' -type f | head -1)"
@@ -105,11 +112,14 @@ jobs:
           mkdir -p work/apm-native
           unzip -oq "$VOICE_AAR" 'jni/*' -d work/apm-native
           cp -a work/apm-native/jni/. work/native/lib/
+          echo 'DIAG: native libraries extracted from all AARs'
+          find work/native/lib -maxdepth 2 -type f -name '*.so' -printf '%P %s bytes\\n' | sort
           for ABI in arm64-v8a armeabi-v7a x86 x86_64; do
             test -s "work/native/lib/$ABI/libyagodka_webrtc_apm.so"
             test -s "work/native/lib/$ABI/libsherpa-onnx-jni.so"
             test -s "work/native/lib/$ABI/libonnxruntime.so"
           done
+          echo 'DIAG: all required native libraries exist for every ABI'
           for ABI in arm64-v8a armeabi-v7a x86 x86_64; do
             test -n "$(find "work/native/lib/$ABI" -maxdepth 1 -type f -name '*.so' -print -quit)"
           done
