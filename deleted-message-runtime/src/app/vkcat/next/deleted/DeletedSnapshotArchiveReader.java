@@ -60,27 +60,6 @@ public final class DeletedSnapshotArchiveReader {
             }
         });
         if(!queued) MARK_PENDING.remove(marker);
-                    if (db == null || !sameTarget(live,account,expectedGeneration,expectedClear)) return;
-                    long now = System.currentTimeMillis();
-                    String sql = "INSERT OR REPLACE INTO deleted_message_marks(peer,message_id,kind,deleted_at) "
-                            + "SELECT ?,?,?,? WHERE EXISTS (SELECT 1 FROM deleted_messages "
-                            + "WHERE peer=? AND message_id=? AND kind=?)";
-                    invoke(db,"execSQL",new Class<?>[]{String.class,Object[].class},sql,
-                            new Object[]{Long.valueOf(peer),Long.valueOf(messageId),Integer.valueOf(kind),
-                                    Long.valueOf(now),Long.valueOf(peer),Long.valueOf(messageId),Integer.valueOf(kind)});
-                    WeakReference<Object> pageRef=PAGE_BY_PEER.get(account+":"+peer);
-                    final Object page=pageRef==null?null:pageRef.get();
-                    if(page!=null) {
-                        postMain(new Runnable() {
-                            @Override public void run() { restore(page,live,peer); }
-                        });
-                    }
-                } catch (Throwable ignored) {
-                } finally {
-                    MARK_PENDING.remove(marker);
-                }
-            }
-
     }
 
     public static void restore(final Object page, final Object live, final long peer) {
@@ -137,17 +116,17 @@ public final class DeletedSnapshotArchiveReader {
                 }
                 try {
                     postMain(new Runnable() {
-                    @Override public void run() {
-                        try {
-                            if (!sameTarget(live,account,expectedGeneration,expectedClear) || !enabled(live)
-                                    || numberField(page,"peer") != peer || !isActive(page)) return;
-                            merge(page,live,rows,peer);
-                        } catch (Throwable ignored) {
-                        } finally {
-                            RESTORE_PENDING.remove(page);
-                            if(Boolean.TRUE.equals(RESTORE_AGAIN.remove(page))) restore(page,live,peer);
+                        @Override public void run() {
+                            try {
+                                if (!sameTarget(live,account,expectedGeneration,expectedClear) || !enabled(live)
+                                        || numberField(page,"peer") != peer || !isActive(page)) return;
+                                merge(page,live,rows,peer);
+                            } catch (Throwable ignored) {
+                            } finally {
+                                RESTORE_PENDING.remove(page);
+                                if(Boolean.TRUE.equals(RESTORE_AGAIN.remove(page))) restore(page,live,peer);
+                            }
                         }
-                    }
                     });
                 } catch (Throwable ignored) {
                     RESTORE_PENDING.remove(page);
@@ -158,55 +137,6 @@ public final class DeletedSnapshotArchiveReader {
             RESTORE_PENDING.remove(page);
             if(Boolean.TRUE.equals(RESTORE_AGAIN.remove(page))) restore(page,live,peer);
         }
-                try {
-                    Object db = database(live, account);
-                    if (db == null || !sameTarget(live,account,expectedGeneration,expectedClear)) {
-                        RESTORE_PENDING.remove(page);
-                        return;
-                    }
-                    Object cursor = invoke(db,"rawQuery",
-                            new Class<?>[]{String.class,String[].class},
-                            "SELECT d.message_id,d.kind,d.date_seconds,d.position,d.payload "
-                            + "FROM deleted_messages d INNER JOIN deleted_message_marks m "
-                            + "ON m.peer=d.peer AND m.message_id=d.message_id AND m.kind=d.kind "
-                            + "WHERE d.peer=? ORDER BY d.position ASC,d.date_seconds ASC",
-                            new String[]{Long.toString(peer)});
-                    try {
-                        while (Boolean.TRUE.equals(invoke(cursor,"moveToNext",new Class<?>[0]))) {
-                            long messageId = ((Number)invoke(cursor,"getLong",new Class<?>[]{int.class},0)).longValue();
-                            int kind = ((Number)invoke(cursor,"getInt",new Class<?>[]{int.class},1)).intValue();
-                            long date = ((Number)invoke(cursor,"getLong",new Class<?>[]{int.class},2)).longValue();
-                            int position = ((Number)invoke(cursor,"getInt",new Class<?>[]{int.class},3)).intValue();
-                            byte[] payload = (byte[])invoke(cursor,"getBlob",new Class<?>[]{int.class},4);
-                            if (messageId <= 0 || kind < 0 || kind > 1 || position < 0 || payload == null) continue;
-                            Object key = makeKey(peer,messageId,kind);
-                            Object message = DeletedMessageSnapshotCodec.decode(payload,key);
-                            if (message != null) rows.add(new Row(message,kind,position,date));
-                        }
-                    } finally {
-                        invoke(cursor,"close",new Class<?>[0]);
-                    }
-                } catch (Throwable ignored) {
-                }
-                try {
-                    postMain(new Runnable() {
-                    @Override public void run() {
-                        try {
-                            if (!sameTarget(live,account,expectedGeneration,expectedClear) || !enabled(live)
-                                    || numberField(page,"peer") != peer || !isActive(page)) return;
-                            merge(page,live,rows,peer);
-                        } catch (Throwable ignored) {
-                        } finally {
-                            RESTORE_PENDING.remove(page);
-                            if(Boolean.TRUE.equals(RESTORE_AGAIN.remove(page))) restore(page,live,peer);
-                        }
-                    }
-                    });
-                } catch (Throwable ignored) {
-                    RESTORE_PENDING.remove(page);
-                }
-            }
-
     }
 
     private static void merge(Object page,Object live,List<Row> rows,long peer) throws Exception {
