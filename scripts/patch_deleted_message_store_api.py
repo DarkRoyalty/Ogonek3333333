@@ -88,7 +88,7 @@ methods = r'''
     const/4 v2, 0x5
     aput-object v1, v0, v2
 
-    const/4 v1, 0x1
+    const/4 v1, 0x2
     invoke-static {v1}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
     move-result-object v1
     const/4 v2, 0x6
@@ -105,7 +105,7 @@ methods = r'''
     invoke-direct {p0}, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;->database()Landroid/database/sqlite/SQLiteDatabase;
     move-result-object v1
 
-    const-string v2, "INSERT OR IGNORE INTO deleted_messages(peer,message_id,kind,date_seconds,position,captured_at,snapshot_version,attachment_count,payload) VALUES(?,?,?,?,?,?,?,?,?)"
+    const-string v2, "INSERT INTO deleted_messages(peer,message_id,kind,date_seconds,position,captured_at,snapshot_version,attachment_count,payload) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(peer,message_id,kind) DO UPDATE SET date_seconds=excluded.date_seconds,position=excluded.position,captured_at=excluded.captured_at,snapshot_version=excluded.snapshot_version,attachment_count=excluded.attachment_count,payload=excluded.payload WHERE deleted_messages.snapshot_version < excluded.snapshot_version"
     invoke-virtual {v1, v2, v0}, Landroid/database/sqlite/SQLiteDatabase;->execSQL(Ljava/lang/String;[Ljava/lang/Object;)V
     return-void
 
