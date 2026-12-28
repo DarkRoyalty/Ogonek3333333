@@ -36,12 +36,17 @@ for title, subtitle, icon, route in rows[1:]:
 expected_descriptions = {
     "Кэш": "История сообщений и сроки локального хранения",
     "Связь": "Сетевые параметры и состояние соединения",
+    "Техподдержка": "Диагностика и подготовка безопасного отчёта для обращения",
+    "Приватность": "Настройки видимости и конфиденциальности аккаунта VK",
+    "Чёрный список": "Просмотр и управление заблокированными профилями",
 }
 for title, description in expected_descriptions.items():
     if not any(row[0] == title and row[1] == description for row in rows):
         raise SystemExit(f"Settings description does not match implemented behavior: {title}")
 if any(route in {"music", "videos"} for _, _, _, route in rows):
     raise SystemExit("Settings catalog must not add Music or Video routes")
+if any(title == "Реклама" for title, _, _, _ in rows):
+    raise SystemExit("Do not expose advertising settings without a real advertising integration")
 symbols_source = Path("reconstruction/yagodka-next/apktool/smali_classes2/app/vkcat/next/ui/UiSymbol.smali").read_text(encoding="utf-8")
 symbols_block = symbols_source.split('d2 = {', 1)[1].split('}', 1)[0]
 available_symbols = set(re.findall(r'"([A-Z][A-Z0-9_]*)"', symbols_block))
