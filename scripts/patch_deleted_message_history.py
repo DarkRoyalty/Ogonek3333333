@@ -223,20 +223,8 @@ restore_method = r"""
     move-result v3
     if-eqz v3, :restore_done
 
-    iget-object v1, v1, Lapp/vkcat/next/ui/LiveConversationPage;->timeline:Ljava/util/List;
-    if-eqz v1, :restore_done
-    invoke-interface {v1, v0}, Ljava/util/List;->get(I)Ljava/lang/Object;
-    move-result-object v2
-    instance-of v3, v2, Lapp/vkcat/next/ui/ChatTimelineItem$Server;
-    if-eqz v3, :restore_done
-    check-cast v2, Lapp/vkcat/next/ui/ChatTimelineItem$Server;
-    invoke-virtual {v2}, Lapp/vkcat/next/ui/ChatTimelineItem$Server;->getLocalKey()Ljava/lang/Integer;
-    move-result-object v3
-
-    new-instance v4, Lapp/vkcat/next/ui/ChatTimelineItem$Server;
-    invoke-direct {v4, p2, v3}, Lapp/vkcat/next/ui/ChatTimelineItem$Server;-><init>(Lapp/vkcat/next/domain/service/VkMessage;Ljava/lang/Integer;)V
-    invoke-interface {v1, v0, v4}, Ljava/util/List;->set(ILjava/lang/Object;)Ljava/lang/Object;
-    invoke-virtual {p0, v0}, Lapp/vkcat/next/ui/LiveConversationPage$adapter$1;->notifyItemChanged(I)V
+    invoke-virtual {v1, v0, p2}, Lapp/vkcat/next/ui/LiveConversationPage;->replaceDeletedTimelineMessage(ILapp/vkcat/next/domain/service/VkMessage;)Z
+    move-result v3
 
     :restore_done
     return-void
@@ -270,6 +258,42 @@ if "YAGODKA_INCLUDE_OUTGOING_HISTORY" not in history_source:
 
 page = PAGE.read_text(encoding="utf-8")
 field_anchor = ".field private final live:Lapp/vkcat/next/network/LiveMessagesController;"
+
+restore_page_method = r"""
+# yagodka_deleted_timeline_replace_v1
+.method public final replaceDeletedTimelineMessage(ILapp/vkcat/next/domain/service/VkMessage;)Z
+    .locals 5
+    if-eqz p2, :replace_reject
+    if-ltz p1, :replace_reject
+    iget-object v0, p0, Lapp/vkcat/next/ui/LiveConversationPage;->timeline:Ljava/util/List;
+    if-eqz v0, :replace_reject
+    invoke-interface {v0}, Ljava/util/List;->size()I
+    move-result v1
+    if-ge p1, v1, :replace_reject
+    invoke-interface {v0, p1}, Ljava/util/List;->get(I)Ljava/lang/Object;
+    move-result-object v1
+    instance-of v2, v1, Lapp/vkcat/next/ui/ChatTimelineItem$Server;
+    if-eqz v2, :replace_reject
+    check-cast v1, Lapp/vkcat/next/ui/ChatTimelineItem$Server;
+    invoke-virtual {v1}, Lapp/vkcat/next/ui/ChatTimelineItem$Server;->getLocalKey()Ljava/lang/Integer;
+    move-result-object v2
+    new-instance v3, Lapp/vkcat/next/ui/ChatTimelineItem$Server;
+    invoke-direct {v3, p2, v2}, Lapp/vkcat/next/ui/ChatTimelineItem$Server;-><init>(Lapp/vkcat/next/domain/service/VkMessage;Ljava/lang/Integer;)V
+    invoke-interface {v0, p1, v3}, Ljava/util/List;->set(ILjava/lang/Object;)Ljava/lang/Object;
+    iget-object v4, p0, Lapp/vkcat/next/ui/LiveConversationPage;->adapter:Lapp/vkcat/next/ui/LiveConversationPage$adapter$1;
+    if-eqz v4, :replace_success
+    invoke-virtual {v4, p1}, Lapp/vkcat/next/ui/LiveConversationPage$adapter$1;->notifyItemChanged(I)V
+    :replace_success
+    const/4 v0, 0x1
+    return v0
+    :replace_reject
+    const/4 v0, 0x0
+    return v0
+.end method
+"""
+if "yagodka_deleted_timeline_replace_v1" not in page:
+    page = page.rstrip() + "\n\n" + restore_page_method + "\n"
+
 if "historyCaptureEnabled:Z" not in page:
     if page.count(field_anchor) != 1:
         raise SystemExit("Expected one LiveConversationPage live-controller field.")
