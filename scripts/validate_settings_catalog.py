@@ -17,7 +17,7 @@ expected = [
     "Voice Studio", "Диагностика", "Кэш", "Техподдержка", "Мессенджер",
     "Связь", "Настройки", "Конфиг", "Приватность", "Чёрный список", "Помощь",
     "Мульти", "Внешний вид", "Начать заново/Сменить профиль",
-    "Сменить регион", "Новая версия и чат", "Информация",
+    "Сменить регион", "Версия приложения", "Информация",
 ]
 if [row[0] for row in rows] != expected:
     raise SystemExit("Settings catalog order/content differs from the approved reference")
@@ -45,6 +45,7 @@ expected_descriptions = {
     "Настройки": "Уведомления, профиль и параметры приложения",
     "Мессенджер": "Открыть список диалогов и переписку",
     "Информация": "Разрешения и сведения об установленном приложении",
+    "Версия приложения": "Текущая версия и копирование номера сборки",
 }
 for title, description in expected_descriptions.items():
     if not any(row[0] == title and row[1] == description for row in rows):
@@ -114,6 +115,7 @@ required_route_map = {
     "Приватность": "vk_privacy",
     "Чёрный список": "vk_blocked",
     "Информация": "android_app_info",
+    "Версия приложения": "vk_about",
 }
 for title, route in required_route_map.items():
     if not any(row[0] == title and row[3] == route for row in rows):
