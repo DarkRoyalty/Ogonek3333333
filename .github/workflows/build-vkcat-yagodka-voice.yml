@@ -112,6 +112,20 @@ jobs:
         run: |
           set -euo pipefail
           java -jar tools/apktool.jar d -f "base/YAGODKA-NEXT-base.apk" -o work/decoded
+          # The installed YAGODKA NEXT build has versionCode 11. Ship this rebuild
+          # as 12 so Android accepts it as an update instead of rejecting a downgrade.
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          manifest = Path("work/decoded/AndroidManifest.xml")
+          source = manifest.read_text(encoding="utf-8")
+          updated, count = re.subn(r'android:versionCode="[^"]+"',
+                                   'android:versionCode="12"', source, count=1)
+          if count != 1:
+              raise SystemExit("Expected exactly one android:versionCode attribute in decoded manifest")
+          manifest.write_text(updated, encoding="utf-8")
+          print("Patched Android versionCode to 12.")
+          PY
           mkdir -p work/decoded/assets/licenses
           cp voice-studio-native/third_party/WEBRTC-APM-LICENSE.txt work/decoded/assets/licenses/WEBRTC-APM-LICENSE.txt
           cp voice-studio-native/third_party/WEBRTC-APM-NOTICE.md work/decoded/assets/licenses/WEBRTC-APM-NOTICE.md
@@ -246,6 +260,7 @@ jobs:
           echo "VERIFY: package metadata"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging work/YAGODKA-NEXT-test-signed.apk > work/report/final-badging.txt
           grep -m1 "^package:" work/report/final-badging.txt
+          grep -q "versionCode='12'" work/report/final-badging.txt || { echo "::error::Expected versionCode 12 for upgrade over installed versionCode 11."; exit 1; }
           echo "VERIFY: ZIP integrity"
           unzip -t work/YAGODKA-NEXT-test-signed.apk > work/report/zip-integrity.txt
           tail -n 1 work/report/zip-integrity.txt
