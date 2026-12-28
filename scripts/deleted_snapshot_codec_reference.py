@@ -140,7 +140,7 @@ def _validate_message(message: dict[str, Any], key: dict[str, Any]) -> tuple[int
         _need(-(2**63) <= message[field] < 2**63, f"{field} is out of 64-bit range")
     _need(message.get("unavailable") is not True, "unavailable messages are unsupported")
     _need(message.get("deleted") is not True, "capture must happen before deletion")
-    _need(message.get("from_history_page") is True, "message is not from loaded chat history")
+    # from_history_page is metadata, not a capture eligibility requirement.
     _need(message.get("direction_known") is True, "message direction is unknown")
     _need(message.get("text_present") is True and message.get("text_complete") is True, "message text is incomplete")
     _need(message.get("has_reply") is not True and message.get("reply") is None, "reply messages are unsupported in v2")
@@ -307,7 +307,7 @@ def decode(payload: bytes, expected_key: dict[str, Any]) -> dict[str, Any]:
     flag_values, pos = _read_exact(section, pos, 5)
     _need(all(value in (0, 1) for value in flag_values), "invalid message flags")
     outgoing, text_present, text_complete, direction_known, from_history_page = map(bool, flag_values)
-    _need(text_present and text_complete and direction_known and from_history_page, "incomplete message metadata")
+    _need(text_present and text_complete and direction_known, "incomplete message metadata")
     random_id, pos = _read_optional_number(section, pos, _I32, "random_id")
     revision, pos = _read_optional_number(section, pos, _I64, "revision")
     _need(revision is None or revision >= 0, "invalid revision")
