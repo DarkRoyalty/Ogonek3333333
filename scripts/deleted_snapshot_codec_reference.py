@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import struct
 import zlib
 from typing import Any
@@ -50,7 +51,10 @@ def _optional_i64(value: Any, field: str) -> bytes:
     if value is None:
         return b"\x00"
     _need(isinstance(value, int) and not isinstance(value, bool), f"{field} must be an integer")
-    return b"\x01" + _I64.pack(value)
+    try:
+        return b"\x01" + _I64.pack(value)
+    except struct.error as exc:
+        raise SnapshotError(f"{field} is out of range") from exc
 
 
 def _optional_i32(value: Any, field: str) -> bytes:
@@ -66,7 +70,9 @@ def _optional_f32(value: Any, field: str) -> bytes:
         return b"\x00"
     _need(isinstance(value, (int, float)) and not isinstance(value, bool), f"{field} must be numeric")
     try:
-        return b"\x01" + _F32.pack(float(value))
+        numeric = float(value)
+        _need(math.isfinite(numeric) and numeric > 0, f"{field} must be finite and positive")
+        return b"\x01" + _F32.pack(numeric)
     except (OverflowError, struct.error) as exc:
         raise SnapshotError(f"{field} is out of range") from exc
 
@@ -112,6 +118,8 @@ def _validate_message(message: dict[str, Any], key: dict[str, Any]) -> tuple[int
     _need(message["id"] > 0 or message["conversation_message_id"] > 0, "message has no valid identifier")
     _need(message["peer_id"] != 0 and message["from_id"] != 0, "invalid peer or sender")
     _need(message["date_seconds"] >= 0, "invalid message date")
+    for field in ("id", "conversation_message_id", "peer_id", "from_id", "date_seconds"):
+        _need(-(2**63) <= message[field] < 2**63, f"{field} is out of 64-bit range")
     _need(message.get("unavailable") is not True, "unavailable messages are unsupported")
     _need(message.get("deleted") is not True, "capture must happen before deletion")
     _need(message.get("from_history_page") is True, "message is not from loaded chat history")
@@ -231,6 +239,10 @@ def _decode_attachment(raw: bytes) -> dict[str, Any]:
     document_ext, offset = _read_string(data, offset, "attachment.document_ext", nullable=True)
     photo_aspect, offset = _read_optional_number(data, offset, _F32, "photo_aspect")
     _need(offset == len(data), "trailing attachment data")
+    if document_bytes is not None:
+        _need(document_bytes >= 0, "negative document size")
+    if photo_aspect is not None:
+        _need(math.isfinite(photo_aspect) and photo_aspect > 0, "invalid photo aspect")
     if kind == "photo":
         _need(document_bytes is None and document_ext is None, "invalid photo fields")
     else:
