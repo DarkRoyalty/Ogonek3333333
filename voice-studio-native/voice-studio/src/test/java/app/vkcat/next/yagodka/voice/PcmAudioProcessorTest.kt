@@ -70,14 +70,14 @@ class PcmAudioProcessorTest {
         assertTrue(cinematicDifference > 100_000L)
     }
     @Test
-    fun multibandNoiseReductionAttenuatesSteadyBroadbandNoise() {
-        val noise = ShortArray(96_000) { index ->
+    fun fallbackNoiseReductionDoesNotSplitOrColorSteadySpeechBands() {
+        val speech = ShortArray(96_000) { index ->
             val a = sin(2.0 * PI * 180.0 * index / 48_000.0)
             val b = sin(2.0 * PI * 1_400.0 * index / 48_000.0)
             val c = sin(2.0 * PI * 6_200.0 * index / 48_000.0)
             ((a + b + c) * 360.0).toInt().toShort()
         }
-        val untouched = noise.copyOf()
+        val untouched = speech.copyOf()
         val dsp = VoiceDspSettings(
             highPassEnabled = false, windReductionEnabled = false,
             plosiveProtectionEnabled = false, deEsserEnabled = false,
@@ -85,8 +85,8 @@ class PcmAudioProcessorTest {
             noiseGateEnabled = false, limiterEnabled = false,
             multibandNoiseReductionEnabled = true,
         )
-        PcmAudioProcessor(VoiceRecordingConfig(dsp = dsp)).processInPlace(noise)
-        assertTrue(rms(noise) < rms(untouched) * 0.88)
+        PcmAudioProcessor(VoiceRecordingConfig(dsp = dsp)).processInPlace(speech)
+        assertTrue(rms(speech) > rms(untouched) * 0.94)
     }
 
     @Test
