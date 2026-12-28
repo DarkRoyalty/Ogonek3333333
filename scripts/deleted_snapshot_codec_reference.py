@@ -416,6 +416,43 @@ def _self_test() -> None:
         raise SnapshotError("unsupported attachment fixture was accepted")
 
 
+def _decode_attachment_shape_fixtures() -> None:
+    """Reject malformed records that bypass the normal encoder."""
+    # A document record must not smuggle a photo preview field.
+    malformed_document = bytearray()
+    malformed_document += _string("doc", "type")
+    malformed_document += _string("report.pdf", "title")
+    malformed_document += _string("https://example.invalid/preview", "preview", nullable=True)
+    malformed_document += _string(None, "url", nullable=True)
+    malformed_document += _string(None, "reference", nullable=True)
+    malformed_document += _optional_i64(128, "document_bytes")
+    malformed_document += _string("pdf", "document_ext", nullable=True)
+    malformed_document += _optional_f32(None, "photo_aspect")
+    try:
+        _decode_attachment(bytes(malformed_document))
+    except SnapshotError:
+        pass
+    else:
+        raise SnapshotError("decoder accepted a document with photo-only preview data")
+
+    # A photo record must not carry document-only size/extension fields.
+    malformed_photo = bytearray()
+    malformed_photo += _string("photo", "type")
+    malformed_photo += _string("Photo", "title")
+    malformed_photo += _string(None, "preview", nullable=True)
+    malformed_photo += _string("https://example.invalid/photo", "url", nullable=True)
+    malformed_photo += _string(None, "reference", nullable=True)
+    malformed_photo += _optional_i64(512, "document_bytes")
+    malformed_photo += _string(None, "document_ext", nullable=True)
+    malformed_photo += _optional_f32(1.5, "photo_aspect")
+    try:
+        _decode_attachment(bytes(malformed_photo))
+    except SnapshotError:
+        pass
+    else:
+        raise SnapshotError("decoder accepted a photo with document-only data")
+
+
 def _decode_security_fixtures() -> None:
     """Fixture definitions for URL validation on untrusted decoded payloads."""
     base_message = {
@@ -457,6 +494,7 @@ def main() -> None:
     if args.self_test:
         _self_test()
         _decode_security_fixtures()
+        _decode_attachment_shape_fixtures()
         print("Deleted snapshot reference codec fixtures passed.")
     elif args.describe:
         print(json.dumps({
