@@ -156,7 +156,7 @@ if "profile_glyph_bell" not in glyph:
         raise SystemExit("ProfileActionGlyph label anchor missing")
     glyph = glyph.replace(labels_anchor, labels + labels_anchor, 1)
     helpers = """.method private static drawBell(Landroid/graphics/Canvas;Landroid/graphics/Paint;)V
-    .locals 3
+    .locals 4
     new-instance v0, Landroid/graphics/Path;
     invoke-direct {v0}, Landroid/graphics/Path;-><init>()V
     const/high16 v1, 0x40a00000
