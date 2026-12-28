@@ -7,7 +7,7 @@ Scope: chat dialogs only. Feed history is intentionally untouched. The feature i
 - Existing account-scoped received-history database receives an additive `deleted_messages` table.
 - Composite key: `peer + message_id + kind`.
 - Snapshot metadata: message date, original position, capture timestamp, snapshot version and attachment count.
-- Binary payload is bounded to 256 KiB by SQLite schema and writer validation.
+- Binary payload is bounded to 256 KiB by SQLite schema and writer validation; attachment count is capped at 64. Writer validates positive peer/message IDs and nonnegative message/capture timestamps.
 - Ordering and retention indexes are created.
 - Patch scripts install snapshot write/read/delete/prune methods on `SqliteReceivedHistoryDisk`.
 - Every snapshot database method enforces the existing history worker-thread contract.
