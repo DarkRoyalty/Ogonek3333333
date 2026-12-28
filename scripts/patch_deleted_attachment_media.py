@@ -7,8 +7,9 @@ root=Path(sys.argv[1]).resolve()
 remote=root/"smali_classes2/app/vkcat/next/network/RemoteImages.smali"
 documents=root/"smali_classes2/app/vkcat/next/ui/ChatDocumentFiles.smali"
 voice=root/"smali_classes2/app/vkcat/next/voice/VoiceMediaUrl$Companion.smali"
-if not remote.is_file() or not documents.is_file() or not voice.is_file():
-    raise SystemExit("Missing RemoteImages, ChatDocumentFiles, or VoiceMediaUrl smali class.")
+history_cache=root/"smali/app/vkcat/next/domain/history/ReceivedHistoryCache.smali"
+if not remote.is_file() or not documents.is_file() or not voice.is_file() or not history_cache.is_file():
+    raise SystemExit("Missing media renderers or ReceivedHistoryCache smali class.")
 
 source=remote.read_text(encoding="utf-8")
 marker="# yagodka_deleted_media_local_fallback_v1"
@@ -126,5 +127,30 @@ if voice_marker not in voice_source:
     voice_source=voice_source[:start]+method+voice_source[end:]
     voice.write_text(voice_source,encoding="utf-8")
 
-print("Installed local-file fallback for photos/stickers, documents, and voice notes.")
+cache_source=history_cache.read_text(encoding="utf-8")
+cache_marker="# yagodka_deleted_media_clear_v1"
+if cache_marker not in cache_source:
+    method_token=".method public final clear()Z"
+    start=cache_source.find(method_token)
+    if start<0:
+        raise SystemExit("Could not locate ReceivedHistoryCache.clear().")
+    end=cache_source.find(".end method",start)
+    if end<0:
+        raise SystemExit("Could not locate end of ReceivedHistoryCache.clear().")
+    end+=len(".end method")
+    method=cache_source[start:end]
+    anchor="""    :cond_1
+    move-object v8, v0"""
+    replacement="""    :cond_1
+    # yagodka_deleted_media_clear_v1
+    invoke-static {p0}, Lapp/vkcat/next/deleted/DeletedAttachmentMediaCache;->clearCache(Ljava/lang/Object;)V
+    move-object v8, v0"""
+    if method.count(anchor)!=1:
+        raise SystemExit("Expected one successful clear barrier in ReceivedHistoryCache.clear().")
+    method=method.replace(anchor,replacement,1)
+    cache_source=cache_source[:start]+method+cache_source[end:]
+    history_cache.write_text(cache_source,encoding="utf-8")
+
+print("Installed private local-file fallback and account-clear hooks.")
+
 
