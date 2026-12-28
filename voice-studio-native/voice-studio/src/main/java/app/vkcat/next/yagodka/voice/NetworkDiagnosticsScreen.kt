@@ -2,6 +2,8 @@ package app.vkcat.next.yagodka.voice
 
 import android.app.Activity
 import android.content.Context
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.ConnectivityManager
@@ -80,6 +82,52 @@ object NetworkDiagnosticsScreen {
                 textSize = 12f
                 setPadding(0, dp(density, 10), 0, 0)
             })
+
+            panel.addView(View(activity).apply {
+                setBackgroundColor(BORDER)
+            }, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(density, 1)
+            ).apply { topMargin = dp(density, 14); bottomMargin = dp(density, 12) })
+
+            panel.addView(TextView(activity).apply {
+                text = "Вопросы и предложения"
+                setTextColor(PRIMARY)
+                textSize = 15f
+                setTypeface(typeface, Typeface.BOLD)
+            })
+            panel.addView(TextView(activity).apply {
+                text = "Если нашли проблему или хотите предложить улучшение — напишите разработчику."
+                setTextColor(SECONDARY)
+                textSize = 12f
+                setPadding(0, dp(density, 5), 0, dp(density, 8))
+            })
+
+            panel.addView(Button(activity).apply {
+                text = "Написать во ВКонтакте"
+                isAllCaps = false
+                setTextColor(PRIMARY)
+                setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF6D2860.toInt()))
+                setOnClickListener {
+                    openContact(activity, "https://vk.ru/oreo_virus")
+                }
+            }, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(density, 46)
+            ).apply { topMargin = dp(density, 4) })
+
+            panel.addView(Button(activity).apply {
+                text = "Написать в Telegram · @shnajder228"
+                isAllCaps = false
+                setTextColor(PRIMARY)
+                setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF49306F.toInt()))
+                setOnClickListener {
+                    openContact(activity, "https://t.me/shnajder228")
+                }
+            }, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(density, 46)
+            ).apply { topMargin = dp(density, 8) })
         }
 
         update()
@@ -204,6 +252,16 @@ object NetworkDiagnosticsScreen {
         "Не проверено", "Не проверено", "Не определено",
         false, false, false
     )
+
+    private fun openContact(context: Context, url: String) {
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+        } catch (_: ActivityNotFoundException) {
+            android.widget.Toast.makeText(context, "Не найдено приложение для открытия ссылки.", android.widget.Toast.LENGTH_LONG).show()
+        } catch (_: SecurityException) {
+            android.widget.Toast.makeText(context, "Не удалось открыть ссылку.", android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
 
     private fun dp(density: Float, value: Int): Int = (value * density + 0.5f).toInt()
 }
