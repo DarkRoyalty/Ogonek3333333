@@ -2,6 +2,9 @@
 from pathlib import Path
 import sys
 
+def smali_quote(value):
+    return chr(34) + value.encode('unicode_escape').decode('ascii').replace(chr(34), chr(92) + chr(34)) + chr(34)
+
 root = Path(sys.argv[1])
 settings = root / "smali_classes4/app/vkcat/next/ui/SettingsScreensKt.smali"
 if not settings.exists():
@@ -27,9 +30,6 @@ for old_text, new_text in faq_rewrites.items():
 help_smali.write_text(help_source, encoding="utf-8")
 start = source.index(".method public static final showSettingRows(")
 end = source.index(".end method", start) + len(".end method")
-
-def smali_quote(value):
-    return chr(34) + value.encode('unicode_escape').decode('ascii').replace(chr(34), chr(92) + chr(34)) + chr(34)
 
 groups = [
     ("YAGODKA NEXT", [
