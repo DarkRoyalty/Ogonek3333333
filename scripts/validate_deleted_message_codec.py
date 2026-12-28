@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static integration gate for the injected YDSN v2 runtime codec."""
+"""Static integration gate for the injected YDSN v3 runtime codec and archive bridge."""
 from pathlib import Path
 import sys
 
@@ -17,7 +17,14 @@ required_java = (
     "public static byte[] encode(Object message, Object key)",
     "public static Object decode(byte[] payload, Object key)",
     "new byte[]{'Y','D','S','N'}",
-    "private static final int VERSION = 2",
+    "private static final int VERSION = 3",
+    "version != 2 && version != VERSION",
+    '"sticker".equals(type)',
+    '"audio_message".equals(type)',
+    "writeVoiceMetadata",
+    "readVoiceMetadata",
+    "StickerImageContext",
+    "VkVoiceMetadata",
     "CRC32",
     "CodingErrorAction.REPORT",
     "private static boolean readBool(DataInputStream d)",
@@ -46,7 +53,7 @@ for forbidden in ("audio.get", "video.get", "access_token", "Cookie", "Authoriza
         raise SystemExit(f"Unexpected restricted data/API marker in YDSN codec: {forbidden}")
 required_workflow = (
     "javac --release 8",
-    "work/deleted-message-runtime.jar",
+    "DeletedSnapshotArchiveReader.java",
     "work/deleted-message-runtime.jar",
     "com.android.tools.r8.D8",
 )
@@ -57,6 +64,15 @@ if "DeletedMessageSnapshotCodec;->encode(Ljava/lang/Object;Ljava/lang/Object;)[B
     raise SystemExit("Chat capture does not invoke the runtime YDSN encoder.")
 if "DeletedMessageSnapshotCodec;->decode([BLjava/lang/Object;)Ljava/lang/Object;" not in patch:
     raise SystemExit("Deleted chat readback does not invoke the runtime YDSN decoder.")
-if "replaceTimelineMessage(" not in patch:
+if "replaceTimelineMessage(" not in patch or "replaceDeletedTimelineMessage(" not in patch:
     raise SystemExit("Decoded messages are not restored into the chat timeline.")
-print("YDSN v2 runtime source and chat integration are wired for APK packaging.")
+if "DeletedSnapshotArchiveReader;->markDeleted" not in patch:
+    raise SystemExit("Deleted tombstones are not persisted for later reinsertion.")
+if "DeletedSnapshotArchiveReader;->restore" not in patch:
+    raise SystemExit("Missing-row archive reinsertion is not wired to conversation refresh.")
+archive = repo / "deleted-message-runtime/src/app/vkcat/next/deleted/DeletedSnapshotArchiveReader.java"
+archive_text = archive.read_text(encoding="utf-8")
+for token in ("INNER JOIN deleted_message_marks", "notifyItemInserted", "getDeclaredMethod(\"active\")", "account.equals(account(live))"):
+    if token not in archive_text:
+        raise SystemExit(f"Deleted-row archive is missing: {token}")
+print("YDSN v3 codec, tombstone archive, and chat reinsertion are wired for APK packaging.")
