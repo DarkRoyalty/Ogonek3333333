@@ -48,8 +48,8 @@ insert=r"""
     new-array v0, v0, [Ljava/lang/Object;
     invoke-static {v13, v14}, Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;
     move-result-object v1
-    const/4 v2, 0x0
-    aput-object v1, v0, v2
+    const/4 v10, 0x0
+    aput-object v1, v0, v10
     const-string v1, "DELETE FROM deleted_messages WHERE captured_at < ?"
     invoke-virtual {v6, v1, v0}, Landroid/database/sqlite/SQLiteDatabase;->execSQL(Ljava/lang/String;[Ljava/lang/Object;)V
     goto :deleted_snapshots_policy_done
