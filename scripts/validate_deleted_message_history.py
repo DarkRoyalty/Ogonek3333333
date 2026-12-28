@@ -29,6 +29,8 @@ for token in (
     "receiveMessages$default",
     "yagodka_deleted_timeline_replace_v1",
     "replaceDeletedTimelineMessage(ILapp/vkcat/next/domain/service/VkMessage;)Z",
+    "Ljava/util/List;->set(ILjava/lang/Object;)Ljava/lang/Object;",
+    "LiveConversationPage$adapter$1;->notifyItemChanged(I)V",
 ):
     if token not in page_text:
         raise SystemExit(f"Conversation setting refresh/capture hook is missing: {token}")
@@ -43,6 +45,10 @@ for token in (
     '"×"',
     "LiveReceivedHistory;->history",
     "replaceTimelineMessage(",
+    "getBindingAdapterPosition()I",
+    "LiveConversationPage;->serverAt(I)Lapp/vkcat/next/domain/service/VkMessage;",
+    "ChatHolder;->getBoundMessage()Lapp/vkcat/next/domain/service/VkMessage;",
+    "Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z",
     "ChatTimelineItem$Server",
 ):
     if token not in bridge_text:
