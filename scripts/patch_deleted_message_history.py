@@ -26,6 +26,8 @@ ui_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistoryUi;
     if-eqz p1, :return
     if-eqz p2, :return
 
+    invoke-static {p0, p1, p2}, Lapp/vkcat/next/ui/DeletedMessageHistoryUi;->captureBeforeDelete(Lapp/vkcat/next/network/LiveReceivedHistory;Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;)V
+
     invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getDeleted()Z
     move-result v0
     if-eqz v0, :return
@@ -91,11 +93,77 @@ ui_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistoryUi;
     move-result-object v2
     if-eqz v2, :return
 
+    new-instance v3, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;
+    invoke-direct {v3, p1, p2}, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;-><init>(Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;)V
+    invoke-virtual {p0, v0, v3}, Lapp/vkcat/next/network/LiveReceivedHistory;->loadDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;Lkotlin/jvm/functions/Function1;)Z
+
     new-instance v3, Lapp/vkcat/next/ui/DeletedMessageHistoryUi$Callback;
     invoke-direct {v3, p0, p1, p2, v2}, Lapp/vkcat/next/ui/DeletedMessageHistoryUi$Callback;-><init>(Lapp/vkcat/next/network/LiveReceivedHistory;Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;Lapp/vkcat/next/domain/history/MessageHistoryAccess;)V
     invoke-virtual {p0, v0, v3}, Lapp/vkcat/next/network/LiveReceivedHistory;->history(Lapp/vkcat/next/domain/history/ReceivedMessageKey;Lkotlin/jvm/functions/Function1;)Z
 
     :return
+    return-void
+.end method
+
+.method public static captureBeforeDelete(Lapp/vkcat/next/network/LiveReceivedHistory;Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;)V
+    .locals 10
+    if-eqz p0, :capture_done
+    if-eqz p1, :capture_done
+    if-eqz p2, :capture_done
+
+    invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getDeleted()Z
+    move-result v0
+    if-nez v0, :capture_done
+    invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getUnavailable()Z
+    move-result v0
+    if-nez v0, :capture_done
+    invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getTextPresent()Z
+    move-result v0
+    if-eqz v0, :capture_done
+    invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getTextComplete()Z
+    move-result v0
+    if-eqz v0, :capture_done
+    invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getDirectionKnown()Z
+    move-result v0
+    if-eqz v0, :capture_done
+    invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getFromHistoryPage()Z
+    move-result v0
+    if-eqz v0, :capture_done
+
+    invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getAttachments()Ljava/util/List;
+    move-result-object v0
+    if-eqz v0, :capture_done
+    invoke-interface {v0}, Ljava/util/List;->isEmpty()Z
+    move-result v1
+    if-eqz v1, :capture_done
+
+    invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getText()Ljava/lang/String;
+    move-result-object v1
+    if-eqz v1, :capture_done
+    sget-object v2, Ljava/nio/charset/StandardCharsets;->UTF_8:Ljava/nio/charset/Charset;
+    invoke-virtual {v1, v2}, Ljava/lang/String;->getBytes(Ljava/nio/charset/Charset;)[B
+    move-result-object v1
+    if-eqz v1, :capture_done
+    array-length v2, v1
+    if-lez v2, :capture_done
+    const/16 v3, 0x40000
+    if-gt v2, v3, :capture_done
+
+    invoke-static {p2}, Lapp/vkcat/next/network/LiveReceivedHistoryKt;->receivedMessageKey(Lapp/vkcat/next/domain/service/VkMessage;)Lapp/vkcat/next/domain/history/ReceivedMessageKey;
+    move-result-object v0
+    if-eqz v0, :capture_done
+    invoke-virtual {p1}, Landroidx/recyclerview/widget/RecyclerView$ViewHolder;->getBindingAdapterPosition()I
+    move-result v4
+    if-ltz v4, :capture_done
+    invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getDateSeconds()J
+    move-result-wide v2
+    invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
+    move-result-wide v5
+    const/4 v7, 0x0
+    invoke-virtual/range {p0 .. v7}, Lapp/vkcat/next/network/LiveReceivedHistory;->captureDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)Z
+    move-result v8
+
+    :capture_done
     return-void
 .end method
 """
@@ -231,6 +299,7 @@ if ".method public static replaceTimelineMessage(" not in ui_smali:
 " + restore_method, 1)
 
 (UI / "DeletedMessageHistoryUi$Callback.smali").write_text(callback_smali, encoding="utf-8")
+(UI / "DeletedSnapshotTextCallback.smali").write_text(readCallback, encoding="utf-8")
 
 history_source = HISTORY_KT.read_text(encoding="utf-8")
 if "YAGODKA_INCLUDE_OUTGOING_HISTORY" not in history_source:
