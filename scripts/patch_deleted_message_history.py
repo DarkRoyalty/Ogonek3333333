@@ -123,10 +123,6 @@ ui_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistoryUi;
     invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getDirectionKnown()Z
     move-result v0
     if-eqz v0, :capture_done
-    invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getFromHistoryPage()Z
-    move-result v0
-    if-eqz v0, :capture_done
-
     invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getAttachments()Ljava/util/List;
     move-result-object v1
     if-eqz v1, :capture_done
