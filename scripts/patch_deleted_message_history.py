@@ -27,6 +27,10 @@ ui_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistoryUi;
     move-result v0
     if-eqz v0, :return
 
+    invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getUnavailable()Z
+    move-result v0
+    if-nez v0, :return
+
     invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getOutgoing()Z
     move-result v0
     if-nez v0, :return
