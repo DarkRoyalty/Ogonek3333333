@@ -7,14 +7,16 @@ ROOT = Path(sys.argv[1]).resolve()
 ui = ROOT / "smali_classes2/app/vkcat/next/ui"
 adapter = ui / "LiveConversationPage$adapter$1.smali"
 page = ui / "LiveConversationPage.smali"
+history_kt = ROOT / "smali_classes2/app/vkcat/next/network/LiveReceivedHistoryKt.smali"
 bridge = ui / "DeletedMessageHistoryUi.smali"
 callback = ui / "DeletedMessageHistoryUi$Callback.smali"
-for path in (adapter, page, bridge, callback):
+for path in (adapter, page, history_kt, bridge, callback):
     if not path.is_file():
         raise SystemExit(f"Missing deleted-message integration output: {path}")
 
 adapter_text = adapter.read_text(encoding="utf-8")
 page_text = page.read_text(encoding="utf-8")
+history_text = history_kt.read_text(encoding="utf-8")
 bridge_text = bridge.read_text(encoding="utf-8")
 callback_text = callback.read_text(encoding="utf-8")
 
@@ -30,7 +32,7 @@ for token in (
         raise SystemExit(f"Conversation setting refresh/capture hook is missing: {token}")
 for token in (
     "getDeleted()Z",
-    "getOutgoing()Z",
+    "getUnavailable()Z",
     "LiveReceivedHistoryKt;->receivedMessageKey",
     "MessageHistoryAccess$Companion;->capture",
     "yagodka-deleted-badge",
@@ -39,6 +41,8 @@ for token in (
 ):
     if token not in bridge_text:
         raise SystemExit(f"Deleted-message bridge is missing required behavior: {token}")
+if "YAGODKA_INCLUDE_OUTGOING_HISTORY" not in history_text:
+    raise SystemExit("Received-history capture still excludes sent messages.")
 for token in (
     "MessageHistoryAccess;->isCurrent",
     "MessageHistoryAccess;->visible",
@@ -53,3 +57,4 @@ for token in (
 print("Inline deleted-message history integration is present in the real chat adapter.")
 print("The existing save-deleted policy gates the red badge and saved-text restoration.")
 print("Changing the setting refreshes chat rows and snapshots already-loaded messages locally.")
+print("Both sent and received messages are eligible for local history capture.")
