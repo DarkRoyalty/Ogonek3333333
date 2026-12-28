@@ -26,7 +26,7 @@ start = page.index(".method private final overflow()V")
 end = page.index(".end method", start) + len(".end method")
 method = page[start:end]
 if "ProfileOverflowPhotosAction" not in method:
-    method = method.replace("    .locals 7", "    .locals 17", 1)
+    method = method.replace("    .locals 7", "    .locals 10", 1)
     old = (
         "    invoke-static {v4, v0, v1, v5, v3}, "
         "Lapp/vkcat/next/ui/UserProfilePageKt;->profileActionsBody("
@@ -35,41 +35,44 @@ if "ProfileOverflowPhotosAction" not in method:
         "Lkotlin/jvm/functions/Function0;"
         "Lkotlin/jvm/functions/Function0;)Landroid/widget/LinearLayout;"
     )
-    new = """    iget-object v6, p0, Lapp/vkcat/next/ui/UserProfilePage;->actions:Lapp/vkcat/next/ui/ProfilePageActions;
-    invoke-virtual {v6}, Lapp/vkcat/next/ui/ProfilePageActions;->getNotifications()Lkotlin/jvm/functions/Function0;
-    move-result-object v6
-    if-eqz v6, :profile_overflow_no_notifications
-    move-object v8, v6
-    new-instance v6, Lapp/vkcat/next/ui/UserProfilePage$$ExternalSyntheticLambda8;
-    invoke-direct {v6, p0, v8}, Lapp/vkcat/next/ui/UserProfilePage$$ExternalSyntheticLambda8;-><init>(Lapp/vkcat/next/ui/UserProfilePage;Lkotlin/jvm/functions/Function0;)V
+    new = """    iget-object v8, p0, Lapp/vkcat/next/ui/UserProfilePage;->actions:Lapp/vkcat/next/ui/ProfilePageActions;
+    invoke-virtual {v8}, Lapp/vkcat/next/ui/ProfilePageActions;->getNotifications()Lkotlin/jvm/functions/Function0;
+    move-result-object v8
+    if-eqz v8, :profile_overflow_no_notifications
+    move-object v9, v8
+    new-instance v8, Lapp/vkcat/next/ui/UserProfilePage$$ExternalSyntheticLambda8;
+    invoke-direct {v8, p0, v9}, Lapp/vkcat/next/ui/UserProfilePage$$ExternalSyntheticLambda8;-><init>(Lapp/vkcat/next/ui/UserProfilePage;Lkotlin/jvm/functions/Function0;)V
+    move-object v6, v8
     :profile_overflow_no_notifications
-    iget-object v7, p0, Lapp/vkcat/next/ui/UserProfilePage;->actions:Lapp/vkcat/next/ui/ProfilePageActions;
-    invoke-virtual {v7}, Lapp/vkcat/next/ui/ProfilePageActions;->getSearch()Lkotlin/jvm/functions/Function0;
-    move-result-object v7
-    if-eqz v7, :profile_overflow_no_search
-    move-object v8, v7
-    new-instance v7, Lapp/vkcat/next/ui/UserProfilePage$$ExternalSyntheticLambda8;
-    invoke-direct {v7, p0, v8}, Lapp/vkcat/next/ui/UserProfilePage$$ExternalSyntheticLambda8;-><init>(Lapp/vkcat/next/ui/UserProfilePage;Lkotlin/jvm/functions/Function0;)V
+    iget-object v8, p0, Lapp/vkcat/next/ui/UserProfilePage;->actions:Lapp/vkcat/next/ui/ProfilePageActions;
+    invoke-virtual {v8}, Lapp/vkcat/next/ui/ProfilePageActions;->getSearch()Lkotlin/jvm/functions/Function0;
+    move-result-object v8
+    if-eqz v8, :profile_overflow_no_search
+    move-object v9, v8
+    new-instance v8, Lapp/vkcat/next/ui/UserProfilePage$$ExternalSyntheticLambda8;
+    invoke-direct {v8, p0, v9}, Lapp/vkcat/next/ui/UserProfilePage$$ExternalSyntheticLambda8;-><init>(Lapp/vkcat/next/ui/UserProfilePage;Lkotlin/jvm/functions/Function0;)V
+    move-object v7, v8
     :profile_overflow_no_search
     iget-object v8, p0, Lapp/vkcat/next/ui/UserProfilePage;->boundId:Ljava/lang/Long;
-    iget-object v10, p0, Lapp/vkcat/next/ui/UserProfilePage;->actions:Lapp/vkcat/next/ui/ProfilePageActions;
-    invoke-virtual {v10}, Lapp/vkcat/next/ui/ProfilePageActions;->getProfilePhotos()Lkotlin/jvm/functions/Function1;
-    move-result-object v10
-    if-eqz v10, :profile_overflow_no_photos
-    new-instance v15, Lapp/vkcat/next/ui/ProfileOverflowPhotosAction;
-    invoke-direct {v15, p0, v10, v8}, Lapp/vkcat/next/ui/ProfileOverflowPhotosAction;-><init>(Lapp/vkcat/next/ui/UserProfilePage;Lkotlin/jvm/functions/Function1;Ljava/lang/Long;)V
+    iget-object v9, p0, Lapp/vkcat/next/ui/UserProfilePage;->actions:Lapp/vkcat/next/ui/ProfilePageActions;
+    invoke-virtual {v9}, Lapp/vkcat/next/ui/ProfilePageActions;->getProfilePhotos()Lkotlin/jvm/functions/Function1;
+    move-result-object v9
+    if-eqz v9, :profile_overflow_no_photos
+    new-instance v2, Lapp/vkcat/next/ui/ProfileOverflowPhotosAction;
+    invoke-direct {v2, p0, v9, v8}, Lapp/vkcat/next/ui/ProfileOverflowPhotosAction;-><init>(Lapp/vkcat/next/ui/UserProfilePage;Lkotlin/jvm/functions/Function1;Ljava/lang/Long;)V
     goto :profile_overflow_photos_ready
     :profile_overflow_no_photos
-    const/4 v15, 0x0
+    const/4 v2, 0x0
     :profile_overflow_photos_ready
-    move-object v9, v4
-    move v10, v0
-    move-object v11, v1
-    move-object v12, v5
-    move-object v13, v3
-    move-object v14, v6
-    move-object v16, v7
-    invoke-static/range {v9 .. v16}, Lapp/vkcat/next/ui/UserProfilePageKt;->profileActionsBody(Lapp/vkcat/next/ui/UiKit;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)Landroid/widget/LinearLayout;"""
+    move v8, v0
+    move-object v0, v4
+    move-object v4, v3
+    move-object v3, v5
+    move-object v5, v6
+    move-object v6, v2
+    move-object v2, v1
+    move v1, v8
+    invoke-static/range {v0 .. v7}, Lapp/vkcat/next/ui/UserProfilePageKt;->profileActionsBody(Lapp/vkcat/next/ui/UiKit;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)Landroid/widget/LinearLayout;"""
     if old not in method:
         raise SystemExit("Could not locate profileActionsBody call in overflow()")
     method = method.replace(old, new, 1)
