@@ -16,12 +16,26 @@ Scope: chat dialogs only. Feed history is intentionally untouched. The feature i
 - Schema/API/retention static validators are wired into the existing patch workflow.
 - Writer signature is `saveDeletedSnapshot(ReceivedMessageKey, byte[], long dateSeconds, int position, long capturedAtMillis, int attachmentCount)`.
 
-## Account and compatibility behavior
+## Verified APK model contracts
 
-- The SQLite filename is already derived from SHA-256(account); the new table inherits that account isolation.
-- Existing text-history schema and codec are not changed.
-- Existing database migration is additive and uses `CREATE TABLE IF NOT EXISTS`.
-- Existing full-history clear/account departure behavior deletes or closes the containing database, including the new snapshot table.
+The reconstructed APK source is present under `reconstruction/yagodka-next/jadx/sources`.
+
+- `app/vkcat/next/domain/service/VkMessage.java`: model constructor has 28 parameters. Public getters expose message ID, peer ID, sender ID, date, direction, text, attachment types, attachment list, reply, forwarded messages, deleted/unavailable state, text completeness, revision, action and keyboard metadata.
+- `app/vkcat/next/domain/service/VkAttachment.java`: constructor has 29 parameters. Public getters expose type, title, preview, URL/reference, duration, round flag, sticker IDs, document size/extension, photo/video aspect metadata and voice/audio/video/location/poll-specific objects.
+- `app/vkcat/next/domain/history/ReceivedHistoryCache.java`: owns a bounded `ThreadPoolExecutor`, serializes disk access through `submit()`, checks account/generation identity before applying asynchronous results, and dispatches callbacks back through the supplied dispatcher.
+- `app/vkcat/next/storage/SqliteReceivedHistoryDisk.java`: enforces `workerOnly()`; its database file name is derived from SHA-256(account).
+- `ReceivedMessageKey` includes peer ID, message ID and ID kind.
+
+## Integration design and constraints
+
+1. A codec must be versioned independently from `HistoryRecordCodec` and the existing file-backed history codec. Existing history formats must remain unchanged.
+2. The message codec must reject unavailable/incomplete rows, bound strings and collection sizes, and fail closed on unknown versions or malformed data.
+3. Attachment serialization must be allow-listed. Music/video payloads are intentionally excluded. Complex attachment submodels must not be reconstructed as null placeholders if the renderer requires them; either serialize their complete supported data or mark that attachment type unsupported.
+4. Snapshot writes/reads must be exposed through the cache's existing worker queue. Calling the SQLite methods from the UI thread violates the verified storage contract.
+5. The capture hook must run while the complete original model is still available, before the next refresh removes the row. The existing `NotificationPoll` invalidation signal carries no deleted message ID and is not itself a usable deletion event.
+6. Readback must preserve peer/message/kind identity, original position and current account/generation. UI callbacks must verify that the holder is still bound to the same deleted message.
+7. Do not suppress VK's server-side deletion pipeline. This feature stores only a local snapshot that the client legitimately received before deletion.
+8. Clearing history, disabling the preference, account departure, and retention expiry must delete corresponding snapshots. Account changes must never expose another account's records.
 
 ## Not yet connected
 
