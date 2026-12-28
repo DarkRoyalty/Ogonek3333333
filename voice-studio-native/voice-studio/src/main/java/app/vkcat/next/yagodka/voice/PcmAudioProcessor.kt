@@ -3,12 +3,9 @@ package app.vkcat.next.yagodka.voice
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.pow
-import android.content.res.AssetManager
 import cn.enaium.rnnoise.createRnnoise
 import com.k2fsa.sherpa.onnx.OfflineSpeechDenoiserDpdfNetModelConfig
-import com.k2fsa.sherpa.onnx.OfflineSpeechDenoiserGtcrnModelConfig
 import com.k2fsa.sherpa.onnx.OfflineSpeechDenoiserModelConfig
-import com.k2fsa.sherpa.onnx.OfflineSpeechDenoiserVoxLockModelConfig
 import com.k2fsa.sherpa.onnx.OnlineSpeechDenoiser
 import com.k2fsa.sherpa.onnx.OnlineSpeechDenoiserConfig
 
@@ -21,30 +18,29 @@ import com.k2fsa.sherpa.onnx.OnlineSpeechDenoiserConfig
  */
 internal class PcmAudioProcessor(
     private val config: VoiceRecordingConfig,
-    assetManager: AssetManager? = null,
+    dpdfNetModelPath: String? = null,
 ) : AutoCloseable {
     private val settings = config.dsp
     private var dpdfnet: OnlineSpeechDenoiser? = if (
         config.profile != VoiceRecordingProfile.ORIGINAL &&
         settings.neuralNoiseReductionEnabled &&
-        assetManager != null
+        dpdfNetModelPath != null
     ) {
         runCatching {
+            val model = OfflineSpeechDenoiserDpdfNetModelConfig.builder()
+                .setModel(checkNotNull(dpdfNetModelPath))
+                .setAttenuationLimitDb(12f)
+                .build()
+            val modelConfig = OfflineSpeechDenoiserModelConfig.builder()
+                .setDpdfnet(model)
+                .setNumThreads(1)
+                .setDebug(false)
+                .setProvider("cpu")
+                .build()
             OnlineSpeechDenoiser(
-                assetManager,
-                OnlineSpeechDenoiserConfig(
-                    OfflineSpeechDenoiserModelConfig(
-                        OfflineSpeechDenoiserGtcrnModelConfig(""),
-                        OfflineSpeechDenoiserDpdfNetModelConfig(
-                            "voice/dpdfnet2_48khz_hr.onnx",
-                            12f,
-                        ),
-                        OfflineSpeechDenoiserVoxLockModelConfig("", "", ""),
-                        1,
-                        false,
-                        "cpu",
-                    ),
-                ),
+                OnlineSpeechDenoiserConfig.builder()
+                    .setModel(modelConfig)
+                    .build(),
             )
         }.getOrNull()
     } else null
