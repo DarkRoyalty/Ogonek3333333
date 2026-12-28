@@ -33,6 +33,13 @@ known_routes = {
 for title, subtitle, icon, route in rows[1:]:
     if route not in known_routes:
         raise SystemExit(f"Unverified navigation destination for {title}: {route}")
+expected_descriptions = {
+    "Кэш": "История сообщений и сроки локального хранения",
+    "Связь": "Сетевые параметры и состояние соединения",
+}
+for title, description in expected_descriptions.items():
+    if not any(row[0] == title and row[1] == description for row in rows):
+        raise SystemExit(f"Settings description does not match implemented behavior: {title}")
 if any(route in {"music", "videos"} for _, _, _, route in rows):
     raise SystemExit("Settings catalog must not add Music or Video routes")
 symbols_source = Path("reconstruction/yagodka-next/apktool/smali_classes2/app/vkcat/next/ui/UiSymbol.smali").read_text(encoding="utf-8")
@@ -58,6 +65,10 @@ render_targets = {
     "appearance": r'const-string\s+\w+,\s+"appearance"[\s\S]{0,500}?SettingsScreensKt;->appearanceScreen\(',
     "cache": r'const-string\s+\w+,\s+"cache"[\s\S]{0,500}?SettingsScreensKt;->cacheScreen\(',
     "diagnostics": r'const-string\s+\w+,\s+"diagnostics"[\s\S]{0,500}?SettingsScreensKt;->diagnosticsScreen\(',
+    "vk_settings": r'const-string\s+\w+,\s+"vk_settings"[\s\S]{0,500}?VkSettingsKt;->vkSettingsScreen\(',
+    "vk_help": r'const-string\s+\w+,\s+"vk_help"[\s\S]{0,500}?VkAppPreferencesKt;->vkHelpScreen\(',
+    "vk_about": r'const-string\s+\w+,\s+"vk_about"[\s\S]{0,500}?VkSettingsKt;->vkAboutScreen\(',
+    "accounts": r'const-string\s+\w+,\s+"accounts"[\s\S]{0,500}?SavedAccountScreenKt;->savedAccountsScreen\(',
 }
 for route, pattern in render_targets.items():
     if route in {row[3] for row in rows[1:]} and not re.search(pattern, render_block):
