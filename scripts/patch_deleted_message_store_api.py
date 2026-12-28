@@ -139,6 +139,39 @@ methods = r'''
     throw v0
 .end method
 '''
+
+.method public final loadDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;)[B
+    .locals 4
+
+    if-eqz p1, :bad_key
+    invoke-direct {p0}, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;->database()Landroid/database/sqlite/SQLiteDatabase;
+    move-result-object v0
+    const-string v1, "SELECT payload FROM deleted_messages WHERE peer=? AND message_id=? AND kind=?"
+    invoke-direct {p0, p1}, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;->args(Lapp/vkcat/next/domain/history/ReceivedMessageKey;)[Ljava/lang/String;
+    move-result-object v2
+    invoke-virtual {v0, v1, v2}, Landroid/database/sqlite/SQLiteDatabase;->rawQuery(Ljava/lang/String;[Ljava/lang/String;)Landroid/database/Cursor;
+    move-result-object v0
+    invoke-interface {v0}, Landroid/database/Cursor;->moveToFirst()Z
+    move-result v1
+    if-eqz v1, :not_found
+    const/4 v1, 0x0
+    invoke-interface {v0, v1}, Landroid/database/Cursor;->getBlob(I)[B
+    move-result-object v1
+    invoke-interface {v0}, Landroid/database/Cursor;->close()V
+    return-object v1
+
+    :not_found
+    invoke-interface {v0}, Landroid/database/Cursor;->close()V
+    const/4 v0, 0x0
+    return-object v0
+
+    :bad_key
+    new-instance v0, Ljava/lang/IllegalArgumentException;
+    const-string v1, "Missing deleted-message key"
+    invoke-direct {v0, v1}, Ljava/lang/IllegalArgumentException;-><init>(Ljava/lang/String;)V
+    throw v0
+.end method
+
 anchor = ".method private final workerOnly()V"
 idx = source.find(anchor)
 if idx < 0:
