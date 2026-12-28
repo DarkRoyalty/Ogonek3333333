@@ -205,8 +205,11 @@ public final class DeletedSnapshotArchiveReader {
     }
 
     private static boolean isActive(Object page) {
-        try { return Boolean.TRUE.equals(invoke(page,"active",new Class<?>[0])); }
-        catch(Throwable ignored) { return false; }
+        try {
+            Method method=page.getClass().getDeclaredMethod("active");
+            method.setAccessible(true);
+            return Boolean.TRUE.equals(method.invoke(page));
+        } catch(Throwable ignored) { return false; }
     }
 
     private static long numberField(Object target,String name) throws Exception {
