@@ -221,6 +221,8 @@ jobs:
           # Add bounded account-scoped snapshot persistence APIs.
           python scripts/patch_deleted_message_store_api.py work/decoded
           python scripts/validate_deleted_message_store_api.py work/decoded
+          python scripts/patch_deleted_message_retention.py work/decoded
+          python scripts/validate_deleted_message_retention.py work/decoded
           python - <<'PY'
           from pathlib import Path
           root = Path('work/decoded')
