@@ -18,7 +18,6 @@ on:
       - "scripts/validate_chat_stickerpanel_verify.py"
       - "scripts/patch_animated_stickers.py"
       - "scripts/validate_animated_stickers.py"
-      - "voice-studio-native/**"
   workflow_dispatch:
 
 permissions:
@@ -208,6 +207,8 @@ jobs:
           python scripts/validate_chat_voice_studio.py work/decoded
           python scripts/integrate_yagodka_visual_theme.py work/decoded
           python scripts/patch_yagodka_visible_branding.py work/decoded
+          python scripts/patch_network_diagnostics.py work/decoded
+          python scripts/validate_network_diagnostics.py work/decoded
           python scripts/rewrite_settings_catalog.py work/decoded
           python scripts/validate_settings_catalog.py
           python - <<'PY'
