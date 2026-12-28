@@ -139,6 +139,23 @@ if "MAX_BYTES = 2048" not in safe_text or "bytes.length <= 2048" not in sharing_
 if "Intent.createChooser" not in sharing_text or "FileProvider.getUriForFile" not in sharing_text:
     raise SystemExit("Diagnostics report is not shared through the Android system chooser")
 
+version_helper = Path("voice-studio-native/voice-studio/src/main/java/app/vkcat/next/yagodka/voice/InstalledVersionCode.kt")
+if not version_helper.is_file() or "getPackageInfo(context.packageName, 0)" not in version_helper.read_text(encoding="utf-8"):
+    raise SystemExit("Diagnostics report installed-version reader is missing")
+settings_smali = Path("reconstruction/yagodka-next/apktool/smali_classes2/app/vkcat/next/ui/SettingsScreensKt.smali").read_text(encoding="utf-8")
+preview_method = re.search(
+    r"\\.method public static final previewReport\\(Lapp/vkcat/next/ui/MainActivity;\\)V\\n[\\s\\S]*?^\\.end method",
+    settings_smali,
+    re.MULTILINE,
+)
+if not preview_method or "InstalledVersionCode;->get(Landroid/content/Context;)I" not in preview_method.group(0):
+    raise SystemExit("Diagnostics report still does not use the installed APK versionCode")
+if "const/16 v7, 0xa" in preview_method.group(0):
+    raise SystemExit("Diagnostics report still contains the stale hard-coded versionCode")
+workflow_text = Path(".github/workflows/build-vkcat-yagodka-voice.yml").read_text(encoding="utf-8")
+if "python scripts/patch_diagnostics_report_version.py work/decoded" not in workflow_text:
+    raise SystemExit("Installed versionCode patcher is not wired into the APK pipeline")
+
 # Keep descriptions honest: do not advertise online checks or unsupported actions.
 for forbidden in ("онлайн", "проверка обновлений", "создать новый"):
     if any(forbidden in subtitle.lower() for _, subtitle, _, _ in rows):
