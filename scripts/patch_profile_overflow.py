@@ -81,8 +81,8 @@ if "ProfileOverflowPhotosAction" not in method:
     method = method.replace(old, new, 1)
     invoke_line = "invoke-static/range {v0 .. v7}, Lapp/vkcat/next/ui/UserProfilePageKt;->profileActionsBody(Lapp/vkcat/next/ui/UiKit;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)Landroid/widget/LinearLayout;"
     method = method.replace(
-        invoke_line + "\\n    move-result-object v0",
-        invoke_line + "\\n    move-result-object v0\\n    move-object v2, v10",
+        invoke_line + "\n    move-result-object v0",
+        invoke_line + "\n    move-result-object v0\n    move-object v2, v10",
         1,
     )
     page = page[:start] + method + page[end:]
