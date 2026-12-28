@@ -24,7 +24,12 @@ capture = """    invoke-interface {v5}, Ljava/util/Iterator;->next()Ljava/lang/O
     move-object v14, v6
 
     move-object v7, v6"""
-if capture in method and ":cond_17\n    move-object v14, v4" in method and "check-cast v14, Lapp/vkcat/next/domain/stickers/ChatStickerPack;" in method:
+if (
+    capture in method
+    and ":cond_17\n    move-object v14, v4" in method
+    and "check-cast v14, Lapp/vkcat/next/domain/stickers/ChatStickerPack;" in method
+    and "check-cast v6, Lapp/vkcat/next/domain/stickers/ChatStickerPack;" not in method
+):
     print("ChatStickerPanel iterator-merge register fix already present.")
     raise SystemExit(0)
 
