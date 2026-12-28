@@ -23,7 +23,7 @@ The offline reference implementation is `scripts/deleted_snapshot_codec_referenc
 
 The exact v1 envelope is:
 
-- Header: `magic[4] = YDSN`, `version:u16 = 1`, `flags:u16 = 0`, `messageSectionLength:u32`.
+- Header: `magic[4] = YDSN`, `version:u16 = 2`, `flags:u16 = 0`, `messageSectionLength:u32`.
 - Message section: `id:i64, cmid:i64, peerId:i64, fromId:i64, dateSeconds:i64, keyKind:u8`; then five one-byte booleans in order `outgoing, textPresent, textComplete, directionKnown, fromHistoryPage`; optional `randomId` (marker:u8, then i32 when present); optional `revision` (marker:u8, then i64 when present); and `text` (UTF-8 length:u32 followed by bytes).
 - Attachment count: `u8`, maximum 10 in v1.
 - Each attachment: `recordLength:u32`, then `type`, `title`, nullable `preview`, nullable `url`, nullable `reference`, nullable `documentBytes:i64`, nullable `documentExt`, nullable `photoAspect:f32`. Strings use UTF-8 length:u32; nullable values start with marker:u8 (0 = null, 1 = present).
@@ -106,6 +106,18 @@ The verified `VkMessage` constructor has 27 parameters in this order:
 A v1 decoder must construct the original message with the original identity/date/direction/text and a complete attachment list. It must not infer the sender, direction, or message ID. For unsupported reply/forward/action/keyboard state, reject the snapshot instead of fabricating empty state if the source message indicates such state is present.
 
 The local key is `ReceivedMessageKey(peerId, messageId, kind)`; `kind` is either `CONVERSATION` or `GLOBAL`. The codec must persist and compare the exact key kind as well as peer and message IDs. The key constructor rejects peer ID zero and non-positive message IDs.
+
+## Currently integrated text snapshot format
+
+The APK patcher currently writes a deliberately narrower `YGTX` v1 payload for text-only messages with no attachments. This is separate from the future full-message `YDSN` v2 format above.
+
+- Bytes 0..3: ASCII `YGTX`.
+- Byte 4: version `1`.
+- Remaining bytes: the complete message text encoded as UTF-8.
+- The capture path rejects deleted/unavailable/incomplete messages, messages not marked as loaded history, messages with unknown direction, empty text, text larger than the storage bound, and every message containing one or more attachments.
+- The database row's `attachment_count` is therefore always zero for this interim path.
+- Readback checks the envelope magic/version, current holder-to-message identity, deleted/unavailable flags, and relies on the existing worker bridge to reject stale account/cache generations before delivering bytes.
+- This format does not restore photos or documents and does not replace the message model in the timeline. It only restores the text view. The complete YDSN v2 encoder/decoder and attachment reconstruction remain future work.
 
 ## Reconstruction and identity
 
