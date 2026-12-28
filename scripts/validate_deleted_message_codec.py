@@ -81,7 +81,7 @@ if "DeletedAttachmentMediaCache;->register" not in patch:
     raise SystemExit("Local attachment media capture is not connected to chat snapshots.")
 media = repo / "deleted-message-runtime/src/app/vkcat/next/deleted/DeletedAttachmentMediaCache.java"
 media_text = media.read_text(encoding="utf-8")
-for token in ("setInstanceFollowRedirects(false)", "MAX_ATTACHMENT", "MAX_MESSAGE", "publicHost(url.getHost())", "bindCachedImage", "copyLocalDocument", "localFile", "clearAccount", "clearCache", "DISABLED_ACCOUNTS", "activateAccount"):
+for token in ("setInstanceFollowRedirects(false)", "MAX_ATTACHMENT", "MAX_MESSAGE", "MAX_ACCOUNT", "publicHost(url.getHost())", "bindCachedImage", "copyLocalDocument", "localFile", "clearAccount", "clearCache", "DISABLED_ACCOUNTS", "activateAccount"):
     if token not in media_text:
         raise SystemExit(f"Local media cache is missing: {token}")
 media_patcher = (repo / "scripts/patch_deleted_attachment_media.py").read_text(encoding="utf-8")
