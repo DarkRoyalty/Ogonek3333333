@@ -199,6 +199,7 @@ def _encode_attachment(item: dict[str, Any]) -> bytes:
         _need(item.get("document_bytes") is None and item.get("document_ext") is None,
               "photo has document-only fields")
     else:
+        _need(item.get("preview") is None, "document has photo-preview field")
         _need(item.get("photo_aspect") is None, "document has photo-only fields")
     return bytes(out)
 
@@ -262,9 +263,12 @@ def _decode_attachment(raw: bytes) -> dict[str, Any]:
         _need(document_bytes >= 0, "negative document size")
     if photo_aspect is not None:
         _need(math.isfinite(photo_aspect) and photo_aspect > 0, "invalid photo aspect")
+    _safe_attachment_url(preview, "attachment.preview")
+    _safe_attachment_url(url, "attachment.url")
     if kind == "photo":
         _need(document_bytes is None and document_ext is None, "invalid photo fields")
     else:
+        _need(preview is None, "document has photo-preview field")
         _need(photo_aspect is None, "invalid document fields")
     return {
         "type": kind, "title": title, "preview": preview, "url": url,
@@ -410,6 +414,40 @@ def _self_test() -> None:
         pass
     else:
         raise SnapshotError("unsupported attachment fixture was accepted")
+
+
+def _decode_security_fixtures() -> None:
+    """Fixture definitions for URL validation on untrusted decoded payloads."""
+    base_message = {
+        "id": 91, "conversation_message_id": 7001, "peer_id": 2000000001,
+        "from_id": 42, "date_seconds": 1_700_000_000, "outgoing": False,
+        "text": "x", "text_present": True, "text_complete": True,
+        "direction_known": True, "from_history_page": True, "unavailable": False,
+        "deleted": False, "has_reply": False, "reply": None,
+        "has_forwarded_messages": False, "forwarded": [], "action_type": None,
+        "action": None, "keyboard": None, "edit_attachment_refs": [],
+        "forwarded_field_omitted": False, "compact_forward_reference": False,
+        "attachment_types": ["photo"],
+    }
+    key = {"peer_id": 2000000001, "message_id": 7001, "kind": "CONVERSATION"}
+    payload = encode(base_message, key, [{
+        "type": "photo", "title": "Фото",
+        "url": "https://example.invalid/photo",
+    }])
+    # A hostile database row can be crafted independently of the writer and
+    # carry a valid CRC, so decoder-side URL checks are mandatory too.
+    hostile = payload.replace(
+        b"https://example.invalid/photo",
+        b"https://example.invalid/photo?token=must-not-be-accepted",
+    )
+    hostile_body = hostile[:-4]
+    hostile = hostile_body + _U32.pack(zlib.crc32(hostile_body) & 0xFFFFFFFF)
+    try:
+        decode(hostile, key)
+    except SnapshotError:
+        pass
+    else:
+        raise SnapshotError("decoder accepted a credential-bearing URL")
 
 
 def main() -> None:
