@@ -22,12 +22,16 @@ required = (
     "deleted_messages_order",
     "deleted_messages_retention",
     "yagodka_deleted_messages_schema_v1",
+    "CREATE TABLE IF NOT EXISTS deleted_message_marks(",
+    "deleted_at INTEGER NOT NULL",
+    "deleted_message_marks_retention",
+    "yagodka_deleted_message_marks_v1",
 )
 missing = [item for item in required if item not in method]
 if missing:
     raise SystemExit("Deleted-message SQLite schema is incomplete: " + ", ".join(missing))
-if method.count("yagodka_deleted_messages_schema_v1") != 1:
-    raise SystemExit("Deleted-message schema marker is not unique.")
+if method.count("yagodka_deleted_messages_schema_v1") != 1 or method.count("yagodka_deleted_message_marks_v1") != 1:
+    raise SystemExit("Deleted-message schema markers are not unique.")
 if method.find(":goto_0") > method.find("yagodka_deleted_messages_schema_v1"):
     raise SystemExit("Deleted-message schema must execute after the database-ready label for fresh and existing databases.")
 print("Deleted-message SQLite schema static validation passed.")
