@@ -101,7 +101,7 @@ if "move-object v10, v2" not in method:
     marker = "    :profile_overflow_no_search"
     if marker not in method:
         raise SystemExit("Could not locate Dialog preservation point in overflow()")
-    method = method.replace(marker, marker + "\\n    move-object v10, v2", 1)
+    method = method.replace(marker, marker + "\n    move-object v10, v2", 1)
 if "move-object v2, v10" not in method:
     invoke = "invoke-static/range {v0 .. v7}, Lapp/vkcat/next/ui/UserProfilePageKt;->profileActionsBody("
     pos = method.find(invoke)
@@ -111,7 +111,7 @@ if "move-object v2, v10" not in method:
     if result_pos < 0:
         raise SystemExit("Could not locate profileActionsBody result for Dialog restore")
     result_end = result_pos + len("    move-result-object v0")
-    method = method[:result_end] + "\\n    move-object v2, v10" + method[result_end:]
+    method = method[:result_end] + "\n    move-object v2, v10" + method[result_end:]
 page = page[:start] + method + page[end:]
 
 # 2) Extend the existing compact action sheet. Optional actions appear only when
