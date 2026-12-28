@@ -34,23 +34,21 @@ needle = """    if-eqz v7, :cond_15
     goto :goto_e"""
 replacement = """    if-eqz v7, :cond_15
 
-    move-object v15, v6
-
     goto :goto_e"""
 if needle not in method:
     raise SystemExit("Cannot find matched-pack branch before :goto_e")
 method = method.replace(needle, replacement, 1)
 
 needle = """    :cond_17
-    move-object v6, v4
+    move-object v15, v4
 
     :goto_e
-    check-cast v6, Lapp/vkcat/next/domain/stickers/ChatStickerPack;
+    check-cast v15, Lapp/vkcat/next/domain/stickers/ChatStickerPack;
 
-    if-eqz v6, :cond_18
+    if-eqz v15, :cond_18
 
     .line 118
-    invoke-virtual {v6}, Lapp/vkcat/next/domain/stickers/ChatStickerPack;->getStickers()Ljava/util/List;"""
+    invoke-virtual {v15}, Lapp/vkcat/next/domain/stickers/ChatStickerPack;->getStickers()Ljava/util/List;"""
 replacement = """    :cond_17
     move-object v15, v4
 
