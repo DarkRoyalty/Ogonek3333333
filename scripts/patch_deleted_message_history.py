@@ -165,7 +165,6 @@ ui_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistoryUi;
     move-wide v3, v8
     move v5, v7
     move-wide v6, v6
-    move v8, v2
     invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getAttachments()Ljava/util/List;
     move-result-object v9
     invoke-interface {v9}, Ljava/util/List;->size()I
