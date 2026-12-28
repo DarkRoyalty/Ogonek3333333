@@ -27,4 +27,8 @@ if missing:
 for name in ("saveDeletedSnapshot","loadDeletedSnapshot","deleteDeletedSnapshot","pruneDeletedSnapshots"):
  if s.count(".method public final "+name+"(")!=1:
   raise SystemExit(f"{name} method is not unique")
+ method_start=s.find(".method public final "+name+"(")
+ method_end=s.find(".end method",method_start)
+ if method_start < 0 or method_end < 0 or "->workerOnly()V" not in s[method_start:method_end]:
+  raise SystemExit(f"{name} does not enforce the history worker thread")
 print("Deleted-message SQLite API static validation passed.")
