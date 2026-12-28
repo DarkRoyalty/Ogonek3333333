@@ -10,6 +10,7 @@ import argparse
 import json
 import math
 import struct
+import urllib.parse
 import zlib
 from typing import Any
 
@@ -45,6 +46,22 @@ def _string(value: Any, field: str, *, nullable: bool = False) -> bytes:
     raw = value.encode("utf-8", errors="strict")
     _need(len(raw) <= MAX_STRING, f"{field} exceeds UTF-8 limit")
     return (b"\x01" + _U32.pack(len(raw)) + raw) if nullable else (_U32.pack(len(raw)) + raw)
+
+
+def _safe_attachment_url(value: Any, field: str) -> None:
+    if value is None:
+        return
+    _need(isinstance(value, str), f"{field} must be a string")
+    _need(len(value) <= MAX_STRING, f"{field} exceeds UTF-8 limit")
+    parsed = urllib.parse.urlsplit(value)
+    _need(parsed.scheme in ("https", "http") and bool(parsed.netloc),
+          f"{field} must be an absolute HTTP(S) URL")
+    sensitive = {
+        "access_key", "token", "auth", "authorization", "secret",
+        "sig", "signature", "hash", "key", "client_secret",
+    }
+    for name, _ in urllib.parse.parse_qsl(parsed.query, keep_blank_values=True):
+        _need(name.lower() not in sensitive, f"{field} contains credential-like query data")
 
 
 def _optional_i64(value: Any, field: str) -> bytes:
@@ -162,6 +179,8 @@ def _encode_attachment(item: dict[str, Any]) -> bytes:
         "document_bytes", "document_ext", "photo_aspect",
     }
     _need(set(item).issubset(allowed), "attachment contains unsupported fields")
+    _safe_attachment_url(item.get("preview"), "attachment.preview")
+    _safe_attachment_url(item.get("url"), "attachment.url")
     out = bytearray()
     out += _string(kind, "attachment.type")
     out += _string(item.get("title", ""), "attachment.title")
