@@ -24,6 +24,8 @@ on:
       - "scripts/rewrite_settings_catalog.py"
       - "scripts/patch_quick_actions_panel.py"
       - "scripts/validate_quick_actions_panel.py"
+      - "scripts/patch_profile_overflow.py"
+      - "scripts/validate_profile_overflow.py"
       - "scripts/validate_performance_lifecycle.py"
       - "scripts/patch_local_repository_idle_worker.py"
       - "scripts/patch_service_client_idle_workers.py"
@@ -177,6 +179,8 @@ jobs:
           # Attach the quick-actions overlay from onPostResume; avoid the large render() method.
           python scripts/patch_quick_actions_panel.py "$ROOT"
           python scripts/validate_quick_actions_panel.py "$ROOT"
+          python scripts/patch_profile_overflow.py "$ROOT"
+          python scripts/validate_profile_overflow.py "$ROOT"
           grep -q "QuickActionsPanel;->attach" "$ROOT/smali_classes2/app/vkcat/next/ui/MainActivity.smali"
           grep -q "yagodka_quick_actions" "$ROOT/smali_classes2/app/vkcat/next/ui/QuickActionsPanel.smali"
 
