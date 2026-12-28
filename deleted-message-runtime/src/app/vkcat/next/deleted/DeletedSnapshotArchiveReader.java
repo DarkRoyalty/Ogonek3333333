@@ -36,10 +36,30 @@ public final class DeletedSnapshotArchiveReader {
         if (peer == 0 || messageId <= 0 || kind < 0 || kind > 1) return;
         final String marker = account + ":" + peer + ":" + messageId + ":" + kind;
         if (!MARK_PENDING.add(marker)) return;
-        new Thread(new Runnable() {
+        boolean queued = submitWorker(live,new Runnable() {
             @Override public void run() {
                 try {
                     Object db = database(live, account);
+                    if (db == null || !sameTarget(live,account,expectedGeneration,expectedClear)) return;
+                    long now = System.currentTimeMillis();
+                    String sql = "INSERT OR REPLACE INTO deleted_message_marks(peer,message_id,kind,deleted_at) "
+                            + "SELECT ?,?,?,? WHERE EXISTS (SELECT 1 FROM deleted_messages "
+                            + "WHERE peer=? AND message_id=? AND kind=?)";
+                    invoke(db,"execSQL",new Class<?>[]{String.class,Object[].class},sql,
+                            new Object[]{Long.valueOf(peer),Long.valueOf(messageId),Integer.valueOf(kind),
+                                    Long.valueOf(now),Long.valueOf(peer),Long.valueOf(messageId),Integer.valueOf(kind)});
+                    WeakReference<Object> pageRef=PAGE_BY_PEER.get(account+":"+peer);
+                    final Object page=pageRef==null?null:pageRef.get();
+                    if(page!=null) postMain(new Runnable() {
+                        @Override public void run() { restore(page,live,peer); }
+                    });
+                } catch (Throwable ignored) {
+                } finally {
+                    MARK_PENDING.remove(marker);
+                }
+            }
+        });
+        if(!queued) MARK_PENDING.remove(marker);
                     if (db == null || !sameTarget(live,account,expectedGeneration,expectedClear)) return;
                     long now = System.currentTimeMillis();
                     String sql = "INSERT OR REPLACE INTO deleted_message_marks(peer,message_id,kind,deleted_at) "
@@ -60,7 +80,7 @@ public final class DeletedSnapshotArchiveReader {
                     MARK_PENDING.remove(marker);
                 }
             }
-        },"YagodkaDeletedMark").start();
+
     }
 
     public static void restore(final Object page, final Object live, final long peer) {
@@ -77,9 +97,67 @@ public final class DeletedSnapshotArchiveReader {
             }
             RESTORE_PENDING.put(page,Boolean.TRUE);
         }
-        new Thread(new Runnable() {
+        boolean queued = submitWorker(live,new Runnable() {
             @Override public void run() {
                 final ArrayList<Row> rows = new ArrayList<Row>();
+                try {
+                    Object db = database(live, account);
+                    if (db == null || !sameTarget(live,account,expectedGeneration,expectedClear)) {
+                        postMain(new Runnable() {
+                            @Override public void run() {
+                                RESTORE_PENDING.remove(page);
+                                if(Boolean.TRUE.equals(RESTORE_AGAIN.remove(page))) restore(page,live,peer);
+                            }
+                        });
+                        return;
+                    }
+                    Object cursor = invoke(db,"rawQuery",
+                            new Class<?>[]{String.class,String[].class},
+                            "SELECT d.message_id,d.kind,d.date_seconds,d.position,d.payload "
+                            + "FROM deleted_messages d INNER JOIN deleted_message_marks m "
+                            + "ON m.peer=d.peer AND m.message_id=d.message_id AND m.kind=d.kind "
+                            + "WHERE d.peer=? ORDER BY d.position ASC,d.date_seconds ASC",
+                            new String[]{Long.toString(peer)});
+                    try {
+                        while (Boolean.TRUE.equals(invoke(cursor,"moveToNext",new Class<?>[0]))) {
+                            long messageId = ((Number)invoke(cursor,"getLong",new Class<?>[]{int.class},0)).longValue();
+                            int kind = ((Number)invoke(cursor,"getInt",new Class<?>[]{int.class},1)).intValue();
+                            long date = ((Number)invoke(cursor,"getLong",new Class<?>[]{int.class},2)).longValue();
+                            int position = ((Number)invoke(cursor,"getInt",new Class<?>[]{int.class},3)).intValue();
+                            byte[] payload = (byte[])invoke(cursor,"getBlob",new Class<?>[]{int.class},4);
+                            if (messageId <= 0 || kind < 0 || kind > 1 || position < 0 || payload == null) continue;
+                            Object key = makeKey(peer,messageId,kind);
+                            Object message = DeletedMessageSnapshotCodec.decode(payload,key);
+                            if (message != null) rows.add(new Row(message,kind,position,date));
+                        }
+                    } finally {
+                        invoke(cursor,"close",new Class<?>[0]);
+                    }
+                } catch (Throwable ignored) {
+                }
+                try {
+                    postMain(new Runnable() {
+                    @Override public void run() {
+                        try {
+                            if (!sameTarget(live,account,expectedGeneration,expectedClear) || !enabled(live)
+                                    || numberField(page,"peer") != peer || !isActive(page)) return;
+                            merge(page,live,rows,peer);
+                        } catch (Throwable ignored) {
+                        } finally {
+                            RESTORE_PENDING.remove(page);
+                            if(Boolean.TRUE.equals(RESTORE_AGAIN.remove(page))) restore(page,live,peer);
+                        }
+                    }
+                    });
+                } catch (Throwable ignored) {
+                    RESTORE_PENDING.remove(page);
+                }
+            }
+        });
+        if(!queued) {
+            RESTORE_PENDING.remove(page);
+            if(Boolean.TRUE.equals(RESTORE_AGAIN.remove(page))) restore(page,live,peer);
+        }
                 try {
                     Object db = database(live, account);
                     if (db == null || !sameTarget(live,account,expectedGeneration,expectedClear)) {
@@ -128,7 +206,7 @@ public final class DeletedSnapshotArchiveReader {
                     RESTORE_PENDING.remove(page);
                 }
             }
-        },"YagodkaDeletedArchive").start();
+
     }
 
     private static void merge(Object page,Object live,List<Row> rows,long peer) throws Exception {
@@ -218,6 +296,35 @@ public final class DeletedSnapshotArchiveReader {
         Class<?> keyClass=Class.forName("app.vkcat.next.domain.history.ReceivedMessageKey");
         return keyClass.getConstructor(long.class,long.class,enumClass)
                 .newInstance(Long.valueOf(peer),Long.valueOf(id),values[kind]);
+    }
+
+    private static boolean submitWorker(Object live,final Runnable task) {
+        try {
+            Object cache=field(live,"cache").get(live);
+            Class<?> function0=Class.forName("kotlin.jvm.functions.Function0");
+            Object callback=Proxy.newProxyInstance(function0.getClassLoader(),new Class<?>[]{function0},
+                    new InvocationHandler() {
+                        @Override public Object invoke(Object proxy,Method method,Object[] args) {
+                            if("invoke".equals(method.getName())) {
+                                task.run();
+                                return kotlinUnit();
+                            }
+                            if("toString".equals(method.getName())) return "YagodkaDeletedArchiveWork";
+                            if("hashCode".equals(method.getName())) return Integer.valueOf(System.identityHashCode(proxy));
+                            if("equals".equals(method.getName())) return Boolean.valueOf(proxy==args[0]);
+                            return null;
+                        }
+                    });
+            Method submit=cache.getClass().getDeclaredMethod("submit",function0);
+            submit.setAccessible(true);
+            Object accepted=submit.invoke(cache,callback);
+            return Boolean.TRUE.equals(accepted);
+        } catch(Throwable ignored) { return false; }
+    }
+
+    private static Object kotlinUnit() {
+        try { return Class.forName("kotlin.Unit").getField("INSTANCE").get(null); }
+        catch(Throwable ignored) { return null; }
     }
 
     private static Object database(Object live,String expectedAccount) throws Exception {
