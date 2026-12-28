@@ -51,6 +51,29 @@ if original_null not in method:
     raise SystemExit("Cannot find null selected-pack branch")
 method = method.replace(original_null, fixed_null, 1)
 
+# Two independent iterator scans also cast their next() result through v6.
+# Preserve each returned object in the dedicated reference register before casting
+# and use that register as the receiver for getId().
+iterator_cast = """    move-result-object v6
+
+    check-cast v6, Lapp/vkcat/next/domain/stickers/ChatStickerPack;
+
+    .line 104
+    invoke-virtual {v6}, Lapp/vkcat/next/domain/stickers/ChatStickerPack;->getId()J"""
+iterator_fixed = """    move-result-object v6
+
+    move-object v14, v6
+
+    check-cast v14, Lapp/vkcat/next/domain/stickers/ChatStickerPack;
+
+    .line 104
+    invoke-virtual {v14}, Lapp/vkcat/next/domain/stickers/ChatStickerPack;->getId()J"""
+iterator_cast_105 = iterator_cast.replace(".line 104", ".line 105")
+iterator_fixed_105 = iterator_fixed.replace(".line 104", ".line 105")
+for before, after in ((iterator_cast, iterator_fixed), (iterator_cast_105, iterator_fixed_105)):
+    if before in method:
+        method = method.replace(before, after, 1)
+
 # The selected pack is also read later when checking whether it is enabled.
 # Keep that read on the dedicated reference register as well.
 enabled_old = """    if-eqz v6, :cond_24
