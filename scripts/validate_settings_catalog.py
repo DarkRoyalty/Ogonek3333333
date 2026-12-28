@@ -79,8 +79,14 @@ if "integrations" in {row[3] for row in rows[1:]}:
     if integration_branch < 0 or "AndroidIntegrationScreensKt;->integrationScreen" not in main_activity[integration_branch:render_end]:
         raise SystemExit("Config row does not reach the existing integrations settings screen")
     integration_source = Path("reconstruction/yagodka-next/jadx/sources/app/vkcat/next/ui/AndroidIntegrationScreensKt.java")
+    preferences_source = Path("reconstruction/yagodka-next/jadx/sources/app/vkcat/next/storage/IntegrationPreferences.java")
     if not integration_source.is_file() or "integrationPreferences.setMiniApps" not in integration_source.read_text(encoding="utf-8"):
         raise SystemExit("Integrations screen does not persist its mini-app setting")
+    if not preferences_source.is_file():
+        raise SystemExit("Integration preferences storage source is missing")
+    preferences_text = preferences_source.read_text(encoding="utf-8")
+    if 'getSharedPreferences("android-integration"' not in preferences_text or 'putBoolean("mini-apps"' not in preferences_text:
+        raise SystemExit("Mini-app integration setting is not persisted in local preferences")
 required_route_map = {
     "Диагностика": "diagnostics",
     "Кэш": "cache",
