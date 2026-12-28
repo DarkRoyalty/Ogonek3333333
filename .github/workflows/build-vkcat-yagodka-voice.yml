@@ -117,6 +117,7 @@ jobs:
           cp voice-studio-native/third_party/WEBRTC-APM-NOTICE.md work/decoded/assets/licenses/WEBRTC-APM-NOTICE.md
           python scripts/patch_profile_overflow.py work/decoded
           python scripts/validate_profile_overflow.py work/decoded
+          echo "Applying verifier-safe ChatStickerPanel selected-pack register fix"
           python scripts/patch_chat_stickerpanel_verify.py work/decoded
           python scripts/validate_chat_stickerpanel_verify.py work/decoded
           python scripts/integrate_voice_studio.py work/decoded
