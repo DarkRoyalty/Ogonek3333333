@@ -45,6 +45,13 @@ for required in (
     "Доступ подтверждён Android",
     "Обновить статус",
     "только на устройстве",
+    "Вопросы и предложения",
+    "Написать во ВКонтакте",
+    "Написать в Telegram",
+    "https://vk.ru/oreo_virus",
+    "https://t.me/shnajder228",
+    "Intent.ACTION_VIEW",
+    "openContact(activity",
 ):
     if required not in kotlin:
         raise SystemExit(f"Network diagnostics is missing required behavior: {required}")
