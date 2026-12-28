@@ -161,15 +161,33 @@ jobs:
             --v3-signing-enabled true \
             --out work/YAGODKA-NEXT-test-signed.apk \
             work/VK-CAT-YAGODKA-unsigned-aligned.apk
+          echo "VERIFY: APK signature structure"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs work/YAGODKA-NEXT-test-signed.apk > work/report/signature-verification.txt
-          grep -q "Verified using v1 scheme (JAR signing): true" work/report/signature-verification.txt
-          grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" work/report/signature-verification.txt
-          grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" work/report/signature-verification.txt
-          grep -qi "72:b7:f9:ce:cb:7d:16:2a:29:ec:b2:47:ca:79:d0:5d:2a:c6:d7:49:d4:da:fd:88:d3:88:c7:fb:d9:cf:87:cd" work/report/signature-verification.txt
+          cat work/report/signature-verification.txt
+          for SCHEME in "Verified using v1 scheme (JAR signing): true" "Verified using v2 scheme (APK Signature Scheme v2): true" "Verified using v3 scheme (APK Signature Scheme v3): true"; do
+            if ! grep -Fqi "$SCHEME" work/report/signature-verification.txt; then
+              echo "::error::APK signature check failed: expected '$SCHEME'"
+              exit 1
+            fi
+          done
+          echo "VERIFY: signing certificate fingerprint"
+          EXPECTED_CERT="72:b7:f9:ce:cb:7d:16:2a:29:ec:b2:47:ca:79:d0:5d:2a:c6:d7:49:d4:da:fd:88:d3:88:c7:fb:d9:cf:87:cd"
+          if ! grep -Fqi "$EXPECTED_CERT" work/report/signature-verification.txt; then
+            echo "::error::Signing certificate fingerprint does not match the established YAGODKA signing key."
+            exit 1
+          fi
+          echo "VERIFY: APK alignment"
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c 4 work/YAGODKA-NEXT-test-signed.apk
+          echo "VERIFY: package metadata"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging work/YAGODKA-NEXT-test-signed.apk > work/report/final-badging.txt
+          grep -m1 "^package:" work/report/final-badging.txt
+          echo "VERIFY: ZIP integrity"
           unzip -t work/YAGODKA-NEXT-test-signed.apk > work/report/zip-integrity.txt
-          unzip -l work/YAGODKA-NEXT-test-signed.apk | grep -E 'classes[0-9]*[.]dex|report_paths' > work/report/injected-files.txt
+          tail -n 1 work/report/zip-integrity.txt
+          echo "VERIFY: injected DEX inventory"
+          unzip -l work/YAGODKA-NEXT-test-signed.apk | grep -E 'classes[0-9]*[.]dex|report_paths' | tee work/report/injected-files.txt
+          grep -q 'classes5[.]dex' work/report/injected-files.txt || { echo "::error::Expected Voice Studio classes5.dex is missing from the signed APK."; exit 1; }
+          echo "All final APK checks passed."
 
       - name: Upload signed test APK and reports
         uses: actions/upload-artifact@v4
