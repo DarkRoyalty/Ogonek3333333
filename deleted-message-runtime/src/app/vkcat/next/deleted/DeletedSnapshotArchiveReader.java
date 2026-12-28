@@ -98,7 +98,7 @@ public final class DeletedSnapshotArchiveReader {
                         try {
                             if (!account.equals(account(live)) || !enabled(live)
                                     || numberField(page,"peer") != peer || !isActive(page)) return;
-                            merge(page,rows,peer);
+                            merge(page,live,rows,peer);
                         } catch (Throwable ignored) {
                         } finally {
                             RESTORE_PENDING.remove(page);
@@ -112,7 +112,7 @@ public final class DeletedSnapshotArchiveReader {
         },"YagodkaDeletedArchive").start();
     }
 
-    private static void merge(Object page,List<Row> rows,long peer) throws Exception {
+    private static void merge(Object page,Object live,List<Row> rows,long peer) throws Exception {
         if (rows.isEmpty()) return;
         Field timelineField = field(page,"timeline");
         @SuppressWarnings("unchecked")
@@ -126,6 +126,14 @@ public final class DeletedSnapshotArchiveReader {
             Object message = row.message;
             long id = number(message,"getId");
             long cmid = number(message,"getConversationMessageId");
+            long keyId = row.kind == 0 ? cmid : id;
+            if (keyId > 0) {
+                try {
+                    Object key = makeKey(peer,keyId,row.kind);
+                    Object context = field(page,"host").get(page);
+                    DeletedAttachmentMediaCache.register(live,key,message,context);
+                } catch (Throwable ignored) { }
+            }
             int found = -1;
             Object oldServer = null;
             for (int i=0;i<next.size();i++) {
