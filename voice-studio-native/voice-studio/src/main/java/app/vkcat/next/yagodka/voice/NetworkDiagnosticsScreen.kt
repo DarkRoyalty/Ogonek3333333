@@ -154,20 +154,20 @@ object NetworkDiagnosticsScreen {
                 val validated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
                 val vpn = caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
                 val metered = !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
-                val transport = when {
-                    vpn -> "VPN"
-                    caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
-                    caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Мобильная сеть"
-                    caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "Ethernet"
-                    caps.hasTransport(NetworkCapabilities.TRANSPORT_BLUETOOTH) -> "Bluetooth"
-                    Build.VERSION.SDK_INT >= 26 && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI_AWARE) -> "Wi-Fi Aware"
-                    else -> "Другая сеть"
-                }
+                val transport = classifyTransport(
+                    vpn,
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI),
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR),
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET),
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_BLUETOOTH),
+                    Build.VERSION.SDK_INT >= 26 && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI_AWARE)
+                )
+                val reachability = classifyInternet(internet, validated)
                 Status(
                     "Подключено",
                     transport,
-                    if (internet) "Есть доступ" else "Нет доступа",
-                    if (validated) "Подтверждён" else "Не подтверждён",
+                    reachability.first,
+                    reachability.second,
                     if (vpn) "Активен" else "Не обнаружен",
                     if (metered) "Сеть с ограничением трафика" else "Без ограничения трафика",
                     true, internet, validated, vpn, metered
@@ -179,6 +179,27 @@ object NetworkDiagnosticsScreen {
             unavailable()
         }
     }
+
+    internal fun classifyTransport(
+        vpn: Boolean,
+        wifi: Boolean,
+        cellular: Boolean,
+        ethernet: Boolean,
+        bluetooth: Boolean,
+        wifiAware: Boolean
+    ): String = when {
+        vpn -> "VPN"
+        wifi -> "Wi-Fi"
+        cellular -> "Мобильная сеть"
+        ethernet -> "Ethernet"
+        bluetooth -> "Bluetooth"
+        wifiAware -> "Wi-Fi Aware"
+        else -> "Другая сеть"
+    }
+
+    internal fun classifyInternet(hasInternet: Boolean, validated: Boolean): Pair<String, String> =
+        (if (hasInternet) "Есть доступ" else "Нет доступа") to
+            (if (validated) "Подтверждён" else "Не подтверждён")
 
     private fun unavailable() = Status(
         "Статус недоступен", "Не определён", "Не проверено",
