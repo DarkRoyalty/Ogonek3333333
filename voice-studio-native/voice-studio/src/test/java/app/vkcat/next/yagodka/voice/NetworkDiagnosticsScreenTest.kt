@@ -46,15 +46,15 @@ class NetworkDiagnosticsScreenTest {
     @Test
     fun internetAndValidationAreReportedSeparately() {
         assertEquals(
-            "Есть доступ" to "Не подтверждён",
+            "Сеть поддерживает интернет" to "Доступ не подтверждён Android",
             NetworkDiagnosticsScreen.classifyInternet(hasInternet = true, validated = false)
         )
         assertEquals(
-            "Нет доступа" to "Не подтверждён",
+            "Интернет недоступен" to "Доступ не подтверждён Android",
             NetworkDiagnosticsScreen.classifyInternet(hasInternet = false, validated = false)
         )
         assertEquals(
-            "Есть доступ" to "Подтверждён",
+            "Сеть поддерживает интернет" to "Доступ подтверждён Android",
             NetworkDiagnosticsScreen.classifyInternet(hasInternet = true, validated = true)
         )
     }
