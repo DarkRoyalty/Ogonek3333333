@@ -108,7 +108,7 @@ ui_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistoryUi;
 .end method
 
 .method public static captureBeforeDelete(Lapp/vkcat/next/network/LiveReceivedHistory;Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;)V
-    .locals 10
+    .locals 12
     if-eqz p0, :capture_done
     if-eqz p1, :capture_done
     if-eqz p2, :capture_done
@@ -153,8 +153,8 @@ ui_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistoryUi;
     if-gt v6, v7, :capture_done
 
     invoke-virtual {p1}, Landroidx/recyclerview/widget/RecyclerView$ViewHolder;->getBindingAdapterPosition()I
-    move-result v7
-    if-ltz v7, :capture_done
+    move-result v10
+    if-ltz v10, :capture_done
     invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getDateSeconds()J
     move-result-wide v8
     invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
@@ -163,13 +163,12 @@ ui_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistoryUi;
     move-object v1, v4
     move-object v2, v5
     move-wide v3, v8
-    move v5, v7
+    move v5, v10
     move-wide v6, v6
     invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getAttachments()Ljava/util/List;
-    move-result-object v9
-    invoke-interface {v9}, Ljava/util/List;->size()I
-    move-result v9
-    move v8, v9
+    move-result-object v11
+    invoke-interface {v11}, Ljava/util/List;->size()I
+    move-result v8
     invoke-virtual/range {v0 .. v8}, Lapp/vkcat/next/network/LiveReceivedHistory;->captureDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)Z
     move-result v9
 
