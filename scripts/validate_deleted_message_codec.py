@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""Static integration gate for the injected YDSN v2 runtime codec."""
+from pathlib import Path
+import sys
+
+repo = Path(__file__).resolve().parents[1]
+codec = repo / "deleted-message-runtime/src/app/vkcat/next/deleted/DeletedMessageSnapshotCodec.java"
+workflow = repo / ".github/workflows/build-vkcat-yagodka-voice.yml"
+patcher = repo / "scripts/patch_deleted_message_history.py"
+if not codec.is_file() or not workflow.is_file() or not patcher.is_file():
+    raise SystemExit("Missing YDSN runtime integration source.")
+java = codec.read_text(encoding="utf-8")
+wf = workflow.read_text(encoding="utf-8")
+patch = patcher.read_text(encoding="utf-8")
+
+required_java = (
+    "public static byte[] encode(Object message, Object key)",
+    "public static Object decode(byte[] payload, Object key)",
+    "new byte[]{'Y','D','S','N'}",
+    "private static final int VERSION = 2",
+    "CRC32",
+    "CodingErrorAction.REPORT",
+    "keyKind(key)",
+    "safeUrl(preview)",
+    "safeUrl(url)",
+    "safeReference(reference)",
+    '"photo".equals(type)',
+    '"doc".equals(type)',
+    "MAX_ATTACHMENTS = 10",
+    "constructMessage(",
+    "DeletedMessageSnapshotCodec",
+)
+for token in required_java:
+    if token not in java:
+        raise SystemExit(f"YDSN codec is missing: {token}")
+for forbidden in ("audio.get", "video.get", "access_token", "Cookie", "Authorization"):
+    if forbidden in java:
+        raise SystemExit(f"Unexpected restricted data/API marker in YDSN codec: {forbidden}")
+required_workflow = (
+    "javac --release 8",
+    "work/deleted-message-runtime.jar",
+    "work/deleted-message-runtime.jar",
+    "com.android.tools.r8.D8",
+)
+for token in required_workflow:
+    if token not in wf:
+        raise SystemExit(f"YDSN runtime is not packaged: {token}")
+if "DeletedMessageSnapshotCodec;->encode(Ljava/lang/Object;Ljava/lang/Object;)[B" not in patch:
+    raise SystemExit("Chat capture does not invoke the runtime YDSN encoder.")
+if "DeletedMessageSnapshotCodec;->decode([BLjava/lang/Object;)Ljava/lang/Object;" not in patch:
+    raise SystemExit("Deleted chat readback does not invoke the runtime YDSN decoder.")
+if "replaceTimelineMessage(" not in patch:
+    raise SystemExit("Decoded messages are not restored into the chat timeline.")
+print("YDSN v2 runtime source and chat integration are wired for APK packaging.")
