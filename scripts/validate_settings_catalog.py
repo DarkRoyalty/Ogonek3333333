@@ -41,7 +41,7 @@ expected_descriptions = {
     "Чёрный список": "Просмотр и управление заблокированными профилями",
     "Мульти": "Добавление, переключение и удаление сохранённых аккаунтов",
     "Начать заново/Сменить профиль": "Выбрать другой сохранённый аккаунт",
-    "Сменить регион": "Язык приложения в Android 13+; регион устройства — в настройках системы",
+    "Сменить регион": "Язык приложения (Android 13+); язык и регион устройства — в настройках системы",
     "Настройки": "Уведомления, профиль и параметры приложения",
     "Мессенджер": "Открыть список диалогов и переписку",
     "Информация": "Разрешения и сведения об установленном приложении",
@@ -147,7 +147,7 @@ region_action = Path("voice-studio-native/voice-studio/src/main/java/app/vkcat/n
 if not region_action.is_file():
     raise SystemExit("Region settings action source is missing")
 region_text = region_action.read_text(encoding="utf-8")
-for required in ("Settings.ACTION_APP_LOCALE_SETTINGS", "Build.VERSION.SDK_INT >= 33", "Settings.ACTION_APPLICATION_DETAILS_SETTINGS", "context.startActivity"):
+for required in ("Settings.ACTION_APP_LOCALE_SETTINGS", "Settings.ACTION_LOCALE_SETTINGS", "Build.VERSION.SDK_INT >= 33", "Settings.ACTION_APPLICATION_DETAILS_SETTINGS", "context.startActivity"):
     if required not in region_text:
         raise SystemExit(f"Region settings action is missing a safe system-settings path: {required}")
 if "Function0<Unit>" not in region_text or "override fun invoke()" not in region_text:
