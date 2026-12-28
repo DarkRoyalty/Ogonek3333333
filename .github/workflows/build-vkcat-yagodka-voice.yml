@@ -111,6 +111,8 @@ jobs:
           mkdir -p work/decoded/assets/licenses
           cp voice-studio-native/third_party/WEBRTC-APM-LICENSE.txt work/decoded/assets/licenses/WEBRTC-APM-LICENSE.txt
           cp voice-studio-native/third_party/WEBRTC-APM-NOTICE.md work/decoded/assets/licenses/WEBRTC-APM-NOTICE.md
+          python scripts/patch_profile_overflow.py work/decoded
+          python scripts/validate_profile_overflow.py work/decoded
           python scripts/integrate_voice_studio.py work/decoded
           python scripts/integrate_yagodka_visual_theme.py work/decoded
 
