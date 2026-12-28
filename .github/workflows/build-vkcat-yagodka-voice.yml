@@ -132,9 +132,8 @@ jobs:
         run: |
           set -euo pipefail
           java -jar tools/apktool.jar b work/decoded -o work/VK-CAT-YAGODKA-unsigned.apk
-          # Keep DEX and native libraries uncompressed. The host manifest uses
-          # extractNativeLibs=false, so Android must be able to map each .so directly
-          # from the APK. Stored entries are also required for reliable 16 KB alignment.
+          # Store DEX and native libraries: the host manifest sets extractNativeLibs=false.
+          # Stored native entries must also be aligned for 16 KB memory pages.
           (cd work && zip -0 -q VK-CAT-YAGODKA-unsigned.apk classes5.dex)
           (cd work/native && zip -0 -q -r ../VK-CAT-YAGODKA-unsigned.apk lib)
           python - <<'PY'
@@ -143,12 +142,12 @@ jobs:
           with zipfile.ZipFile(apk) as z:
               required = ["classes5.dex"]
               required += [n for n in z.namelist() if n.startswith("lib/") and n.endswith(".so")]
-              if not required or "classes5.dex" not in required:
+              if "classes5.dex" not in z.namelist():
                   raise SystemExit("Missing injected classes5.dex")
               compressed = [n for n in required if z.getinfo(n).compress_type != zipfile.ZIP_STORED]
               if compressed:
-                  raise SystemExit("DEX/native entries must be STORED (uncompressed): " + ", ".join(compressed))
-              print(f"Verified {len(required) - 1} native libraries and classes5.dex are uncompressed.")
+                  raise SystemExit("DEX/native entries must be STORED: " + ", ".join(compressed))
+              print(f"Verified classes5.dex and {len(required)-1} native libraries are uncompressed.")
           PY
           unzip -l work/VK-CAT-YAGODKA-unsigned.apk | grep -E 'lib/(arm64-v8a|armeabi-v7a|x86|x86_64)/.*[.]so
           grep -q 'lib/arm64-v8a/' work/report/rnnoise-apk-native-libraries.txt
@@ -201,7 +200,7 @@ jobs:
             exit 1
           fi
           echo "VERIFY: APK alignment"
-          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c 4 work/YAGODKA-NEXT-test-signed.apk
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 work/YAGODKA-NEXT-test-signed.apk
           echo "VERIFY: package metadata"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging work/YAGODKA-NEXT-test-signed.apk > work/report/final-badging.txt
           grep -m1 "^package:" work/report/final-badging.txt
