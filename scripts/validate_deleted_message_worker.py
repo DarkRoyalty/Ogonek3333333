@@ -8,7 +8,9 @@ base = root / "smali_classes2/app/vkcat/next"
 cache = base / "domain/history/ReceivedHistoryCache.smali"
 live = base / "network/LiveReceivedHistory.smali"
 closure = base / "domain/history/DeletedSnapshotWrite.smali"
-for path in (cache, live, closure):
+load_closure = base / "domain/history/DeletedSnapshotLoad.smali"
+delivery_closure = base / "domain/history/DeletedSnapshotDelivery.smali"
+for path in (cache, live, closure, load_closure, delivery_closure):
     if not path.is_file():
         raise SystemExit(f"Missing deleted-snapshot worker class: {path}")
 
@@ -27,6 +29,10 @@ checks = {
     "generation/account recheck": "->isCurrent(Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Z)Z",
     "worker-only SQLite API": "->saveDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)V",
     "worker failure path": "->fail(Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;)V",
+    "queued load API": ".method public final loadDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;Lkotlin/jvm/functions/Function1;)Z",
+    "worker read path": "->loadDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;)[B",
+    "main dispatcher delivery": "->dispatch:Lkotlin/jvm/functions/Function1;",
+    "generation-safe callback": "->deliverDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Lkotlin/jvm/functions/Function1;[B)V",
 }
 missing = [name for name, needle in checks.items() if needle not in c]
 if missing:
@@ -35,6 +41,7 @@ if missing:
 live_checks = {
     "main-thread facade": "->mainOnly()V",
     "delegates to cache queue": "->captureDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)Z",
+    "exposes queued readback": "->loadDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;Lkotlin/jvm/functions/Function1;)Z",
 }
 missing = [name for name, needle in live_checks.items() if needle not in l]
 if missing:
@@ -53,6 +60,8 @@ if missing:
 for text, signature, name in (
     (c, ".method public final captureDeletedSnapshot(", "cache enqueue"),
     (c, ".method public final writeDeletedSnapshotOnWorker(", "cache worker writer"),
+    (c, ".method public final loadDeletedSnapshotOnWorker(", "cache worker reader"),
+    (c, ".method public final deliverDeletedSnapshot(", "cache callback delivery"),
     (l, ".method public final captureDeletedSnapshot(", "LiveReceivedHistory facade"),
 ):
     start = text.find(signature)
