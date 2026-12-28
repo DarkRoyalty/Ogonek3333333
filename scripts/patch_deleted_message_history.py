@@ -200,6 +200,54 @@ if marker not in adapter:
     ADAPTER.write_text(adapter, encoding="utf-8")
 
 (UI / "DeletedMessageHistoryUi.smali").write_text(ui_smali, encoding="utf-8")
+
+restore_method = r"""
+.method public static replaceTimelineMessage(Lapp/vkcat/next/ui/LiveConversationPage$adapter$1;Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;)V
+    .locals 6
+    if-eqz p0, :restore_done
+    if-eqz p1, :restore_done
+    if-eqz p2, :restore_done
+
+    invoke-virtual {p1}, Landroidx/recyclerview/widget/RecyclerView$ViewHolder;->getBindingAdapterPosition()I
+    move-result v0
+    if-ltz v0, :restore_done
+
+    iget-object v1, p0, Lapp/vkcat/next/ui/LiveConversationPage$adapter$1;->this$0:Lapp/vkcat/next/ui/LiveConversationPage;
+    invoke-virtual {v1, v0}, Lapp/vkcat/next/ui/LiveConversationPage;->serverAt(I)Lapp/vkcat/next/domain/service/VkMessage;
+    move-result-object v2
+    if-eqz v2, :restore_done
+
+    invoke-virtual {p1}, Lapp/vkcat/next/ui/ChatHolder;->getBoundMessage()Lapp/vkcat/next/domain/service/VkMessage;
+    move-result-object v3
+    invoke-static {v2, v3}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
+    move-result v3
+    if-eqz v3, :restore_done
+
+    iget-object v1, v1, Lapp/vkcat/next/ui/LiveConversationPage;->timeline:Ljava/util/List;
+    if-eqz v1, :restore_done
+    invoke-interface {v1, v0}, Ljava/util/List;->get(I)Ljava/lang/Object;
+    move-result-object v2
+    instance-of v3, v2, Lapp/vkcat/next/ui/ChatTimelineItem$Server;
+    if-eqz v3, :restore_done
+    check-cast v2, Lapp/vkcat/next/ui/ChatTimelineItem$Server;
+    invoke-virtual {v2}, Lapp/vkcat/next/ui/ChatTimelineItem$Server;->getLocalKey()Ljava/lang/Integer;
+    move-result-object v3
+
+    new-instance v4, Lapp/vkcat/next/ui/ChatTimelineItem$Server;
+    invoke-direct {v4, p2, v3}, Lapp/vkcat/next/ui/ChatTimelineItem$Server;-><init>(Lapp/vkcat/next/domain/service/VkMessage;Ljava/lang/Integer;)V
+    invoke-interface {v1, v0, v4}, Ljava/util/List;->set(ILjava/lang/Object;)Ljava/lang/Object;
+    invoke-virtual {p0, v0}, Lapp/vkcat/next/ui/LiveConversationPage$adapter$1;->notifyItemChanged(I)V
+
+    :restore_done
+    return-void
+.end method
+"""
+if ".method public static replaceTimelineMessage(" not in ui_smali:
+    ui_smali = ui_smali.replace(".end method
+", ".end method
+
+" + restore_method, 1)
+
 (UI / "DeletedMessageHistoryUi$Callback.smali").write_text(callback_smali, encoding="utf-8")
 
 history_source = HISTORY_KT.read_text(encoding="utf-8")
