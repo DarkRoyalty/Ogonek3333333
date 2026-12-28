@@ -32,10 +32,7 @@ public final class DeletedSnapshotArchiveReader {
             @Override public void run() {
                 try {
                     Object db = database(live, account);
-                    if (db == null || !account.equals(account(live))) {
-                        RESTORE_PENDING.remove(page);
-                        return;
-                    }
+                    if (db == null || !account.equals(account(live))) return;
                     long now = System.currentTimeMillis();
                     String sql = "INSERT OR REPLACE INTO deleted_message_marks(peer,message_id,kind,deleted_at) "
                             + "SELECT ?,?,?,? WHERE EXISTS (SELECT 1 FROM deleted_messages "
@@ -67,7 +64,10 @@ public final class DeletedSnapshotArchiveReader {
                 final ArrayList<Row> rows = new ArrayList<Row>();
                 try {
                     Object db = database(live, account);
-                    if (db == null || !account.equals(account(live))) return;
+                    if (db == null || !account.equals(account(live))) {
+                        RESTORE_PENDING.remove(page);
+                        return;
+                    }
                     Object cursor = invoke(db,"rawQuery",
                             new Class<?>[]{String.class,String[].class},
                             "SELECT d.message_id,d.kind,d.date_seconds,d.position,d.payload "
