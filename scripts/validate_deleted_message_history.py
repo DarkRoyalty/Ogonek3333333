@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Static gate for the inline deleted-message history integration."""
+from pathlib import Path
+import sys
+
+ROOT = Path(sys.argv[1]).resolve()
+ui = ROOT / "smali_classes2/app/vkcat/next/ui"
+adapter = ui / "LiveConversationPage$adapter$1.smali"
+bridge = ui / "DeletedMessageHistoryUi.smali"
+callback = ui / "DeletedMessageHistoryUi$Callback.smali"
+for path in (adapter, bridge, callback):
+    if not path.is_file():
+        raise SystemExit(f"Missing deleted-message integration output: {path}")
+
+adapter_text = adapter.read_text(encoding="utf-8")
+bridge_text = bridge.read_text(encoding="utf-8")
+callback_text = callback.read_text(encoding="utf-8")
+
+if adapter_text.count("DeletedMessageHistoryUi;->bind(") != 1:
+    raise SystemExit("The real conversation adapter must call the history bridge exactly once.")
+for token in (
+    "getDeleted()Z",
+    "getOutgoing()Z",
+    "LiveReceivedHistoryKt;->receivedMessageKey",
+    "MessageHistoryAccess$Companion;->capture",
+    "yagodka-deleted-badge",
+    '"×"',
+    "LiveReceivedHistory;->history",
+):
+    if token not in bridge_text:
+        raise SystemExit(f"Deleted-message bridge is missing required behavior: {token}")
+for token in (
+    "MessageHistoryAccess;->isCurrent",
+    "MessageHistoryAccess;->visible",
+    "getCurrent()",
+    "getText()",
+    "chat-message-body",
+    "ChatHolder;->getBoundMessage",
+):
+    if token not in callback_text:
+        raise SystemExit(f"Deleted-message callback is missing required behavior: {token}")
+
+print("Inline deleted-message history integration is present in the real chat adapter.")
+print("The existing save-deleted policy gates the red badge and saved-text restoration.")
