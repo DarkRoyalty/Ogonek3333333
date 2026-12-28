@@ -8,6 +8,7 @@ on:
       - "tools/apktool.jar"
       - "scripts/integrate_voice_studio.py"
       - "scripts/integrate_yagodka_visual_theme.py"
+      - "scripts/patch_yagodka_visible_branding.py"
       - "scripts/patch_profile_overflow.py"
       - "scripts/validate_profile_overflow.py"
       - "scripts/patch_chat_stickerpanel_verify.py"
@@ -125,7 +126,7 @@ jobs:
           matches = [i for i in range(start + 1, end) if re.match(r"^\s+versionCode:", lines[i])]
           if len(matches) != 1:
               raise SystemExit(f"Expected one versionCode in versionInfo, found {len(matches)}")
-          lines[matches[0]] = "  versionCode: 12"
+          lines[matches[0]] = "  versionCode: 13"
           metadata.write_text("\n".join(lines) + "\n", encoding="utf-8")
           print("Patched apktool.yml versionCode to 12.")
           PY
@@ -139,6 +140,7 @@ jobs:
           python scripts/validate_chat_stickerpanel_verify.py work/decoded
           python scripts/integrate_voice_studio.py work/decoded
           python scripts/integrate_yagodka_visual_theme.py work/decoded
+          python scripts/patch_yagodka_visible_branding.py work/decoded
 
       - name: Rebuild APK and append Voice Studio DEX
         env:
@@ -263,7 +265,8 @@ jobs:
           echo "VERIFY: package metadata"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging work/YAGODKA-NEXT-test-signed.apk > work/report/final-badging.txt
           grep -m1 "^package:" work/report/final-badging.txt
-          grep -q "versionCode='12'" work/report/final-badging.txt || { echo "::error::Expected versionCode 12 for upgrade over installed versionCode 11."; exit 1; }
+          grep -q "versionCode='13'" work/report/final-badging.txt || { echo "::error::Expected versionCode 12 for upgrade over installed versionCode 11."; exit 1; }
+          grep -q "versionName='YAGODKA NEXT 2.0'" work/report/final-badging.txt || { echo "::error::Expected versionName YAGODKA NEXT 2.0."; exit 1; }
           echo "VERIFY: ZIP integrity"
           unzip -t work/YAGODKA-NEXT-test-signed.apk > work/report/zip-integrity.txt
           tail -n 1 work/report/zip-integrity.txt
