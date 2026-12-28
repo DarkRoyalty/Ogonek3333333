@@ -166,6 +166,12 @@ ui_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistoryUi;
     move-result v8
     invoke-virtual/range {v0 .. v8}, Lapp/vkcat/next/network/LiveReceivedHistory;->captureDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)Z
     move-result v9
+    if-eqz v9, :capture_done
+    invoke-virtual {p1}, Lapp/vkcat/next/ui/ChatHolder;->getRow()Landroid/widget/LinearLayout;
+    move-result-object v11
+    invoke-virtual {v11}, Landroid/view/View;->getContext()Landroid/content/Context;
+    move-result-object v11
+    invoke-static {p0, v4, p2, v11}, Lapp/vkcat/next/deleted/DeletedAttachmentMediaCache;->register(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V
 
     :capture_done
     return-void
