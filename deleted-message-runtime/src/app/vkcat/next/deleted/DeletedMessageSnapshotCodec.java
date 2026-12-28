@@ -159,7 +159,7 @@ public final class DeletedMessageSnapshotCodec {
         String preview=(String)value(a,"getPreview");
         String url=(String)value(a,"getUrl");
         String reference=(String)value(a,"getReference");
-        if (!safeUrl(preview) || !safeUrl(url) || !safeUrl(reference)) return null;
+        if (!safeUrl(preview) || !safeUrl(url) || !safeReference(reference)) return null;
         if (number(a,"getDuration").intValue()!=0 || bool(a,"getRound")
                 || value(a,"getVoice")!=null || value(a,"getStickerId")!=null
                 || value(a,"getStickerImageContext")!=null || value(a,"getStickerProductId")!=null
@@ -175,7 +175,7 @@ public final class DeletedMessageSnapshotCodec {
         String ext=(String)value(a,"getDocumentExt");
         Float aspect=(Float)value(a,"getPhotoAspect");
         if ("photo".equals(type)) {
-            if (bytes!=null || ext!=null || preview==null) return null;
+            if (bytes!=null || ext!=null || (preview==null && url==null)) return null;
         } else {
             if (preview!=null || aspect!=null) return null;
         }
@@ -200,8 +200,8 @@ public final class DeletedMessageSnapshotCodec {
         String ext=readNullableString(d,256);
         Float aspect=d.readBoolean()?Float.valueOf(d.readFloat()):null;
         if(d.available()!=0 || title==null || !( "photo".equals(type) || "doc".equals(type))
-                || !safeUrl(preview) || !safeUrl(url) || !safeUrl(reference)) return null;
-        if("photo".equals(type) ? (bytes!=null || ext!=null || preview==null)
+                || !safeUrl(preview) || !safeUrl(url) || !safeReference(reference)) return null;
+        if("photo".equals(type) ? (bytes!=null || ext!=null || (preview==null && url==null))
                 : (preview!=null || aspect!=null)) return null;
         Object[] args=new Object[]{type,title,preview,url,reference,0,false,null,null,null,null,
                 null,null,null,null,null,false,false,null,bytes,ext,aspect,null,null,false,false,
@@ -227,6 +227,12 @@ public final class DeletedMessageSnapshotCodec {
             }
         }
         return null;
+    }
+
+    private static boolean safeReference(String s) {
+        if (s == null) return true;
+        if (s.startsWith("http://") || s.startsWith("https://")) return safeUrl(s);
+        return s.length() <= 512 && s.matches("[A-Za-z0-9_.:-]{1,512}");
     }
 
     private static boolean safeUrl(String s) {
