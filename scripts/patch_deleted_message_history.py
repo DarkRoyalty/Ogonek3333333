@@ -342,7 +342,7 @@ readCallback = r""".class public final Lapp/vkcat/next/ui/DeletedSnapshotTextCal
     move-result v0
     if-nez v0, :snapshot_done
 
-    # Full YDSN v2 snapshots replace the immutable timeline model at its original row.
+    # Full YDSN v2/v3 snapshots replace the immutable timeline model at its original row.
     const/4 v0, 0x0
     aget-byte v0, p1, v0
     const/16 v1, 0x59
