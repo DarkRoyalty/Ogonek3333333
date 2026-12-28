@@ -211,9 +211,9 @@ public final class DeletedAttachmentMediaCache {
         try {
             final String account=account(live);
             if(account==null) return;
-            if(!DISABLED_ACCOUNTS.add(account)) return;
             final Object context=field(page,"host").get(page);
             final File root=new File((File)invoke(context,"getFilesDir"),"yagodka_deleted_media/"+sha256(account));
+            if(!DISABLED_ACCOUNTS.add(account)) return;
             EXECUTOR.execute(new Runnable() {
                 @Override public void run() {
                     deleteTree(root);
