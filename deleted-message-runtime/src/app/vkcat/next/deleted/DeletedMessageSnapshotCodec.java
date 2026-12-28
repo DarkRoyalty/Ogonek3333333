@@ -120,10 +120,10 @@ public final class DeletedMessageSnapshotCodec {
             long id=m.readLong(), cmid=m.readLong(), peer=m.readLong(), from=m.readLong(), date=m.readLong();
             int kind=m.readUnsignedByte();
             if (kind > 1 || peer == 0 || id <= 0 || cmid < 0 || date < 0) return null;
-            boolean outgoing=m.readBoolean(), textPresent=m.readBoolean(), textComplete=m.readBoolean();
-            boolean directionKnown=m.readBoolean(), fromHistory=m.readBoolean();
-            Integer random=m.readBoolean()?Integer.valueOf(m.readInt()):null;
-            Long revision=m.readBoolean()?Long.valueOf(m.readLong()):null;
+            boolean outgoing=readBool(m), textPresent=readBool(m), textComplete=readBool(m);
+            boolean directionKnown=readBool(m), fromHistory=readBool(m);
+            Integer random=readBool(m)?Integer.valueOf(m.readInt()):null;
+            Long revision=readBool(m)?Long.valueOf(m.readLong()):null;
             String text=readString(m, MAX_TEXT);
             if (m.available()!=0 || (textPresent && !textComplete) || !directionKnown) return null;
 
@@ -198,9 +198,9 @@ public final class DeletedMessageSnapshotCodec {
         String type=readString(d,128), title=readString(d,MAX_STRING);
         String preview=readNullableString(d,MAX_STRING), url=readNullableString(d,MAX_STRING);
         String reference=readNullableString(d,MAX_STRING);
-        Long bytes=d.readBoolean()?Long.valueOf(d.readLong()):null;
+        Long bytes=readBool(d)?Long.valueOf(d.readLong()):null;
         String ext=readNullableString(d,256);
-        Float aspect=d.readBoolean()?Float.valueOf(d.readFloat()):null;
+        Float aspect=readBool(d)?Float.valueOf(d.readFloat()):null;
         if(d.available()!=0 || title==null || !( "photo".equals(type) || "doc".equals(type))
                 || !safeUrl(preview) || !safeUrl(url) || !safeReference(reference)) return null;
         if("photo".equals(type) ? (bytes!=null || ext!=null || (preview==null && url==null))
@@ -294,7 +294,12 @@ public final class DeletedMessageSnapshotCodec {
                 .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(b)).toString();}
         catch(CharacterCodingException e){throw new IOException("bad UTF-8",e);}
     }
+    private static boolean readBool(DataInputStream d) throws IOException {
+        int value = d.readUnsignedByte();
+        if (value > 1) throw new IOException("invalid boolean marker");
+        return value == 1;
+    }
     private static String readNullableString(DataInputStream d,int max)throws IOException {
-        return d.readBoolean()?readString(d,max):null;
+        return readBool(d)?readString(d,max):null;
     }
 }
