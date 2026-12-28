@@ -42,9 +42,11 @@ ui_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistoryUi;
 
     invoke-virtual {p0}, Lapp/vkcat/next/network/LiveReceivedHistory;->getState()Lapp/vkcat/next/domain/history/HistoryCacheState;
     move-result-object v1
+    if-eqz v1, :return
 
     invoke-virtual {v1}, Lapp/vkcat/next/domain/history/HistoryCacheState;->getSettings()Lapp/vkcat/next/domain/history/HistorySettings;
     move-result-object v2
+    if-eqz v2, :return
     invoke-virtual {v2}, Lapp/vkcat/next/domain/history/HistorySettings;->getSaveDeleted()Z
     move-result v2
     if-eqz v2, :return
