@@ -43,7 +43,7 @@ internal class PcmAudioProcessor(
             )
         }.getOrNull()
     } else null
-    private val dpdfnetFrameBuffer = DpdfNetFrameBuffer(FRAME_SAMPLES)
+    private val dpdfnetFrameBuffer = DpdfNetFrameBuffer(RNNOISE_FRAME_SAMPLES * 2)
     private var rnnoise = if (
         dpdfnet == null &&
         config.profile != VoiceRecordingProfile.ORIGINAL &&

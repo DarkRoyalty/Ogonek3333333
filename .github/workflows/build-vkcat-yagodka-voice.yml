@@ -92,7 +92,7 @@ jobs:
           test -s "$SHERPA_AAR"
           unzip -p "$SHERPA_AAR" classes.jar > work/module/sherpa-onnx.jar
           test -s work/module/sherpa-onnx.jar
-          mkdir -p work/sherpa
+          mkdir -p work/native/lib work/sherpa
           unzip -oq "$SHERPA_AAR" 'jni/*' -d work/sherpa
           cp -a work/sherpa/jni/. work/native/lib/
           unzip -p "$RNNOISE_AAR" classes.jar > work/module/rnnoise-kmp.jar
