@@ -1,32 +1,33 @@
 #!/usr/bin/env python3
-"""Use account-scoped private media copies as a fallback in the existing image loader."""
+"""Wire private local attachment files into the photo and document renderers."""
 from pathlib import Path
 import sys
 
 root=Path(sys.argv[1]).resolve()
-path=root/"smali_classes2/app/vkcat/next/network/RemoteImages.smali"
-if not path.is_file():
-    raise SystemExit(f"Missing RemoteImages class: {path}")
-source=path.read_text(encoding="utf-8")
-marker="# yagodka_deleted_media_local_fallback_v1"
-if marker in source:
-    print("Deleted-message local image fallback is already installed.")
-    raise SystemExit(0)
+remote=root/"smali_classes2/app/vkcat/next/network/RemoteImages.smali"
+documents=root/"smali_classes2/app/vkcat/next/ui/ChatDocumentFiles.smali"
+if not remote.is_file() or not documents.is_file():
+    raise SystemExit("Missing RemoteImages or ChatDocumentFiles smali class.")
 
-method_token=".method private static final loadImage$lambda$3("
-start=source.find(method_token)
-if start<0:
-    raise SystemExit("Could not locate RemoteImages.loadImage$lambda$3.")
-end=source.find(".end method",start)
-if end<0:
-    raise SystemExit("Could not locate end of RemoteImages.loadImage$lambda$3.")
-end+=len(".end method")
-method=source[start:end]
-anchor="""    move-result-object p0
+source=remote.read_text(encoding="utf-8")
+marker="# yagodka_deleted_media_local_fallback_v1"
+if marker not in source:
+    method_token=".method private static final loadImage$lambda$3("
+    start=source.find(method_token)
+    if start<0:
+        raise SystemExit("Could not locate RemoteImages.loadImage$lambda$3.")
+    end=source.find(".end method",start)
+    if end<0:
+        raise SystemExit("Could not locate end of RemoteImages.loadImage$lambda$3.")
+    end+=len(".end method")
+    method=source[start:end]
+    anchor="""    move-result-object p0
+
     check-cast p0, Landroid/graphics/Bitmap;
 
     if-eqz p0, :cond_6"""
-replacement="""    move-result-object p0
+    replacement="""    move-result-object p0
+
     check-cast p0, Landroid/graphics/Bitmap;
 
     # yagodka_deleted_media_local_fallback_v1
@@ -42,9 +43,50 @@ replacement="""    move-result-object p0
 
     :yagodka_cached_bitmap_ready
     if-eqz p0, :cond_6"""
-if method.count(anchor)!=1:
-    raise SystemExit("Expected one RemoteImages bitmap-cache miss branch.")
-method=method.replace(anchor,replacement,1)
-source=source[:start]+method+source[end:]
-path.write_text(source,encoding="utf-8")
-print("Installed private local-file fallback for deleted-message photo/sticker rendering.")
+    if method.count(anchor)!=1:
+        raise SystemExit("Expected one RemoteImages bitmap-cache miss branch.")
+    method=method.replace(anchor,replacement,1)
+    source=source[:start]+method+source[end:]
+    remote.write_text(source,encoding="utf-8")
+
+doc_source=documents.read_text(encoding="utf-8")
+doc_marker="# yagodka_deleted_media_document_fallback_v1"
+if doc_marker not in doc_source:
+    method_token=".method public final activate(Lapp/vkcat/next/domain/service/VkAttachment;Lkotlin/jvm/functions/Function0;)V"
+    start=doc_source.find(method_token)
+    if start<0:
+        raise SystemExit("Could not locate ChatDocumentFiles.activate().")
+    end=doc_source.find(".end method",start)
+    if end<0:
+        raise SystemExit("Could not locate end of ChatDocumentFiles.activate().")
+    end+=len(".end method")
+    method=doc_source[start:end]
+    anchor="""    :cond_8
+    iget-object v0, p0, Lapp/vkcat/next/ui/ChatDocumentFiles;->inflight:Ljava/util/LinkedHashMap;"""
+    replacement="""    :cond_8
+    # yagodka_deleted_media_document_fallback_v1
+    invoke-virtual {p1}, Lapp/vkcat/next/domain/service/VkAttachment;->getUrl()Ljava/lang/String;
+    move-result-object v0
+    if-eqz v0, :yagodka_document_network
+    iget-object v1, p0, Lapp/vkcat/next/ui/ChatDocumentFiles;->folder:Ljava/io/File;
+    invoke-virtual {p1}, Lapp/vkcat/next/domain/service/VkAttachment;->getDocumentExt()Ljava/lang/String;
+    move-result-object v2
+    invoke-virtual {p1}, Lapp/vkcat/next/domain/service/VkAttachment;->getTitle()Ljava/lang/String;
+    move-result-object v3
+    invoke-static {v0, v1, v2, v3}, Lapp/vkcat/next/deleted/DeletedAttachmentMediaCache;->copyLocalDocument(Ljava/lang/String;Ljava/io/File;Ljava/lang/String;Ljava/lang/String;)Ljava/io/File;
+    move-result-object v4
+    if-eqz v4, :yagodka_document_network
+    iget-object v6, p0, Lapp/vkcat/next/ui/ChatDocumentFiles;->ready:Ljava/util/LinkedHashMap;
+    invoke-virtual {v6, v5, v4}, Ljava/util/LinkedHashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+    invoke-virtual {p0, p1, p2}, Lapp/vkcat/next/ui/ChatDocumentFiles;->activate(Lapp/vkcat/next/domain/service/VkAttachment;Lkotlin/jvm/functions/Function0;)V
+    return-void
+
+    :yagodka_document_network
+    iget-object v0, p0, Lapp/vkcat/next/ui/ChatDocumentFiles;->inflight:Ljava/util/LinkedHashMap;"""
+    if method.count(anchor)!=1:
+        raise SystemExit("Expected one ChatDocumentFiles local-download fallback point.")
+    method=method.replace(anchor,replacement,1)
+    doc_source=doc_source[:start]+method+doc_source[end:]
+    documents.write_text(doc_source,encoding="utf-8")
+
+print("Installed private local-file fallback for chat photos/stickers and document opening.")
