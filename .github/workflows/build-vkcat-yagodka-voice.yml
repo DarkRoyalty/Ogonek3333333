@@ -12,6 +12,10 @@ on:
       - "scripts/validate_chat_voice_studio.py"
       - "scripts/integrate_yagodka_visual_theme.py"
       - "scripts/patch_yagodka_visible_branding.py"
+      - "scripts/rewrite_settings_catalog.py"
+      - "scripts/validate_settings_catalog.py"
+      - "reconstruction/yagodka-next/apktool/smali_classes2/app/vkcat/next/ui/UiSymbol.smali"
+      - "reconstruction/yagodka-next/apktool/smali_classes2/app/vkcat/next/ui/MainActivity.smali"
       - "scripts/patch_profile_overflow.py"
       - "scripts/validate_profile_overflow.py"
       - "scripts/patch_chat_stickerpanel_verify.py"
@@ -19,7 +23,6 @@ on:
       - "scripts/patch_animated_stickers.py"
       - "scripts/validate_animated_stickers.py"
       - "voice-studio-native/**"
-      - ".github/workflows/build-vkcat-yagodka-voice.yml"
   workflow_dispatch:
 
 permissions:
@@ -209,6 +212,23 @@ jobs:
           python scripts/validate_chat_voice_studio.py work/decoded
           python scripts/integrate_yagodka_visual_theme.py work/decoded
           python scripts/patch_yagodka_visible_branding.py work/decoded
+          python scripts/rewrite_settings_catalog.py work/decoded
+          python scripts/validate_settings_catalog.py
+          python - <<'PY'
+          from pathlib import Path
+          root = Path('work/decoded')
+          matches = list(root.glob('smali_classes*/app/vkcat/next/ui/SettingsScreensKt.smali'))
+          if len(matches) != 1:
+              raise SystemExit(f'Expected exactly one patched SettingsScreensKt.smali, found {len(matches)}')
+          source = matches[0].read_text(encoding='utf-8')
+          for required in ('Voice Studio', 'Диагностика', 'Информация', 'YagodkaSettingsRouteAction'):
+              if required not in source:
+                  raise SystemExit(f'Settings catalog output is missing: {required}')
+          helper = matches[0].parent / 'YagodkaSettingsRouteAction.smali'
+          if not helper.is_file():
+              raise SystemExit('Settings route action helper was not generated')
+          print('Decoded APK settings catalog integration verified.')
+          PY
 
       - name: Rebuild APK and append Voice Studio DEX
         env:
