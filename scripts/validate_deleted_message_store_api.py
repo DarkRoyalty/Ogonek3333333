@@ -25,7 +25,9 @@ checks={
 "attachment count upper bound":"const/16 v1, 0x40",
 "attachment count rejection":"if-gt p8, v1, :bad_input",
 "account-local database accessor":"invoke-direct {p0}, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;->database()",
-"first-capture semantics":"INSERT OR IGNORE INTO deleted_messages",
+"version-aware snapshot upsert":"ON CONFLICT(peer,message_id,kind) DO UPDATE",
+"legacy-only upgrade guard":"WHERE deleted_messages.snapshot_version < excluded.snapshot_version",
+"current snapshot version":"const/4 v1, 0x2",
 "delete by composite key":"DELETE FROM deleted_messages WHERE peer=? AND message_id=? AND kind=?",
 "snapshot version":"snapshot_version,attachment_count,payload",
 }
