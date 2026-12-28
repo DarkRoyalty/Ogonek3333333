@@ -112,19 +112,176 @@ jobs:
         run: |
           set -euo pipefail
           java -jar tools/apktool.jar d -f "base/YAGODKA-NEXT-base.apk" -o work/decoded
-          # The installed YAGODKA NEXT build has versionCode 11. Ship this rebuild
-          # as 12 so Android accepts it as an update instead of rejecting a downgrade.
+          # The installed YAGODKA NEXT build has versionCode 11. Patch apktool's
+          # authoritative version metadata; the decoded XML may use a namespace alias.
           python - <<'PY'
           from pathlib import Path
           import re
-          manifest = Path("work/decoded/AndroidManifest.xml")
-          source = manifest.read_text(encoding="utf-8")
-          updated, count = re.subn(r'android:versionCode="[^"]+"',
-                                   'android:versionCode="12"', source, count=1)
+          metadata = Path("work/decoded/apktool.yml")
+          source = metadata.read_text(encoding="utf-8")
+          match = re.search(r'(?ms)^versionInfo:\\s*\\n(.*?)(?=^\\S|\\Z)', source)
+          if not match:
+              raise SystemExit("Could not locate versionInfo block in apktool.yml")
+          block = match.group(1)
+          updated, count = re.subn(r'(?m)^  versionCode:.*
+          mkdir -p work/decoded/assets/licenses
+          cp voice-studio-native/third_party/WEBRTC-APM-LICENSE.txt work/decoded/assets/licenses/WEBRTC-APM-LICENSE.txt
+          cp voice-studio-native/third_party/WEBRTC-APM-NOTICE.md work/decoded/assets/licenses/WEBRTC-APM-NOTICE.md
+          python scripts/patch_profile_overflow.py work/decoded
+          python scripts/validate_profile_overflow.py work/decoded
+          echo "Applying verifier-safe ChatStickerPanel selected-pack register fix"
+          python scripts/patch_chat_stickerpanel_verify.py work/decoded
+          python scripts/validate_chat_stickerpanel_verify.py work/decoded
+          python scripts/integrate_voice_studio.py work/decoded
+          python scripts/integrate_yagodka_visual_theme.py work/decoded
+
+      - name: Rebuild APK and append Voice Studio DEX
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          java -jar tools/apktool.jar b work/decoded -o work/VK-CAT-YAGODKA-unsigned.apk
+          # Store DEX and native libraries: the host manifest sets extractNativeLibs=false.
+          # Stored native entries must also be aligned for 16 KB memory pages.
+          (cd work && zip -0 -q VK-CAT-YAGODKA-unsigned.apk classes5.dex)
+          (cd work/native && zip -0 -q -r ../VK-CAT-YAGODKA-unsigned.apk lib)
+          python - <<'PY'
+          import zipfile
+          apk = "work/VK-CAT-YAGODKA-unsigned.apk"
+          with zipfile.ZipFile(apk) as z:
+              required = ["classes5.dex"]
+              required += [n for n in z.namelist() if n.startswith("lib/") and n.endswith(".so")]
+              if "classes5.dex" not in z.namelist():
+                  raise SystemExit("Missing injected classes5.dex")
+              compressed = [n for n in required if z.getinfo(n).compress_type != zipfile.ZIP_STORED]
+              if compressed:
+                  raise SystemExit("DEX/native entries must be STORED: " + ", ".join(compressed))
+              print(f"Verified classes5.dex and {len(required)-1} native libraries are uncompressed.")
+          PY
+          unzip -l work/VK-CAT-YAGODKA-unsigned.apk | grep -E 'lib/(arm64-v8a|armeabi-v7a|x86|x86_64)/.*[.]so$' | tee work/report/rnnoise-apk-native-libraries.txt
+          grep -q 'lib/arm64-v8a/' work/report/rnnoise-apk-native-libraries.txt
+          grep -q 'lib/armeabi-v7a/' work/report/rnnoise-apk-native-libraries.txt
+          unzip -l work/VK-CAT-YAGODKA-unsigned.apk | grep 'libyagodka_webrtc_apm.so' | tee work/report/webrtc-apm-apk-libraries.txt
+          for ABI in arm64-v8a armeabi-v7a x86 x86_64; do
+            grep -q "lib/$ABI/libyagodka_webrtc_apm.so" work/report/webrtc-apm-apk-libraries.txt
+          done
+          # Remove obsolete signature metadata BEFORE alignment. Any ZIP mutation after
+          # zipalign can invalidate entry offsets and must not happen before signing.
+          zip -d work/VK-CAT-YAGODKA-unsigned.apk 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.DSA' 'META-INF/*.EC' >/dev/null 2>&1 || true
+          # Re-check compression after the last unsigned-APK mutation.
+          python - <<'PY'
+          import zipfile
+          apk = "work/VK-CAT-YAGODKA-unsigned.apk"
+          with zipfile.ZipFile(apk) as z:
+              names = z.namelist()
+              if "classes5.dex" not in names:
+                  raise SystemExit("Missing injected classes5.dex after ZIP cleanup")
+              required = ["classes5.dex"] + [n for n in names if n.startswith("lib/") and n.endswith(".so")]
+              if not any(n.startswith("lib/") and n.endswith(".so") for n in names):
+                  raise SystemExit("No native .so libraries found after ZIP cleanup")
+              bad = [(n, z.getinfo(n).compress_type) for n in required
+                     if z.getinfo(n).compress_type != zipfile.ZIP_STORED]
+              if bad:
+                  raise SystemExit("DEX/native entries must remain ZIP_STORED before alignment: " +
+                                   ", ".join(f"{n} (method={m})" for n, m in bad))
+              print(f"ZIP method gate passed: classes5.dex and {len(required)-1} native libraries are STORED.")
+          PY
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -P 16 -v 4 \
+            work/VK-CAT-YAGODKA-unsigned.apk work/VK-CAT-YAGODKA-unsigned-aligned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 work/VK-CAT-YAGODKA-unsigned-aligned.apk
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/yagodka-release.keystore"
+          test -s "$RUNNER_TEMP/yagodka-release.keystore"
+          keytool -list -keystore "$RUNNER_TEMP/yagodka-release.keystore" \
+            -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          export SIGNING_KEYSTORE_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"
+          export SIGNING_KEY_PASSWORD="$ANDROID_KEY_PASSWORD"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
+            --ks "$RUNNER_TEMP/yagodka-release.keystore" \
+            --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:SIGNING_KEYSTORE_PASSWORD \
+            --key-pass env:SIGNING_KEY_PASSWORD \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out work/YAGODKA-NEXT-test-signed.apk \
+            work/VK-CAT-YAGODKA-unsigned-aligned.apk
+          echo "VERIFY: APK signature structure"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs work/YAGODKA-NEXT-test-signed.apk > work/report/signature-verification.txt
+          cat work/report/signature-verification.txt
+          for SCHEME in "Verified using v2 scheme (APK Signature Scheme v2): true" "Verified using v3 scheme (APK Signature Scheme v3): true"; do
+            if ! grep -Fqi "$SCHEME" work/report/signature-verification.txt; then
+              echo "::error::APK signature check failed: expected '$SCHEME'"
+              exit 1
+            fi
+          done
+          echo "VERIFY: signing certificate fingerprint"
+          EXPECTED_CERT="72b7f9cecb7d162a29ecb247ca79d05d2ac6d749d4dafd88d388c7fbd9cf87cd"
+          ACTUAL_CERT="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2; exit}' work/report/signature-verification.txt | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          if [ "$ACTUAL_CERT" != "$EXPECTED_CERT" ]; then
+            echo "::error::Signing certificate fingerprint mismatch."
+            echo "::error::Expected: $EXPECTED_CERT"
+            echo "::error::Actual:   $ACTUAL_CERT"
+            exit 1
+          fi
+          echo "VERIFY: APK alignment"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 work/YAGODKA-NEXT-test-signed.apk
+          echo "VERIFY: final signed APK keeps DEX/native entries uncompressed"
+          python - <<'PY'
+          import zipfile
+          apk = "work/YAGODKA-NEXT-test-signed.apk"
+          with zipfile.ZipFile(apk) as z:
+              names = z.namelist()
+              if "classes5.dex" not in names:
+                  raise SystemExit("Final signed APK is missing classes5.dex")
+              native = [n for n in names if n.startswith("lib/") and n.endswith(".so")]
+              if not native:
+                  raise SystemExit("Final signed APK contains no native .so libraries")
+              required = ["classes5.dex"] + native
+              bad = [(n, z.getinfo(n).compress_type, z.getinfo(n).file_size,
+                      z.getinfo(n).compress_size) for n in required
+                     if z.getinfo(n).compress_type != zipfile.ZIP_STORED]
+              if bad:
+                  details = "; ".join(
+                      f"{n}: method={method}, size={size}, compressed={compressed}"
+                      for n, method, size, compressed in bad
+                  )
+                  raise SystemExit("Final signed APK has compressed DEX/native entries: " + details)
+              print(f"Final APK ZIP method gate passed: classes5.dex and {len(native)} native libraries are ZIP_STORED.")
+          PY
+          echo "VERIFY: package metadata"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging work/YAGODKA-NEXT-test-signed.apk > work/report/final-badging.txt
+          grep -m1 "^package:" work/report/final-badging.txt
+          grep -q "versionCode='12'" work/report/final-badging.txt || { echo "::error::Expected versionCode 12 for upgrade over installed versionCode 11."; exit 1; }
+          echo "VERIFY: ZIP integrity"
+          unzip -t work/YAGODKA-NEXT-test-signed.apk > work/report/zip-integrity.txt
+          tail -n 1 work/report/zip-integrity.txt
+          echo "VERIFY: injected DEX inventory"
+          unzip -l work/YAGODKA-NEXT-test-signed.apk | grep -E 'classes[0-9]*[.]dex|report_paths' | tee work/report/injected-files.txt
+          grep -q 'classes5[.]dex' work/report/injected-files.txt || { echo "::error::Expected Voice Studio classes5.dex is missing from the signed APK."; exit 1; }
+          echo "All final APK checks passed."
+
+      - name: Upload signed test APK and reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: yagodka-next-test-signed
+          path: |
+            work/YAGODKA-NEXT-test-signed.apk
+            work/report/
+          if-no-files-found: error
+          retention-days: 14
+, "  versionCode: '12'", block)
           if count != 1:
-              raise SystemExit("Expected exactly one android:versionCode attribute in decoded manifest")
-          manifest.write_text(updated, encoding="utf-8")
-          print("Patched Android versionCode to 12.")
+              raise SystemExit(f"Expected one versionCode in apktool.yml versionInfo, found {count}")
+          source = source[:match.start(1)] + updated + source[match.end(1):]
+          metadata.write_text(source, encoding="utf-8")
+          print("Patched apktool.yml versionCode to 12.")
           PY
           mkdir -p work/decoded/assets/licenses
           cp voice-studio-native/third_party/WEBRTC-APM-LICENSE.txt work/decoded/assets/licenses/WEBRTC-APM-LICENSE.txt
