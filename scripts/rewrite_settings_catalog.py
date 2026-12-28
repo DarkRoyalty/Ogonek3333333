@@ -20,7 +20,7 @@ groups = [
     ("РАЗДЕЛЫ", [
         ("Диагностика", "Проверка состояния приложения и основных компонентов", "REPORT", "diagnostics"),
         ("Кэш", "История сообщений и сроки локального хранения", "CACHE", "cache"),
-        ("Техподдержка", "Диагностика и подготовка безопасного отчёта для обращения", "REPORT", "diagnostics"),
+        ("Техподдержка", "Предпросмотр безопасного отчёта и выбор способа отправки", "REPORT", "support_report"),
         ("Мессенджер", "Открыть список диалогов и переписку", "CHAT", "chats"),
         ("Связь", "Сетевые параметры и состояние соединения", "LINK", "network"),
         ("Настройки", "Уведомления, профиль и параметры приложения", "SETTINGS", "vk_settings"),
@@ -72,6 +72,10 @@ for group, rows in groups:
                     "    new-instance v14, Lapp/vkcat/next/yagodka/voice/RegionSettingsAction;",
                     "    invoke-direct {v14, v0}, Lapp/vkcat/next/yagodka/voice/RegionSettingsAction;-><init>(Landroid/content/Context;)V",
                 ] if title == "Сменить регион" else
+                [
+                    "    new-instance v14, Lapp/vkcat/next/yagodka/voice/SupportReportAction;",
+                    "    invoke-direct {v14, v0}, Lapp/vkcat/next/yagodka/voice/SupportReportAction;-><init>(Lapp/vkcat/next/ui/MainActivity;)V",
+                ] if title == "Техподдержка" else
                 [
                     "    new-instance v14, Lapp/vkcat/next/yagodka/voice/AppInfoSettingsAction;",
                     "    invoke-direct {v14, v0}, Lapp/vkcat/next/yagodka/voice/AppInfoSettingsAction;-><init>(Landroid/content/Context;)V",
