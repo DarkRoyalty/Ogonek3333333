@@ -93,16 +93,16 @@ patch(
 
     goto :goto_0
 """,
-    f"""    if-eqz v3, :cond_4
-
-    invoke-virtual {{v2}}, Lapp/vkcat/next/network/RemoteImages$Binding;->getView()Landroid/widget/ImageView;
-    move-result-object v3
+    f"""    invoke-virtual {{v2}}, Lapp/vkcat/next/network/RemoteImages$Binding;->getView()Landroid/widget/ImageView;
+    move-result-object v5
     invoke-virtual {{p1}}, Lapp/vkcat/next/network/RemoteImages$Flight;->getKey()Ljava/lang/String;
     move-result-object v4
-    invoke-static {{v3, v4}}, {BRIDGE}->displayCached(Landroid/widget/ImageView;Ljava/lang/String;)Z
+    invoke-static {{v5, v4}}, {BRIDGE}->displayCached(Landroid/widget/ImageView;Ljava/lang/String;)Z
     move-result v4
     if-nez v4, :animated_publication_done
-    invoke-virtual {{v3, p2}}, Landroid/widget/ImageView;->setImageBitmap(Landroid/graphics/Bitmap;)V
+    iget-boolean v3, p3, Lkotlin/jvm/internal/Ref$BooleanRef;->element:Z
+    if-eqz v3, :cond_4
+    invoke-virtual {{v5, p2}}, Landroid/widget/ImageView;->setImageBitmap(Landroid/graphics/Bitmap;)V
 
     :animated_publication_done
     goto :goto_0
