@@ -8,6 +8,8 @@ on:
       - "tools/apktool.jar"
       - "scripts/integrate_voice_studio.py"
       - "scripts/integrate_yagodka_visual_theme.py"
+      - "scripts/patch_profile_overflow.py"
+      - "scripts/validate_profile_overflow.py"
       - "voice-studio-native/**"
       - ".github/workflows/build-vkcat-yagodka-voice.yml"
   workflow_dispatch:
