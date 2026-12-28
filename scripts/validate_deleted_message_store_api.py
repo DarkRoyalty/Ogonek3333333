@@ -12,6 +12,8 @@ checks={
 "write API":".method public final saveDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)V",
 "delete API":".method public final deleteDeletedSnapshot(",
 "read API":".method public final loadDeletedSnapshot(",
+"key argument binder":"->args(Lapp/vkcat/next/domain/history/ReceivedMessageKey;)[Ljava/lang/String;",
+"correct writer descriptor":".method public final saveDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)V",
 "retention API":".method public final pruneDeletedSnapshots(J)V",
 "retention delete":"DELETE FROM deleted_messages WHERE captured_at < ?",
 "payload query":"SELECT payload FROM deleted_messages WHERE peer=? AND message_id=? AND kind=?",
