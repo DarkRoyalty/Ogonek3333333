@@ -59,8 +59,8 @@ object NetworkDiagnosticsScreen {
             addRow(panel, activity, density, "Тип сети", status.transport, status.connected)
             addRow(panel, activity, density, "Доступ к интернету", status.internet, status.internetAvailable)
             addRow(panel, activity, density, "Проверка Android", status.validated, status.validatedOk)
-            addRow(panel, activity, density, "VPN", status.vpn, status.vpnActive)
-            addRow(panel, activity, density, "Тарификация", status.metered, !status.meteredFlag)
+            addRow(panel, activity, density, "VPN", status.vpn, null)
+            addRow(panel, activity, density, "Тарификация", status.metered, null)
 
             panel.addView(Button(activity).apply {
                 text = "Обновить статус"
