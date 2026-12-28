@@ -1,17 +1,17 @@
 # Deleted-message snapshot codec contract
 
-This document defines the first snapshot format before any encoder/decoder is wired into the APK. It is intentionally a contract, not a claim that the codec is already implemented.
+This document defines the future full-message YDSN v2 snapshot contract. The APK currently uses the separate, narrower YGTX v1 text-only envelope described below; the YDSN v2 encoder/decoder is not yet wired into the APK.
 
 ## Envelope
 
 | Field | Encoding | Rule |
 |---|---|---|
 | Magic | 4 bytes | ASCII `YDSN` |
-| Codec version | unsigned 16-bit | Initial value 1; unknown versions rejected |
+| Codec version | unsigned 16-bit | Initial value 2; unknown versions rejected |
 | Flags | unsigned 16-bit | Reserved bits must be zero |
 | Message section length | unsigned 32-bit | 1..65,536 bytes |
 | Message section | bytes | Strictly bounded binary fields |
-| Attachment count | unsigned 8-bit | 0..10 in v1 |
+| Attachment count | unsigned 8-bit | 0..10 in v2 |
 | Attachments | repeated length-prefixed records | Each record bounded by remaining envelope |
 | CRC32 | 4 bytes | Covers all preceding envelope bytes |
 
@@ -25,7 +25,7 @@ The exact YDSN v2 envelope is:
 
 - Header: `magic[4] = YDSN`, `version:u16 = 2`, `flags:u16 = 0`, `messageSectionLength:u32`.
 - Message section: `id:i64, cmid:i64, peerId:i64, fromId:i64, dateSeconds:i64, keyKind:u8`; then five one-byte booleans in order `outgoing, textPresent, textComplete, directionKnown, fromHistoryPage`; optional `randomId` (marker:u8, then i32 when present); optional `revision` (marker:u8, then i64 when present); and `text` (UTF-8 length:u32 followed by bytes).
-- Attachment count: `u8`, maximum 10 in v1.
+- Attachment count: `u8`, maximum 10 in v2.
 - Each attachment: `recordLength:u32`, then `type`, `title`, nullable `preview`, nullable `url`, nullable `reference`, nullable `documentBytes:i64`, nullable `documentExt`, nullable `photoAspect:f32`. Strings use UTF-8 length:u32; nullable values start with marker:u8 (0 = null, 1 = present).
 - Trailer: CRC32:u32, big-endian, over every preceding envelope byte.
 
@@ -43,7 +43,7 @@ The reconstructed APK's `VkMessage` constructor maps the first five longs to:
 
 It then stores direction, text, attachment type list, forwarded/reply flags, action type, unavailable/deleted flags, random ID, attachment objects, reply object, forwarded messages, text-present/text-complete flags, direction-known, revision, from-history-page, chat action, keyboard, edit-attachment references and compact-forward metadata.
 
-For version 1:
+For YDSN version 2:
 - Persist the five identifiers/date values, outgoing flag, text, attachment type names, action type, random ID, text completeness/presence, direction-known, revision, and original list position in the database metadata.
 - Persist the complete top-level attachment records only for the allow-listed types below.
 - Reject unavailable messages, messages whose text is not complete, unknown direction, or invalid peer/message identifiers.
@@ -90,11 +90,11 @@ For v1 the conservative allow-list is narrowed to:
 - photo: `type/title/preview/url/reference/photoAspect`; all other fields must be default/null;
 - document: `type/title/url/reference/documentBytes/documentExt`; all other fields must be default/null.
 
-The actual renderer dispatch confirms the document type string is `doc`, not `document`. Deleted-message rows take at most 10 attachments for the album path, so v1 must reject messages with more than 10 attachments rather than silently hide the remainder.
+The actual renderer dispatch confirms the document type string is `doc`, not `document`. Deleted-message rows take at most 10 attachments for the album path, so v2 must reject messages with more than 10 attachments rather than silently hide the remainder.
 
 Sticker is deferred: its renderer may require `StickerImageContext` or `VkUgcSticker`, so a sticker must not be reconstructed from an ID and URL alone until the rendering contract is verified.
 
-Voice, location, poll, shared-wall, and any attachment requiring `VkVoiceMetadata`, `VkLocation`, `WallPoll`, `SharedWallPost`, `NativeVideoSource`, or other nested models remain unsupported. Music and video remain excluded by project scope. If a message contains an unsupported attachment, v1 rejects the entire snapshot; it must not drop that attachment and display a misleading partial message.
+Voice, location, poll, shared-wall, and any attachment requiring `VkVoiceMetadata`, `VkLocation`, `WallPoll`, `SharedWallPost`, `NativeVideoSource`, or other nested models remain unsupported. Music and video remain excluded by project scope. If a message contains an unsupported attachment, v2 rejects the entire snapshot; it must not drop that attachment and display a misleading partial message.
 
 
 ## Exact message reconstruction mapping
@@ -103,7 +103,7 @@ The verified `VkMessage` constructor has 27 parameters in this order:
 
 `id:J, conversationMessageId:J, peerId:J, fromId:J, dateSeconds:J, outgoing:Z, text:String, attachmentTypes:List<String>, hasForwardedMessages:Z, hasReply:Z, actionType:String?, unavailable:Z, deleted:Z, randomId:Integer?, attachments:List<VkAttachment>, reply:VkMessage?, forwarded:List<VkMessage>, textPresent:Z, textComplete:Z, directionKnown:Z, revision:Long?, fromHistoryPage:Z, action:VkChatAction?, keyboard:VkBotKeyboard?, editAttachmentRefs:List<String>, forwardedFieldOmitted:Z, compactForwardReference:Z`.
 
-A v1 decoder must construct the original message with the original identity/date/direction/text and a complete attachment list. It must not infer the sender, direction, or message ID. For unsupported reply/forward/action/keyboard state, reject the snapshot instead of fabricating empty state if the source message indicates such state is present.
+A v2 decoder must construct the original message with the original identity/date/direction/text and a complete attachment list. It must not infer the sender, direction, or message ID. For unsupported reply/forward/action/keyboard state, reject the snapshot instead of fabricating empty state if the source message indicates such state is present.
 
 The local key is `ReceivedMessageKey(peerId, messageId, kind)`; `kind` is either `CONVERSATION` or `GLOBAL`. The codec must persist and compare the exact key kind as well as peer and message IDs. The key constructor rejects peer ID zero and non-positive message IDs.
 
@@ -132,7 +132,7 @@ The APK patcher currently writes a deliberately narrower `YGTX` v1 payload for t
 ## Resource limits
 
 - Maximum envelope: 262,144 bytes.
-- Maximum attachments in v1: 10 (the SQLite schema may retain a wider 64-item structural ceiling, but the codec rejects rows the current chat renderer cannot show completely).
+- Maximum attachments in YDSN v2: 10 (the SQLite schema may retain a wider 64-item structural ceiling, but the codec rejects rows the current chat renderer cannot show completely).
 - Maximum string: 16,384 UTF-8 bytes unless a smaller per-field cap applies.
 - Maximum attachment record: 65,536 bytes.
 - Maximum nesting depth: 0 in v1 (nested message/attachment models are not encoded).
@@ -140,7 +140,7 @@ The APK patcher currently writes a deliberately narrower `YGTX` v1 payload for t
 
 ## Implementation gate
 
-Do not connect capture or restoration until:
+Do not connect the full YDSN v2 capture/restoration path until:
 1. encoder and decoder implement the same versioned contract;
 2. round-trip fixtures cover empty text, text-only, photo, document, sticker, corrupt payload, unsupported attachment, and oversize payload;
 3. snapshot operations are queued through `ReceivedHistoryCache`'s single worker and reject stale account/generation targets;
