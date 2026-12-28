@@ -45,6 +45,15 @@ declared_routes = set(re.findall(r'const-string(?:/jumbo)?\s+\w+,\s+"([^"]+)"', 
 missing_routes = sorted({route for _, _, _, route in rows[1:]} - declared_routes)
 if missing_routes:
     raise SystemExit("Settings rows point to routes not declared by MainActivity: " + ", ".join(missing_routes))
+# A string literal elsewhere in MainActivity is not enough: each route must
+# participate in the actual route-dispatch comparisons.
+dispatch_routes = set(re.findall(
+    r'const-string\\s+(\\w+),\\s+"([^"]+)"\\s+invoke-static\\s+\\{[^}]*\\},\\s+Lkotlin/jvm/internal/Intrinsics;->areEqual\\(Ljava/lang/Object;Ljava/lang/Object;\\)Z',
+    main_activity
+))
+missing_dispatch = sorted({route for _, _, _, route in rows[1:]} - dispatch_routes)
+if missing_dispatch:
+    raise SystemExit("Settings destinations are not handled by MainActivity route dispatch: " + ", ".join(missing_dispatch))
 required_route_map = {
     "Диагностика": "diagnostics",
     "Кэш": "cache",
@@ -57,6 +66,18 @@ required_route_map = {
 for title, route in required_route_map.items():
     if not any(row[0] == title and row[3] == route for row in rows):
         raise SystemExit(f"Unexpected destination for {title}: expected {route}")
+# The Voice Studio action must resolve to a real class included in the Voice Studio module.
+voice_action = Path("voice-studio-native/voice-studio/src/main/java/app/vkcat/next/yagodka/voice/VoiceStudioSettingsAction.kt")
+if not voice_action.is_file():
+    raise SystemExit("Voice Studio settings action source is missing")
+voice_source = voice_action.read_text(encoding="utf-8")
+if "VoiceStudioActivity::class.java" not in voice_source or "context.startActivity" not in voice_source:
+    raise SystemExit("Voice Studio settings action does not open VoiceStudioActivity")
+
+# Keep descriptions honest: do not advertise online checks or unsupported actions.
+for forbidden in ("онлайн", "проверка обновлений", "создать новый"):
+    if any(forbidden in subtitle.lower() for _, subtitle, _, _ in rows):
+        raise SystemExit(f"Settings description overpromises unsupported behavior: {forbidden}")
 if sum(len(entries) for _, entries in groups) != 17:
     raise SystemExit("Unexpected settings catalog item count")
 print("Settings catalog: 17 entries, Voice Studio first, order verified, routes restricted to existing destinations.")
