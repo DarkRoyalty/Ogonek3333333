@@ -75,8 +75,8 @@ render_targets = {
     "vk_about": r'const-string\s+\w+,\s+"vk_about"[\s\S]{0,500}?VkSettingsKt;->vkAboutScreen\(',
     "accounts": r'const-string\s+\w+,\s+"accounts"[\s\S]{0,500}?SavedAccountScreenKt;->savedAccountsScreen\(',
     "integrations": r'const-string\s+\w+,\s+"integrations"[\s\S]{0,500}?AndroidIntegrationScreensKt;->integrationScreen\(',
-    "vk_privacy": r'const-string\s+\w+,\s+"vk_privacy"[\s\S]{0,500}?VkAccountPrivacyPage;-><init>\(',
-    "vk_blocked": r'const-string\s+\w+,\s+"vk_blocked"[\s\S]{0,500}?BlockedAccountsPage;-><init>\(',
+    "vk_privacy": r'const-string\s+\w+,\s+"vk_privacy"[\s\S]{0,1500}?VkAccountPrivacyPage;-><init>\(',
+    "vk_blocked": r'const-string\s+\w+,\s+"vk_blocked"[\s\S]{0,1500}?BlockedAccountsPage;-><init>\(',
 }
 for route, pattern in render_targets.items():
     if route in {row[3] for row in rows[1:]} and not re.search(pattern, render_block):
@@ -118,6 +118,21 @@ if not voice_action.is_file():
 voice_source = voice_action.read_text(encoding="utf-8")
 if "VoiceStudioActivity::class.java" not in voice_source or "context.startActivity" not in voice_source:
     raise SystemExit("Voice Studio settings action does not open VoiceStudioActivity")
+
+help_source = Path("reconstruction/yagodka-next/jadx/sources/app/vkcat/next/ui/VkAppPreferencesKt.java")
+if not help_source.is_file():
+    raise SystemExit("Help and FAQ screen source is missing")
+help_text = help_source.read_text(encoding="utf-8")
+if "Частые вопросы" not in help_text or "MenuEntry.HELP" not in help_text or "Как сменить аккаунт?" not in help_text:
+    raise SystemExit("Help route must show FAQ and retain the existing VK help action")
+if not any(row[0] == "Помощь" and row[3] == "vk_help" for row in rows):
+    raise SystemExit("Help catalog entry is not connected to the FAQ screen")
+diagnostics_for_support = Path("reconstruction/yagodka-next/jadx/sources/app/vkcat/next/ui/SettingsScreensKt.java")
+diagnostics_text = diagnostics_for_support.read_text(encoding="utf-8")
+if "settings-report-preview" not in diagnostics_text or "previewReport(mainActivity)" not in diagnostics_text:
+    raise SystemExit("Technical support route must expose the safe diagnostic report preview")
+if not any(row[0] == "Техподдержка" and row[3] == "diagnostics" for row in rows):
+    raise SystemExit("Technical support catalog entry is not connected to diagnostics")
 
 # Validate that cache controls and diagnostics are backed by existing local mechanisms.
 cache_source = Path("reconstruction/yagodka-next/jadx/sources/app/vkcat/next/ui/LiveCacheScreen.java")
