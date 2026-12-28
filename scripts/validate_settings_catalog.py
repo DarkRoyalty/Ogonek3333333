@@ -208,7 +208,7 @@ appearance_text = appearance_source.read_text(encoding="utf-8")
 customization_text = customization_source.read_text(encoding="utf-8")
 vk_settings_text = vk_settings_source.read_text(encoding="utf-8")
 appearance_at = appearance_text.find("appearanceScreen$lambda$49(")
-appearance_end = appearance_text.find("\\n    /* JADX INFO", appearance_at)
+appearance_end = appearance_text.find("\n    /* JADX INFO", appearance_at)
 appearance_block = appearance_text[appearance_at:appearance_end if appearance_end > 0 else appearance_at + 12000]
 for feature in ("baseThemeChoices", "Тема и цвета", "Текст", "Чаты", "Фон", "Нижняя панель", "Мои темы", "RESET_APPEARANCE"):
     if feature not in appearance_block:
@@ -227,10 +227,10 @@ for feature in ("NotificationSettingsKt.pauseRow", "Уведомления", "П
         raise SystemExit(f"General settings screen is missing its real section/action: {feature}")
 
 # FAQ guidance must use YAGODKA's actual account and appearance routes, not stale VKCat labels.
-help_smali = Path("reconstruction/yagodka-next/apktool/smali_classes2/app/vkcat/next/ui/VkAppPreferencesKt.smali")
-if not help_smali.is_file():
-    raise SystemExit("FAQ smali source is missing")
-help_smali_text = help_smali.read_text(encoding="utf-8")
+help_smali_matches = list(Path("reconstruction/yagodka-next/apktool").glob("smali_classes*/app/vkcat/next/ui/VkAppPreferencesKt.smali"))
+if len(help_smali_matches) != 1:
+    raise SystemExit(f"Expected one FAQ smali source, found {len(help_smali_matches)}")
+help_smali_text = help_smali_matches[0].read_text(encoding="utf-8")
 for obsolete in ("Настройки VKCat", "Настройки ВКонтакте"):
     encoded = obsolete.encode("unicode_escape").decode("ascii")
     if encoded in help_smali_text:
