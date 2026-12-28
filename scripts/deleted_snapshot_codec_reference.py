@@ -142,13 +142,13 @@ def _validate_message(message: dict[str, Any], key: dict[str, Any]) -> tuple[int
     _need(message.get("from_history_page") is True, "message is not from loaded chat history")
     _need(message.get("direction_known") is True, "message direction is unknown")
     _need(message.get("text_present") is True and message.get("text_complete") is True, "message text is incomplete")
-    _need(message.get("has_reply") is not True and message.get("reply") is None, "reply messages are unsupported in v1")
-    _need(message.get("has_forwarded_messages") is not True and not message.get("forwarded"), "forwarded messages are unsupported in v1")
-    _need(message.get("action_type") is None and message.get("action") is None, "chat actions are unsupported in v1")
-    _need(message.get("keyboard") is None, "keyboard messages are unsupported in v1")
-    _need(not message.get("edit_attachment_refs"), "edit attachment references are unsupported in v1")
+    _need(message.get("has_reply") is not True and message.get("reply") is None, "reply messages are unsupported in v2")
+    _need(message.get("has_forwarded_messages") is not True and not message.get("forwarded"), "forwarded messages are unsupported in v2")
+    _need(message.get("action_type") is None and message.get("action") is None, "chat actions are unsupported in v2")
+    _need(message.get("keyboard") is None, "keyboard messages are unsupported in v2")
+    _need(not message.get("edit_attachment_refs"), "edit attachment references are unsupported in v2")
     _need(message.get("forwarded_field_omitted") is not True and message.get("compact_forward_reference") is not True,
-          "compact/omitted forwards are unsupported in v1")
+          "compact/omitted forwards are unsupported in v2")
     _need(isinstance(message.get("outgoing"), bool), "outgoing flag is required")
     _need(isinstance(message.get("text"), str), "text is required")
     _need(message.get("revision") is None or
@@ -452,10 +452,11 @@ def _decode_security_fixtures() -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--self-test", action="store_true", help="run local reference-codec fixtures")
-    parser.add_argument("--describe", action="store_true", help="print the supported v1 envelope summary")
+    parser.add_argument("--describe", action="store_true", help="print the supported v2 envelope summary")
     args = parser.parse_args()
     if args.self_test:
         _self_test()
+        _decode_security_fixtures()
         print("Deleted snapshot reference codec fixtures passed.")
     elif args.describe:
         print(json.dumps({
