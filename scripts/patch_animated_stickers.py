@@ -21,9 +21,11 @@ remote = ROOT / "smali_classes2/app/vkcat/next/network/RemoteImages.smali"
 patch(
     fetch,
     """    .line 134
+    :cond_4
     new-instance v0, Landroid/graphics/BitmapFactory$Options;
 """,
     f"""    .line 134
+    :cond_4
     # Inspect the original bytes before BitmapFactory discards animation frames.
     iget-boolean v14, v1, Lapp/vkcat/next/network/RemoteImages$fetch$1;->$staticSvg:Z
     if-nez v14, :skip_animated_cache
