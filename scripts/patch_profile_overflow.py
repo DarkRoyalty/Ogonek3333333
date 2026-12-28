@@ -38,6 +38,7 @@ if "ProfileOverflowPhotosAction" not in method:
     new = """    iget-object v8, p0, Lapp/vkcat/next/ui/UserProfilePage;->actions:Lapp/vkcat/next/ui/ProfilePageActions;
     invoke-virtual {v8}, Lapp/vkcat/next/ui/ProfilePageActions;->getNotifications()Lkotlin/jvm/functions/Function0;
     move-result-object v8
+    move-object v6, v8
     if-eqz v8, :profile_overflow_no_notifications
     move-object v9, v8
     new-instance v8, Lapp/vkcat/next/ui/UserProfilePage$$ExternalSyntheticLambda8;
@@ -47,6 +48,7 @@ if "ProfileOverflowPhotosAction" not in method:
     iget-object v8, p0, Lapp/vkcat/next/ui/UserProfilePage;->actions:Lapp/vkcat/next/ui/ProfilePageActions;
     invoke-virtual {v8}, Lapp/vkcat/next/ui/ProfilePageActions;->getSearch()Lkotlin/jvm/functions/Function0;
     move-result-object v8
+    move-object v7, v8
     if-eqz v8, :profile_overflow_no_search
     move-object v9, v8
     new-instance v8, Lapp/vkcat/next/ui/UserProfilePage$$ExternalSyntheticLambda8;
