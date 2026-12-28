@@ -10,6 +10,9 @@ Scope: chat dialogs only. Feed history is intentionally untouched. The feature i
 - Binary payload is bounded to 256 KiB by SQLite schema and writer validation; attachment count is capped at 64. Writer validates positive peer/message IDs and nonnegative message/capture timestamps.
 - Ordering and retention indexes are created.
 - Patch scripts install snapshot write/read/delete/prune methods on `SqliteReceivedHistoryDisk`.
+- `ReceivedHistoryCache` now has a bounded enqueue API for snapshot writes and reads. It captures the current account/generation target, writes and reads only on the existing single history worker, and rejects stale tasks before disk access.
+- Read callbacks are returned through the cache's existing dispatcher and rechecked against the captured account/generation before delivery.
+- The queued writer copies the supplied byte array before enqueueing, preventing caller mutation while the task waits.
 - Every snapshot database method enforces the existing history worker-thread contract.
 - The existing “save deleted messages” preference now clears this table when disabled.
 - The existing 7/30/90/365-day retention choice is applied to snapshot capture timestamps in the same SQLite transaction as history settings.
@@ -40,9 +43,9 @@ The reconstructed APK source is present under `reconstruction/yagodka-next/jadx/
 ## Not yet connected
 
 - No `VkMessage`/attachment serializer has been connected.
-- No capture call writes snapshots yet.
-- No cache-level worker operation exposes these methods to `LiveReceivedHistory`.
-- No read path reconstructs deleted message rows or attachment renderers.
+- No chat-row capture call writes snapshots yet; the queue API currently accepts an already encoded payload.
+- No codec decoder reconstructs `VkMessage` or attachment objects from readback.
+- No read path rebuilds deleted message rows or attachment renderers.
 - Retention pruning is triggered when the existing history settings are persisted; it does not yet run on a separate timer.
 - A message deleted before the feature has captured it cannot be reconstructed from local data.
 
@@ -56,4 +59,4 @@ The reconstructed APK source is present under `reconstruction/yagodka-next/jadx/
 
 ## Validation status
 
-Source changes are committed. Build, APK assembly, device tests, and validator execution have not been run as requested.
+Source changes are committed. The new cache worker bridge has only been inspected statically; no build, APK assembly, device tests, or validator execution has been run as requested.
