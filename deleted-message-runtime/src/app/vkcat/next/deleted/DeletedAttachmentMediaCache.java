@@ -19,6 +19,7 @@ public final class DeletedAttachmentMediaCache {
     private static final int READ_TIMEOUT_MS = 10000;
     private static final Map<String,File> URL_FILES = new ConcurrentHashMap<String,File>();
     private static final Set<String> IN_FLIGHT = Collections.newSetFromMap(new ConcurrentHashMap<String,Boolean>());
+    private static final Set<String> DISABLED_ACCOUNTS = Collections.newSetFromMap(new ConcurrentHashMap<String,Boolean>());
     private static final Map<String,AtomicLong> MESSAGE_BYTES = new ConcurrentHashMap<String,AtomicLong>();
     private static volatile String activeAccount;
     private static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(2,new ThreadFactory() {
@@ -38,6 +39,7 @@ public final class DeletedAttachmentMediaCache {
             String account=account(live);
             if(account==null || account.length()==0) return;
             activeAccount=account;
+            DISABLED_ACCOUNTS.remove(account);
             File root=new File((File)invoke(context,"getFilesDir"),"yagodka_deleted_media/"+sha256(account));
             if(!root.exists() && !root.mkdirs()) return;
             long peer=number(key,"getPeerId"), messageId=number(key,"getMessageId");
@@ -95,8 +97,9 @@ public final class DeletedAttachmentMediaCache {
                     used=prior==null?fresh:prior;
                 }
                 try {
+                    if(DISABLED_ACCOUNTS.contains(account)) return;
                     byte[] bytes=download(rawUrl,type);
-                    if(bytes==null || bytes.length==0 || bytes.length>MAX_ATTACHMENT) return;
+                    if(DISABLED_ACCOUNTS.contains(account) || bytes==null || bytes.length==0 || bytes.length>MAX_ATTACHMENT) return;
                     long total=used.addAndGet(bytes.length);
                     if(total>MAX_MESSAGE) {
                         used.addAndGet(-bytes.length);
@@ -190,6 +193,7 @@ public final class DeletedAttachmentMediaCache {
         try {
             final String account=account(live);
             if(account==null) return;
+            DISABLED_ACCOUNTS.add(account);
             final Object context=field(page,"host").get(page);
             final File root=new File((File)invoke(context,"getFilesDir"),"yagodka_deleted_media/"+sha256(account));
             EXECUTOR.execute(new Runnable() {
