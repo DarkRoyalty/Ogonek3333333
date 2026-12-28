@@ -136,6 +136,9 @@ callback_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistor
     invoke-virtual {v2}, Lapp/vkcat/next/domain/service/VkMessage;->getDeleted()Z
     move-result v1
     if-eqz v1, :done
+    invoke-virtual {v2}, Lapp/vkcat/next/domain/service/VkMessage;->getUnavailable()Z
+    move-result v1
+    if-nez v1, :done
     iget-object v3, p0, Lapp/vkcat/next/ui/DeletedMessageHistoryUi$Callback;->cache:Lapp/vkcat/next/network/LiveReceivedHistory;
     invoke-virtual {v3}, Lapp/vkcat/next/network/LiveReceivedHistory;->getState()Lapp/vkcat/next/domain/history/HistoryCacheState;
     move-result-object v4
