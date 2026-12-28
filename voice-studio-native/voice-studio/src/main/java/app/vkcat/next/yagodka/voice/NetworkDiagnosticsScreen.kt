@@ -132,9 +132,7 @@ object NetworkDiagnosticsScreen {
         val metered: String,
         val connected: Boolean,
         val internetAvailable: Boolean,
-        val validatedOk: Boolean,
-        val vpnActive: Boolean,
-        val meteredFlag: Boolean
+        val validatedOk: Boolean
     )
 
     private fun readStatus(context: Context): Status {
@@ -147,7 +145,7 @@ object NetworkDiagnosticsScreen {
                 Status(
                     "Нет активной сети", "Не определён", "Недоступен",
                     "Не проверено", "Не активен", "Не определена",
-                    false, false, false, false, false
+                    false, false, false
                 )
             } else {
                 val internet = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
@@ -170,7 +168,7 @@ object NetworkDiagnosticsScreen {
                     reachability.second,
                     if (vpn) "Активен" else "Не обнаружен",
                     if (metered) "Сеть с ограничением трафика" else "Без ограничения трафика",
-                    true, internet, validated, vpn, metered
+                    true, internet, validated
                 )
             }
         } catch (_: SecurityException) {
@@ -204,7 +202,7 @@ object NetworkDiagnosticsScreen {
     private fun unavailable() = Status(
         "Статус недоступен", "Не определён", "Не проверено",
         "Не проверено", "Не проверено", "Не определено",
-        false, false, false, false, false
+        false, false, false
     )
 
     private fun dp(density: Float, value: Int): Int = (value * density + 0.5f).toInt()
