@@ -40,6 +40,8 @@ class VoiceStudioActivity : Activity() {
     private var elapsedBeforePauseMs = 0L
     private var currentFile: File? = null
     private var selectedVoiceCharacter = VoiceCharacter.fromId(0)
+    private val presetButtons = linkedMapOf<String, Button>()
+    private var selectedPresetName: String? = null
 
     private lateinit var status: TextView
     private lateinit var timer: TextView
@@ -87,6 +89,7 @@ class VoiceStudioActivity : Activity() {
         window.statusBarColor = C_BG
         window.navigationBarColor = C_BG
         selectedVoiceCharacter = VoiceCharacter.fromId(prefs.getInt("voice_character", 0))
+        selectedPresetName = prefs.getString("dsp_selected_preset", "Natural Clean")
         buildUi()
         refreshFiles()
     }
@@ -132,8 +135,10 @@ class VoiceStudioActivity : Activity() {
         VoiceDspSettings.PRESET_NAMES.chunked(2).forEach { names ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             names.forEachIndexed { index, name ->
+                val presetButton = button("$name\n${VoiceDspSettings.PRESET_DESCRIPTIONS[name].orEmpty()}") { applyPreset(name) }
+                presetButtons[name] = presetButton
                 row.addView(
-                    button("$name\n${VoiceDspSettings.PRESET_DESCRIPTIONS[name].orEmpty()}") { applyPreset(name) },
+                    presetButton,
                     LinearLayout.LayoutParams(0, dp(68), 1f).apply {
                         if (index == 0) marginEnd = dp(6)
                     },
@@ -143,6 +148,7 @@ class VoiceStudioActivity : Activity() {
             presets.addView(row, matchWidth().apply { bottomMargin = dp(6) })
         }
         root.addView(presets, matchWidth())
+        refreshPresetButtons()
         val customCard = card()
         customCard.addView(button("＋ Сохранить свой пресет") { saveCustomPreset() }, matchWidth())
         customPresets = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -182,8 +188,8 @@ class VoiceStudioActivity : Activity() {
         windProtection = switchRow(cleanup, "Wind Guard · защита от ветра", "Адаптивно ослабляет порывы и низкочастотные воздушные удары, сохраняя основной тембр голоса.", "dsp_wind_protection", true)
         plosiveProtection = switchRow(cleanup, "Plosive Guard · защита от «п» и «б»", "Смягчает короткие басовые всплески от близкой речи, не вырезая сами согласные.", "dsp_plosive_protection", true)
         deEsser = switchRow(cleanup, "De-Esser · контроль резкости", "Умеренно смягчает избыточные свистящие и шипящие звуки.", "dsp_deesser", true)
-        rnnoiseEnabled = switchRow(cleanup, "RNNoise · нейросетевое шумоподавление", "Нейросетевой подавитель фона на 48 kHz. При недоступности native-модуля включается резервная обработка.", "dsp_neural_nr", true)
-        multibandNoiseReduction = switchRow(cleanup, "Adaptive Multiband NR · резервная очистка", "Резервная многополосная обработка используется, если RNNoise выключен или недоступен.", "dsp_multiband_nr", true)
+        rnnoiseEnabled = switchRow(cleanup, "RNNoise · нейросетевое шумоподавление", "Основной нейросетевой подавитель фона на 48 kHz.", "dsp_neural_nr", true)
+        multibandNoiseReduction = switchRow(cleanup, "Gentle NR · резервная очистка", "Мягкий широкополосный экспандер вместо независимого подавления частотных полос.", "dsp_multiband_nr", true)
         gateEnabled = switchRow(cleanup, "Noise Gate · шумовой порог", "Мягко уменьшает фон в паузах. Если обрезаются тихие окончания слов — выключи.", "dsp_gate", true)
         gateThreshold = sliderRow(cleanup, "Gate Threshold", prefs.getInt("dsp_gate_threshold", 18), 42, "dsp_gate_threshold") {
             "${-72 + it} dBFS"
@@ -243,6 +249,8 @@ class VoiceStudioActivity : Activity() {
 
     private fun applyPreset(name: String) {
         val dsp = VoiceDspSettings.preset(name)
+        selectedPresetName = name
+        prefs.edit().putString("dsp_selected_preset", name).apply()
         selectedVoiceCharacter = dsp.voiceCharacter
         prefs.edit().putInt("voice_character", selectedVoiceCharacter.id).apply()
         highPass.isChecked = dsp.highPassEnabled
@@ -261,13 +269,26 @@ class VoiceStudioActivity : Activity() {
         compressorMakeup.progress = dsp.compressorMakeupDb.toInt().coerceIn(0, 12)
         gateThreshold.progress = (dsp.noiseGateThresholdDb + 72f).toInt().coerceIn(0, 42)
         saveDsp()
-        status.text = "Пресет «$name» применён"
+        refreshPresetButtons()
+        status.text = "Пресет «$name» применён · для следующей записи"
+    }
+
+    private fun refreshPresetButtons() {
+        presetButtons.forEach { (name, presetButton) ->
+            val active = name == selectedPresetName
+            val description = VoiceDspSettings.PRESET_DESCRIPTIONS[name].orEmpty()
+            presetButton.text = (if (active) "✓ " else "") + name + "\n" + description
+            presetButton.background = rounded(if (active) C_PINK_DARK else C_SURFACE, if (active) C_PINK else C_BORDER)
+            presetButton.isSelected = active
+            presetButton.contentDescription = if (active) "Выбран пресет $name" else "Применить пресет $name"
+        }
     }
 
     private fun currentDsp() = VoiceDspSettings(
         equalizerEnabled = false,
         equalizerDb = List(8) { 0f },
         voiceCharacter = selectedVoiceCharacter,
+        multibandNoiseReductionEnabled = multibandNoiseReduction.isChecked,
         highPassEnabled = highPass.isChecked,
         windReductionEnabled = windProtection.isChecked,
         plosiveProtectionEnabled = plosiveProtection.isChecked,
@@ -310,7 +331,7 @@ class VoiceStudioActivity : Activity() {
     }
 
     private fun saveDsp() {
-        if (!::highPass.isInitialized || !::windProtection.isInitialized || !::plosiveProtection.isInitialized || !::deEsser.isInitialized || !::rnnoiseEnabled.isInitialized || !::compressorEnabled.isInitialized || !::gateEnabled.isInitialized || !::limiterEnabled.isInitialized) return
+        if (!::highPass.isInitialized || !::windProtection.isInitialized || !::plosiveProtection.isInitialized || !::deEsser.isInitialized || !::rnnoiseEnabled.isInitialized || !::multibandNoiseReduction.isInitialized || !::compressorEnabled.isInitialized || !::gateEnabled.isInitialized || !::limiterEnabled.isInitialized) return
         val dsp = runCatching { currentDsp() }.getOrNull() ?: return
         val edit = prefs.edit()
             .putInt("voice_character", selectedVoiceCharacter.id)
@@ -673,6 +694,8 @@ class VoiceStudioActivity : Activity() {
     }
 
     private fun applyCustomPreset(name: String, dsp: VoiceDspSettings) {
+        selectedPresetName = null
+        prefs.edit().remove("dsp_selected_preset").apply()
         selectedVoiceCharacter = dsp.voiceCharacter
         highPass.isChecked = dsp.highPassEnabled
         windProtection.isChecked = dsp.windReductionEnabled
@@ -690,7 +713,8 @@ class VoiceStudioActivity : Activity() {
         compressorMakeup.progress = dsp.compressorMakeupDb.toInt().coerceIn(0, 12)
         gateThreshold.progress = (dsp.noiseGateThresholdDb + 72f).toInt().coerceIn(0, 42)
         saveDsp()
-        status.text = "Пользовательский пресет «$name» применён"
+        refreshPresetButtons()
+        status.text = "Пользовательский пресет «$name» применён · для следующей записи"
     }
 
     private fun returnToChat(file: File) {
