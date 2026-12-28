@@ -39,6 +39,9 @@ expected_descriptions = {
     "Техподдержка": "Диагностика и подготовка безопасного отчёта для обращения",
     "Приватность": "Настройки видимости и конфиденциальности аккаунта VK",
     "Чёрный список": "Просмотр и управление заблокированными профилями",
+    "Мульти": "Добавление, переключение и удаление сохранённых аккаунтов",
+    "Начать заново/Сменить профиль": "Выбрать другой сохранённый аккаунт",
+    "Сменить регион": "Язык приложения в системных настройках Android 13+",
 }
 for title, description in expected_descriptions.items():
     if not any(row[0] == title and row[1] == description for row in rows):
@@ -133,6 +136,31 @@ if "settings-report-preview" not in diagnostics_text or "previewReport(mainActiv
     raise SystemExit("Technical support route must expose the safe diagnostic report preview")
 if not any(row[0] == "Техподдержка" and row[3] == "diagnostics" for row in rows):
     raise SystemExit("Technical support catalog entry is not connected to diagnostics")
+
+region_action = Path("voice-studio-native/voice-studio/src/main/java/app/vkcat/next/yagodka/voice/RegionSettingsAction.kt")
+if not region_action.is_file():
+    raise SystemExit("Region settings action source is missing")
+region_text = region_action.read_text(encoding="utf-8")
+for required in ("Settings.ACTION_APP_LOCALE_SETTINGS", "Build.VERSION.SDK_INT >= 33", "Settings.ACTION_APPLICATION_DETAILS_SETTINGS", "context.startActivity"):
+    if required not in region_text:
+        raise SystemExit(f"Region settings action is missing a safe system-settings path: {required}")
+if "Function0<Unit>" not in region_text or "override fun invoke()" not in region_text:
+    raise SystemExit("Region settings action is not a valid preference-row callback")
+catalog_source = Path("scripts/rewrite_settings_catalog.py").read_text(encoding="utf-8")
+if 'if title == "Сменить регион"' not in catalog_source or "RegionSettingsAction;" not in catalog_source:
+    raise SystemExit("Region catalog row is not wired to the Android language settings action")
+
+accounts_source = Path("reconstruction/yagodka-next/jadx/sources/app/vkcat/next/ui/SavedAccountScreenKt.java")
+if not accounts_source.is_file():
+    raise SystemExit("Saved account management screen source is missing")
+accounts_text = accounts_source.read_text(encoding="utf-8")
+for behavior in ("switchAccount(", "forgetSaved$app_release(", "beginSavedAccountLogin(", "getSessions().isCurrent(epoch)", "savedAccounts.size() >= 32"):
+    if behavior not in accounts_text:
+        raise SystemExit(f"Account management is missing a real guarded action: {behavior}")
+if not any(row[0] == "Мульти" and row[3] == "accounts" for row in rows):
+    raise SystemExit("Multi-account catalog entry is not connected to account management")
+if not any(row[0] == "Начать заново/Сменить профиль" and row[3] == "accounts" for row in rows):
+    raise SystemExit("Switch-profile catalog entry is not connected to account management")
 
 # Validate that cache controls and diagnostics are backed by existing local mechanisms.
 cache_source = Path("reconstruction/yagodka-next/jadx/sources/app/vkcat/next/ui/LiveCacheScreen.java")
