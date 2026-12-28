@@ -26,7 +26,7 @@ checks={
 "attachment count rejection":"if-gt p8, v1, :bad_input",
 "account-local database accessor":"invoke-direct {p0}, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;->database()",
 "SQLite-compatible version-aware insert":"INSERT OR REPLACE INTO deleted_messages",
-"legacy-only upgrade guard":"WHERE NOT EXISTS (SELECT 1 FROM deleted_messages WHERE peer=? AND message_id=? AND kind=? AND snapshot_version>=2)",
+"legacy-only upgrade guard":"WHERE NOT EXISTS (SELECT 1 FROM deleted_messages WHERE peer=? AND message_id=? AND kind=? AND snapshot_version>=3)",
 "expanded key arguments":"const/16 v0, 0xc",
 "current snapshot version":"const/4 v1, 0x2",
 "delete by composite key":"DELETE FROM deleted_messages WHERE peer=? AND message_id=? AND kind=?",
