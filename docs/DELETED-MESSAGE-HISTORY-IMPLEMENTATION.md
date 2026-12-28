@@ -42,6 +42,14 @@ The reconstructed APK source is present under `reconstruction/yagodka-next/jadx/
 7. Do not suppress VK's server-side deletion pipeline. This feature stores only a local snapshot that the client legitimately received before deletion.
 8. Clearing history, disabling the preference, account departure, and retention expiry must delete corresponding snapshots. Account changes must never expose another account's records.
 
+## Verified chat-row restoration route
+
+- `LiveConversationPage$adapter$1` binds each row from `LiveConversationPage.timeline`, where server messages are represented by `ChatTimelineItem.Server`.
+- `ChatHolder` exposes its bound `VkMessage` and RecyclerView adapter position.
+- `ChatMessageRowKt.bindLiveMessageRow` already contains rendering branches for deleted messages with attachment lists, including album-grid rendering. The intended restoration path is therefore to decode a complete local `VkMessage`, replace the matching `ChatTimelineItem.Server` at its original timeline index, and notify that adapter row—not to fabricate attachment views.
+- This is an inspected integration contract only; the decoder and timeline replacement callback are not yet wired.
+- The deleted marker gravity is now END|BOTTOM so it anchors at the bottom-right of the bubble.
+
 ## Not yet connected
 
 - No `VkMessage`/attachment serializer has been connected.
