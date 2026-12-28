@@ -140,6 +140,7 @@ jobs:
           python scripts/replace_clips_with_notifications.py "$ROOT"
           python scripts/patch_chat_wallpapers.py "$ROOT"
           python scripts/rewrite_settings_catalog.py "$ROOT"
+          python scripts/validate_settings_catalog.py
           python scripts/patch_feed_auto_refresh.py "$ROOT"
           python scripts/validate_feed_auto_refresh.py "$ROOT"
           # Attach the quick-actions overlay from onPostResume; avoid the large render() method.
