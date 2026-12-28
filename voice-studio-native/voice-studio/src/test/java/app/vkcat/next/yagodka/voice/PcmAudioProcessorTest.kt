@@ -155,6 +155,36 @@ class PcmAudioProcessorTest {
     }
 
     @Test
+    fun deepVoiceActuallyLowersFundamentalPitch() {
+        val samples = ShortArray(96_000) { index ->
+            (5_000.0 * sin(2.0 * PI * 200.0 * index / 48_000.0)).toInt().toShort()
+        }
+        val dsp = VoiceDspSettings(
+            voiceCharacter = VoiceCharacter.DEEP,
+            neuralNoiseReductionEnabled = false,
+            multibandNoiseReductionEnabled = false,
+            highPassEnabled = false,
+            windReductionEnabled = false,
+            plosiveProtectionEnabled = false,
+            deEsserEnabled = false,
+            compressorEnabled = false,
+            compressorRatio = 1f,
+            compressorMakeupDb = 0f,
+            noiseGateEnabled = false,
+            limiterEnabled = false,
+        )
+        PcmAudioProcessor(VoiceRecordingConfig(dsp = dsp)).processInPlace(samples)
+        val start = 48_000
+        val end = samples.size
+        var positiveCrossings = 0
+        for (index in start + 1 until end) {
+            if (samples[index - 1] <= 0 && samples[index] > 0) positiveCrossings++
+        }
+        val measuredHz = positiveCrossings / ((end - start).toDouble() / 48_000.0)
+        assertTrue("Deep Voice should lower the 200 Hz fundamental", measuredHz in 180.0..192.0)
+    }
+
+    @Test
     fun softGatePreservesQuietWordTailAfterLoudSpeech() {
         val samples = ShortArray(24_000) { index ->
             val t = index / 48_000.0
