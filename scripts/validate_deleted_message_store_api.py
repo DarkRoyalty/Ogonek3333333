@@ -9,7 +9,7 @@ if not p.is_file():
  raise SystemExit(f"Missing SQLite history class: {p}")
 s=p.read_text(encoding="utf-8")
 checks={
-"write API":".method public final saveDeletedSnapshot(",
+"write API":".method public final saveDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)V",
 "delete API":".method public final deleteDeletedSnapshot(",
 "read API":".method public final loadDeletedSnapshot(",
 "retention API":".method public final pruneDeletedSnapshots(J)V",
