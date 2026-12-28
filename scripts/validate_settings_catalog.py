@@ -15,7 +15,7 @@ groups = ast.literal_eval(groups_node)
 rows = [(title, subtitle, icon, route) for _, entries in groups for title, subtitle, icon, route in entries]
 expected = [
     "Voice Studio", "Диагностика", "Кэш", "Техподдержка", "Мессенджер",
-    "Связь", "Настройки", "Конфиг", "Реклама", "Реклама", "Помощь",
+    "Связь", "Настройки", "Конфиг", "Приватность", "Чёрный список", "Помощь",
     "Мульти", "Внешний вид", "Начать заново/Сменить профиль",
     "Сменить регион", "Новая версия и чат", "Информация",
 ]
@@ -27,7 +27,7 @@ if rows[0][3] != "voice_studio":
     raise SystemExit("Voice Studio must remain the first settings action")
 known_routes = {
     "diagnostics", "cache", "vk_help", "chats", "vk_settings",
-    "vk_account", "accounts", "vk_appearance", "vk_about",
+    "vk_account", "accounts", "vk_appearance", "vk_about", "vk_privacy", "vk_blocked",
     "network", "appearance", "integrations",
 }
 for title, subtitle, icon, route in rows[1:]:
@@ -70,6 +70,8 @@ render_targets = {
     "vk_about": r'const-string\s+\w+,\s+"vk_about"[\s\S]{0,500}?VkSettingsKt;->vkAboutScreen\(',
     "accounts": r'const-string\s+\w+,\s+"accounts"[\s\S]{0,500}?SavedAccountScreenKt;->savedAccountsScreen\(',
     "integrations": r'const-string\s+\w+,\s+"integrations"[\s\S]{0,500}?AndroidIntegrationScreensKt;->integrationScreen\(',
+    "vk_privacy": r'const-string\s+\w+,\s+"vk_privacy"[\s\S]{0,500}?VkAccountPrivacyPage;-><init>\(',
+    "vk_blocked": r'const-string\s+\w+,\s+"vk_blocked"[\s\S]{0,500}?BlockedAccountsPage;-><init>\(',
 }
 for route, pattern in render_targets.items():
     if route in {row[3] for row in rows[1:]} and not re.search(pattern, render_block):
@@ -95,7 +97,10 @@ required_route_map = {
     "Конфиг": "integrations",
     "Связь": "network",
     "Внешний вид": "appearance",
-    "Реклама": "vk_help",
+    "Техподдержка": "diagnostics",
+    "Помощь": "vk_help",
+    "Приватность": "vk_privacy",
+    "Чёрный список": "vk_blocked",
     "Информация": "vk_about",
 }
 for title, route in required_route_map.items():
