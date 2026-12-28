@@ -38,14 +38,59 @@ For version 1:
 
 ## Attachment allow-list
 
-The reconstructed `VkAttachment` constructor has 29 parameters. It exposes these simple fields: type, title, preview, URL, reference, duration, round flag, sticker IDs, document byte size/extension, photo aspect ratio, and voice alternate URL. Other fields are structured nested models and must not be represented by fabricated nulls.
+The reconstructed `VkAttachment` constructor has 29 parameters in this exact order:
 
-Version 1 may encode only attachment types whose renderer can be reconstructed from the simple fields without a nested model:
-- photo: type/title/preview/url/reference/photo aspect;
-- document: type/title/url/reference/document size/document extension;
-- sticker: only when the renderer can use the persisted sticker ID and available image reference without requiring `StickerImageContext` or `VkUgcSticker`.
+1. `type:String` (required)
+2. `title:String` (required)
+3. `preview:String?`
+4. `url:String?`
+5. `reference:String?`
+6. `duration:Int`
+7. `round:Boolean`
+8. `voice:VkVoiceMetadata?`
+9. `stickerId:Long?`
+10. `stickerImageContext:StickerImageContext?`
+11. `stickerProductId:Long?`
+12. `audioArtist:String?`
+13. `ugcSticker:VkUgcSticker?`
+14. `videoSource:NativeVideoSource?`
+15. `sharedPost:SharedWallPost?`
+16. `videoPlayerUrl:String?`
+17. `videoRestricted:Boolean`
+18. `isClip:Boolean`
+19. `clipAspect:Float?`
+20. `documentBytes:Long?`
+21. `documentExt:String?`
+22. `photoAspect:Float?`
+23. `videoAspect:Float?`
+24. `voiceAlternateUrl:String?`
+25. `audioUrlOmitted:Boolean`
+26. `chatAudioLookupAllowed:Boolean`
+27. `chatAudioOrigin:ChatAudioOrigin?`
+28. `audioDetails:ReceivedMusicDetails?`
+29. `location:VkLocation?`
+30. `poll:WallPoll?`
 
-Voice, location, poll, shared-wall, and any attachment requiring `VkVoiceMetadata`, `VkLocation`, `WallPoll`, `SharedWallPost`, `NativeVideoSource`, or other nested objects are unsupported until their complete model codecs exist. Music and video are excluded by project scope. If a message contains an unsupported attachment, v1 must reject the entire snapshot; it must not drop that attachment and display a partial message as though it were complete.
+(The Kotlin constructor has 30 parameters; the earlier 29-parameter note was incorrect.)
+
+For v1 the conservative allow-list is narrowed to:
+- photo: `type/title/preview/url/reference/photoAspect`; all other fields must be default/null;
+- document: `type/title/url/reference/documentBytes/documentExt`; all other fields must be default/null.
+
+Sticker is deferred: its renderer may require `StickerImageContext` or `VkUgcSticker`, so a sticker must not be reconstructed from an ID and URL alone until the rendering contract is verified.
+
+Voice, location, poll, shared-wall, and any attachment requiring `VkVoiceMetadata`, `VkLocation`, `WallPoll`, `SharedWallPost`, `NativeVideoSource`, or other nested models remain unsupported. Music and video remain excluded by project scope. If a message contains an unsupported attachment, v1 rejects the entire snapshot; it must not drop that attachment and display a misleading partial message.
+
+
+## Exact message reconstruction mapping
+
+The verified `VkMessage` constructor has 27 parameters in this order:
+
+`id:J, conversationMessageId:J, peerId:J, fromId:J, dateSeconds:J, outgoing:Z, text:String, attachmentTypes:List<String>, hasForwardedMessages:Z, hasReply:Z, actionType:String?, unavailable:Z, deleted:Z, randomId:Integer?, attachments:List<VkAttachment>, reply:VkMessage?, forwarded:List<VkMessage>, textPresent:Z, textComplete:Z, directionKnown:Z, revision:Long?, fromHistoryPage:Z, action:VkChatAction?, keyboard:VkBotKeyboard?, editAttachmentRefs:List<String>, forwardedFieldOmitted:Z, compactForwardReference:Z`.
+
+A v1 decoder must construct the original message with the original identity/date/direction/text and a complete attachment list. It must not infer the sender, direction, or message ID. For unsupported reply/forward/action/keyboard state, reject the snapshot instead of fabricating empty state if the source message indicates such state is present.
+
+The local key is `ReceivedMessageKey(peerId, messageId, kind)`; `kind` is either `CONVERSATION` or `GLOBAL`. The codec must persist and compare the exact key kind as well as peer and message IDs. The key constructor rejects peer ID zero and non-positive message IDs.
 
 ## Reconstruction and identity
 
