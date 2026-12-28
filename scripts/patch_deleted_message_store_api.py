@@ -199,6 +199,8 @@ methods = r'''
     move-result-object v1
     const-string v2, "DELETE FROM deleted_messages WHERE captured_at < ?"
     invoke-virtual {v1, v2, v0}, Landroid/database/sqlite/SQLiteDatabase;->execSQL(Ljava/lang/String;[Ljava/lang/Object;)V
+    const-string v2, "DELETE FROM deleted_message_marks WHERE deleted_at < ?"
+    invoke-virtual {v1, v2, v0}, Landroid/database/sqlite/SQLiteDatabase;->execSQL(Ljava/lang/String;[Ljava/lang/Object;)V
     return-void
 .end method
 
