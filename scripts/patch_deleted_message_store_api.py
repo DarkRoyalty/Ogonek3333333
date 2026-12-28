@@ -15,7 +15,7 @@ if marker in source:
 
 methods = r'''
 # yagodka_deleted_message_store_api_v1
-.method public final saveDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJJII)V
+.method public final saveDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)V
     .locals 6
     invoke-direct {p0}, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;->workerOnly()V
 
