@@ -32,9 +32,10 @@ for token in (
     "yagodka_deleted_timeline_replace_v1",
     "replaceDeletedTimelineMessage(ILapp/vkcat/next/domain/service/VkMessage;Lapp/vkcat/next/domain/service/VkMessage;)Z",
     "Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V",
-    "iput-object v4, p0, Lapp/vkcat/next/ui/LiveConversationPage;->timeline:Ljava/util/List;",
+    "iput-object v6, p0, Lapp/vkcat/next/ui/LiveConversationPage;->timeline:Ljava/util/List;",
     "Ljava/util/List;->set(ILjava/lang/Object;)Ljava/lang/Object;",
-    "LiveConversationPage$adapter$1;->notifyItemChanged(I)V",
+    "RecyclerView$Adapter;->notifyItemChanged(I)V",
+    "ChatTimelineItem$Server;->getLocalKey()Ljava/lang/Integer;",
 ):
     if token not in page_text:
         raise SystemExit(f"Conversation setting refresh/capture hook is missing: {token}")
@@ -64,6 +65,7 @@ for token in (
     "getFromHistoryPage()Z",
     "DeletedMessageSnapshotCodec;->encode(Ljava/lang/Object;Ljava/lang/Object;)[B",
     "DeletedSnapshotTextCallback",
+    "DeletedSnapshotArchiveReader;->markDeleted(Ljava/lang/Object;Ljava/lang/Object;)V",
     "loadDeletedSnapshot(",
     "const v7, 0x40000",
     "invoke-virtual/range {v0 .. v8}",
@@ -83,6 +85,10 @@ if state_guard not in bridge_text:
 
 if "YAGODKA_INCLUDE_OUTGOING_HISTORY" not in history_text:
     raise SystemExit("Received-history capture still excludes sent messages.")
+if "DeletedSnapshotArchiveReader;->restore(Ljava/lang/Object;Ljava/lang/Object;J)V" not in page_text:
+    raise SystemExit("Conversation refresh does not reinsert archived tombstones.")
+if "replaceDeletedTimelineMessage(" not in page_text:
+    raise SystemExit("The conversation page is missing its identity-checked timeline replacement method.")
 if "getOutgoing()Z" in bridge_text or "getOutgoing()Z" in callback_text:
     raise SystemExit("The deleted-message row bridge must handle both sent and received messages.")
 for token in (
