@@ -44,6 +44,8 @@ methods = r'''
     if-gt v0, v1, :bad_input
     if-ltz p5, :bad_input
     if-ltz p8, :bad_input
+    const/16 v1, 0x40
+    if-gt p8, v1, :bad_input
 
     const/16 v0, 0x9
     new-array v0, v0, [Ljava/lang/Object;
