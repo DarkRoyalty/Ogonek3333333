@@ -71,7 +71,7 @@ ui_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistoryUi;
     invoke-virtual {v4, v5}, Landroid/widget/TextView;->setGravity(I)V
 
     new-instance v5, Landroid/widget/LinearLayout$LayoutParams;
-    const/4 v6, -0x1
+    const/4 v6, -0x2
     const/4 v7, -0x2
     invoke-direct {v5, v6, v7}, Landroid/widget/LinearLayout$LayoutParams;-><init>(II)V
     const v6, 0x800005
