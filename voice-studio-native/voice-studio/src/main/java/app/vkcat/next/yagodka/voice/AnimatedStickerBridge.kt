@@ -27,7 +27,7 @@ object AnimatedStickerBridge {
 
     private data class ViewBinding(
         val key: String,
-        val listener: ImageView.OnAttachStateChangeListener,
+        val listener: android.view.View.OnAttachStateChangeListener,
     )
 
     private val viewBindings = WeakHashMap<ImageView, ViewBinding>()
@@ -110,7 +110,7 @@ object AnimatedStickerBridge {
             existing?.let { view.removeOnAttachStateChangeListener(it.listener) }
 
             val reference = WeakReference(view)
-            val listener = object : ImageView.OnAttachStateChangeListener {
+            val listener = object : android.view.View.OnAttachStateChangeListener {
                 override fun onViewAttachedToWindow(v: android.view.View) {
                     val imageView = reference.get() ?: return
                     (imageView.drawable as? AnimatedImageDrawable)?.start()
