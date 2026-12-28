@@ -140,6 +140,23 @@ methods = r'''
 .end method
 
 
+.method public final pruneDeletedSnapshots(J)V
+    .locals 4
+
+    const/4 v0, 0x1
+    new-array v0, v0, [Ljava/lang/Object;
+    invoke-static {p1, p2}, Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;
+    move-result-object v1
+    const/4 v2, 0x0
+    aput-object v1, v0, v2
+
+    invoke-direct {p0}, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;->database()Landroid/database/sqlite/SQLiteDatabase;
+    move-result-object v1
+    const-string v2, "DELETE FROM deleted_messages WHERE captured_at < ?"
+    invoke-virtual {v1, v2, v0}, Landroid/database/sqlite/SQLiteDatabase;->execSQL(Ljava/lang/String;[Ljava/lang/Object;)V
+    return-void
+.end method
+
 .method public final loadDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;)[B
     .locals 4
 
