@@ -207,7 +207,7 @@ cache_load_methods = r"""
 .end method
 
 .method public final loadDeletedSnapshotOnWorker(Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Lapp/vkcat/next/domain/history/ReceivedMessageKey;Lkotlin/jvm/functions/Function1;)V
-    .locals 6
+    .locals 8
     const/4 v0, 0x0
     invoke-direct {p0, p1, v0}, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->isCurrent(Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Z)Z
     move-result v0
@@ -221,8 +221,10 @@ cache_load_methods = r"""
     iget-object v2, p0, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->dispatch:Lkotlin/jvm/functions/Function1;
     new-instance v3, Lapp/vkcat/next/domain/history/DeletedSnapshotDelivery;
     move-object v4, p0
-    move-object v5, p3
-    invoke-direct/range {v3 .. v5}, Lapp/vkcat/next/domain/history/DeletedSnapshotDelivery;-><init>(Lapp/vkcat/next/domain/history/ReceivedHistoryCache;Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Lkotlin/jvm/functions/Function1;[B)V
+    move-object v5, p1
+    move-object v6, p3
+    move-object v7, v1
+    invoke-direct/range {v3 .. v7}, Lapp/vkcat/next/domain/history/DeletedSnapshotDelivery;-><init>(Lapp/vkcat/next/domain/history/ReceivedHistoryCache;Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Lkotlin/jvm/functions/Function1;[B)V
     invoke-interface {v2, v3}, Lkotlin/jvm/functions/Function1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
     goto :load_worker_done
     :load_worker_end
