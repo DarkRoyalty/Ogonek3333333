@@ -10,7 +10,8 @@ page = ui / "LiveConversationPage.smali"
 history_kt = ROOT / "smali_classes2/app/vkcat/next/network/LiveReceivedHistoryKt.smali"
 bridge = ui / "DeletedMessageHistoryUi.smali"
 callback = ui / "DeletedMessageHistoryUi$Callback.smali"
-for path in (adapter, page, history_kt, bridge, callback):
+snapshot_callback = ui / "DeletedSnapshotTextCallback.smali"
+for path in (adapter, page, history_kt, bridge, callback, snapshot_callback):
     if not path.is_file():
         raise SystemExit(f"Missing deleted-message integration output: {path}")
 
@@ -19,6 +20,7 @@ page_text = page.read_text(encoding="utf-8")
 history_text = history_kt.read_text(encoding="utf-8")
 bridge_text = bridge.read_text(encoding="utf-8")
 callback_text = callback.read_text(encoding="utf-8")
+snapshot_callback_text = snapshot_callback.read_text(encoding="utf-8")
 
 if adapter_text.count("DeletedMessageHistoryUi;->bind(") != 1:
     raise SystemExit("The real conversation adapter must call the history bridge exactly once.")
@@ -53,6 +55,16 @@ for token in (
     "ChatHolder;->getBoundMessage()Lapp/vkcat/next/domain/service/VkMessage;",
     "Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z",
     "ChatTimelineItem$Server",
+    "captureBeforeDelete(",
+    "captureDeletedSnapshot(",
+    "getTextComplete()Z",
+    "getDirectionKnown()Z",
+    "getFromHistoryPage()Z",
+    "StandardCharsets;->UTF_8",
+    "DeletedSnapshotTextCallback",
+    "loadDeletedSnapshot(",
+    "const v13, 0x3fffb",
+    "invoke-virtual/range {v0 .. v8}",
 ):
     if token not in bridge_text:
         raise SystemExit(f"Deleted-message bridge is missing required behavior: {token}")
@@ -61,6 +73,7 @@ if "YAGODKA_INCLUDE_OUTGOING_HISTORY" not in history_text:
 if "getOutgoing()Z" in bridge_text or "getOutgoing()Z" in callback_text:
     raise SystemExit("The deleted-message row bridge must handle both sent and received messages.")
 for token in (
+    "YGTX",
     "MessageHistoryAccess;->isCurrent",
     "MessageHistoryAccess;->visible",
     "getCurrent()",
@@ -70,6 +83,24 @@ for token in (
 ):
     if token not in callback_text:
         raise SystemExit(f"Deleted-message callback is missing required behavior: {token}")
+
+
+for token in (
+    "YGTX",
+    "0x59",
+    "0x47",
+    "0x54",
+    "0x58",
+    "StandardCharsets;->UTF_8",
+    "getBindingAdapterPosition()I",
+    "ChatHolder;->getBoundMessage",
+    "getDeleted()Z",
+    "getUnavailable()Z",
+    "chat-message-body",
+    "Ljava/lang/String;-><init>([BIILjava/nio/charset/Charset;)V",
+):
+    if token not in snapshot_callback_text:
+        raise SystemExit(f"Deleted snapshot text callback is missing required behavior: {token}")
 
 print("Inline deleted-message history integration is present in the real chat adapter.")
 print("The existing save-deleted policy gates the red badge and saved-text restoration.")
