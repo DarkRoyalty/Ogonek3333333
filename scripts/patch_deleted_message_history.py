@@ -342,6 +342,8 @@ readCallback = r""".class public final Lapp/vkcat/next/ui/DeletedSnapshotTextCal
     array-length v0, p1
     const/4 v6, 0x5
     if-le v0, v6, :snapshot_done
+    const v6, 0x40000
+    if-gt v0, v6, :snapshot_done
     const/4 v6, 0x0
     aget-byte v6, p1, v6
     const/16 v0, 0x59
