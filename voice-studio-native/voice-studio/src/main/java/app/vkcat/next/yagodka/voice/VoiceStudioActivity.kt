@@ -288,7 +288,6 @@ class VoiceStudioActivity : Activity() {
         equalizerEnabled = false,
         equalizerDb = List(8) { 0f },
         voiceCharacter = selectedVoiceCharacter,
-        multibandNoiseReductionEnabled = multibandNoiseReduction.isChecked,
         highPassEnabled = highPass.isChecked,
         windReductionEnabled = windProtection.isChecked,
         plosiveProtectionEnabled = plosiveProtection.isChecked,
