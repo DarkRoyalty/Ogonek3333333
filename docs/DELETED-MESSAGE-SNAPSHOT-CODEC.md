@@ -129,22 +129,22 @@ The envelope header remains the same and stores codec version 3. The decoder acc
 - optional voice metadata: nullable ID/owner ID, bounded waveform samples (0–255), nullable transcript, transcript-state enum, optional transcript error and update timestamp;
 - nullable alternate voice URL.
 
-Standard `sticker` attachments require a sticker ID and a usable preview or URL; image configuration context is retained when present so the existing sticker image renderer can resolve the correct variant. UGC sticker objects remain rejected because their identity/availability models require a separate verified reconstruction path.
+Standard `sticker` attachments require a sticker ID and a usable preview or URL; image configuration context is retained when present so the existing sticker image renderer can resolve the correct variant. UGC sticker identity and availability are also preserved; `AGE_18` payloads are rejected and never reconstructed.
 
-Voice notes are accepted only for the exact `audio_message` attachment type, with `VkVoiceMetadata` and at least one safe primary/alternate media URL. The original duration, round flag, waveform, transcript metadata and URLs are preserved so the existing voice row binding can reconstruct its clip. This stores voice metadata, not an offline copy of the audio bytes; playback still depends on an available source URL.
+Voice notes are accepted only for the exact `audio_message` attachment type, with `VkVoiceMetadata` and at least one safe primary/alternate media URL. The original duration, round flag, waveform, transcript metadata and URLs are preserved. When the unauthenticated media copy succeeds, `VoiceMediaUrl` prefers the private local file; otherwise it falls back to the original source URL.
 
 ## Runtime integration and current limitations
 
-- The chat adapter invokes the snapshot capture hook for eligible, non-deleted messages. Capture requires complete text, known direction, history-page provenance, and a valid message key; the codec rejects unsupported message structures and unsupported attachment types rather than silently dropping them.
+- The chat adapter invokes the snapshot capture hook for eligible, non-deleted messages. Capture requires known direction, history-page provenance, and a valid message key. Text must be complete when present; attachment-only messages are supported. The codec rejects unsupported message structures and attachment types rather than silently dropping them.
 - The worker bridge writes/reads the payload on the account-scoped history worker. It rechecks active account/cache generation and the save-deleted preference around asynchronous delivery.
-- On readback, the callback verifies the holder still contains the same deleted message, decodes YDSN v2 against the exact peer/message/key-kind tuple, and asks the conversation page to replace that timeline item in place. The restored model is a local reconstructed copy; it does not undelete anything on VK servers.
+- On readback, the callback verifies the holder still contains the same deleted message, decodes YDSN v3 (or a backward-compatible v2 row) against the exact peer/message/key-kind tuple, and asks the conversation page to replace that timeline item in place. The restored model is a local reconstructed copy; it does not undelete anything on VK servers.
 - YDSN v3 supports photo, document, standard sticker, UGC sticker (except age-gated payloads), and voice-note (`audio_message`) attachment metadata. Music, video, location, poll, nested replies/forwards, actions, and keyboards remain intentionally rejected. A photo must have at least one usable preview/full URL. Attachment URLs are restricted to HTTP(S) and credential-like query keys are rejected; opaque attachment references use a conservative identifier allow-list.
 - `DeletedAttachmentMediaCache` now copies eligible media files into the app-private files directory, partitioned by the active history account. Downloads are unauthenticated, HTTP(S)-only, do not follow redirects, reject credential-like query parameters and private/local IP hosts, and are bounded to 5 MiB per file and 10 MiB per message. Files older than the configured history-retention period are pruned.
 - Photos and stickers use the local file fallback in `RemoteImages`; documents are copied into the existing `ChatDocumentFiles` opening cache; voice notes use the local-file fallback in `VoiceMediaUrl`. If a URL is private, signed with a rejected credential parameter, unavailable, too large, or returns an unsupported MIME type, no local copy is created and the original remote URL remains the fallback.
 - When the chat renderer observes a deleted tombstone, the archive stores a separate account-scoped mark for that exact peer/message/key-kind. On subsequent conversation refreshes, the archive query joins only marked rows and reinserts missing messages as `ChatTimelineItem.Server` entries at their captured adapter positions. Ordinary messages absent because of pagination are not eligible for reinsertion.
 - This is not a VK server-side delete interceptor. If VK removes a message before YAGODKA ever renders its deleted tombstone, there is no reliable signal distinguishing deletion from pagination, so that message cannot be marked or safely reinserted. YAGODKA has no verified equivalent of VK's internal `MsgDeleteLpTask` pipeline.
 - Messages not marked `fromHistoryPage`, with incomplete text or unknown direction, are not captured by this path. Such rows remain outside deleted-message restoration until their provenance/metadata is available.
-- Legacy YGTX rows remain readable. The SQLite insert-select migration upgrades a row only when its stored snapshot version is older than v3: YGTX v1 and YDSN v2 are upgraded to YDSN v3, while an existing YDSN v2 first capture is preserved on repeated RecyclerView binds. The SQL avoids newer UPSERT syntax for compatibility with older Android SQLite versions.
+- Legacy YGTX v1 and YDSN v2 rows remain readable. The SQLite insert-select migration upgrades a row only when its stored snapshot version is older than v3: older snapshots are upgraded to YDSN v3, while an existing YDSN v3 first capture is preserved on repeated RecyclerView binds. The SQL avoids newer UPSERT syntax for compatibility with older Android SQLite versions.
 - The archive bridge reads SQLite on a background thread, rechecks the account identity before delivery, and merges only explicitly marked tombstones into the current page. Its reflection-based access to private cache/page members, the local media cache hooks, and timeline insertion behavior remain unverified until a later authorized APK build/device check.
 - This integration is source-level only at this point. No Gradle/APK build, static validator, unit test, or device test has been run, so DEX packaging, reflection signatures, local media restoration, and end-to-end rendering remain unverified.
 
@@ -161,22 +161,21 @@ Voice notes are accepted only for the exact `audio_message` attachment type, wit
 ## Resource limits
 
 - Maximum envelope: 262,144 bytes.
-- Maximum attachments in YDSN v2: 10 (the SQLite schema may retain a wider 64-item structural ceiling, but the codec rejects rows the current chat renderer cannot show completely).
+- Maximum attachments in YDSN v2/v3: 10 (the SQLite schema may retain a wider 64-item structural ceiling, but the codec rejects rows the current chat renderer cannot show completely).
 - Maximum string: 16,384 UTF-8 bytes unless a smaller per-field cap applies.
 - Maximum attachment record: 65,536 bytes.
-- Maximum nesting depth: 0 in YDSN v2 (nested message/attachment models are not encoded).
+- Maximum nesting depth: 0 in YDSN v2/v3 (nested message/attachment models are not encoded).
 - Decoder must check bounds before allocating arrays or strings.
 
-## Implementation gate
+## Remaining gaps and verification
 
-Do not connect the full YDSN v2 capture/restoration path until:
-1. encoder and decoder implement the same versioned contract;
-2. round-trip fixtures cover empty text, text-only, photo, document, sticker, corrupt payload, unsupported attachment, and oversize payload;
-3. snapshot operations are queued through `ReceivedHistoryCache`'s single worker and reject stale account/generation targets;
-4. readback validates the requested key and the UI can actually rebuild the corresponding attachment views;
-5. the APK patch pipeline has static checks for every injected descriptor and required branch.
+The runtime YDSN v3 codec, chat capture/readback hooks, account-scoped tombstone archive, local media cache, and photo/document/voice renderer fallbacks are now connected in the APK patch source. The offline Python reference codec and its fixtures still describe v2 and must be brought forward to v3 before they can serve as matching round-trip fixtures.
 
-Builds and device validation remain intentionally disabled until the user changes that instruction.
+The archive can reinsert a row only after YAGODKA has actually observed and marked its deleted tombstone. If the server removes the message before that observation, the client cannot safely distinguish deletion from normal pagination. This is not server-side undeletion and does not suppress VK's deletion pipeline.
+
+Local copies are best-effort: only safe unauthenticated HTTP(S) URLs are downloaded, within the per-file/per-message limits. Private/signed URLs, expired links, unsupported MIME types, or unavailable network responses remain URL-only. Local copies are private to the app and account-partitioned; disabling deleted-message saving removes that account's local media directory.
+
+No Gradle/APK build, static validator, unit test, or device test has been run. The Java helper reflection against private cache/page members, injected Smali descriptors, DEX packaging, and end-to-end rendering remain unverified. Builds and tests remain disabled per the user's instruction.
 
 
 Credential safety: both reference encoder and decoder accept only absolute HTTP(S) attachment URLs and reject credential-like query parameters (`access_key`, `token`, `auth`, `authorization`, `secret`, `sig`, `signature`, `hash`, `key`, `client_secret`). Decoder-side validation is required because a stored payload may be malformed or modified independently of the writer. A snapshot containing one is rejected as a whole. The offline fixture suite includes a valid-CRC hostile-payload case for this check.
