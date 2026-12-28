@@ -405,9 +405,10 @@ public final class DeletedAttachmentMediaCache {
         File[] files=root.listFiles();
         if(files==null) return;
         boolean pruned=false;
+        long abandonedTempCutoff=System.currentTimeMillis()-3600000L;
         for(File file:files) {
-            if(file.isFile() && (file.getName().endsWith(".tmp") || file.lastModified()<cutoff))
-                pruned|=file.delete();
+            if(file.isFile() && ((file.getName().endsWith(".tmp") && file.lastModified()<abandonedTempCutoff)
+                    || file.lastModified()<cutoff)) pruned|=file.delete();
         }
         if(pruned) {
             String prefix=account+":";
