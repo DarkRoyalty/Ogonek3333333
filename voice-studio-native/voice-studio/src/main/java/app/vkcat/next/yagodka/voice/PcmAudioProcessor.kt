@@ -165,7 +165,9 @@ internal class PcmAudioProcessor(
 
             if (settings.multibandNoiseReductionEnabled && rnnoise == null && !apmNoiseSuppressionActive) {
                 val fallbackLevel = abs(value)
-                if (fallbackLevel < 0.025f) {
+                // Learn only from near-silence. A sustained quiet speaker must not
+                // become the estimated noise floor and be attenuated over time.
+                if (fallbackLevel < 0.0035f) {
                     fallbackNoiseFloor = fallbackFloorCoefficient * fallbackNoiseFloor +
                         (1f - fallbackFloorCoefficient) * fallbackLevel.coerceAtMost(0.025f)
                 }
