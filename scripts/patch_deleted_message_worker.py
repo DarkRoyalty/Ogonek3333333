@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""Expose deleted-snapshot writes through the existing account-scoped history worker."""
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1]).resolve()
+base = root / "smali_classes2/app/vkcat/next"
+cache = base / "domain/history/ReceivedHistoryCache.smali"
+live = base / "network/LiveReceivedHistory.smali"
+if not cache.is_file() or not live.is_file():
+    raise SystemExit("Missing ReceivedHistoryCache or LiveReceivedHistory smali class.")
+
+cache_text = cache.read_text(encoding="utf-8")
+live_text = live.read_text(encoding="utf-8")
+marker = "# yagodka_deleted_snapshot_worker_v1"
+if marker in cache_text and marker in live_text:
+    print("Deleted snapshot worker bridge is already installed.")
+    raise SystemExit(0)
+
+cache_methods = r"""
+# yagodka_deleted_snapshot_worker_v1
+.method public final captureDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)Z
+    .locals 11
+    if-eqz p1, :reject
+    if-eqz p2, :reject
+    iget-boolean v0, p0, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->closed:Z
+    if-nez v0, :reject
+
+    array-length v0, p2
+    if-lez v0, :reject
+    const v1, 0x40000
+    if-gt v0, v1, :reject
+    if-ltz p5, :reject
+    if-ltz p8, :reject
+    const/16 v1, 0x40
+    if-gt p8, v1, :reject
+
+    iget-object v1, p0, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->currentState:Lapp/vkcat/next/domain/history/HistoryCacheState;
+    if-eqz v1, :reject
+    invoke-virtual {v1}, Lapp/vkcat/next/domain/history/HistoryCacheState;->getReady()Z
+    move-result v2
+    if-eqz v2, :reject
+    invoke-virtual {v1}, Lapp/vkcat/next/domain/history/HistoryCacheState;->getSettings()Lapp/vkcat/next/domain/history/HistorySettings;
+    move-result-object v2
+    if-eqz v2, :reject
+    invoke-virtual {v2}, Lapp/vkcat/next/domain/history/HistorySettings;->getSaveDeleted()Z
+    move-result v2
+    if-eqz v2, :reject
+
+    iget-object v2, p0, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->target:Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;
+    if-eqz v2, :reject
+    invoke-virtual {v2}, Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;->getAccount()Ljava/lang/String;
+    move-result-object v3
+    if-eqz v3, :reject
+
+    new-instance v0, Lapp/vkcat/next/domain/history/DeletedSnapshotWrite;
+    move-object v1, p0
+    move-object v3, p1
+    move-object v4, p2
+    move-wide v5, p3
+    move v7, p5
+    move-wide v8, p6
+    move v10, p8
+    invoke-direct/range {v0 .. v10}, Lapp/vkcat/next/domain/history/DeletedSnapshotWrite;-><init>(Lapp/vkcat/next/domain/history/ReceivedHistoryCache;Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)V
+    invoke-direct {p0, v0}, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->submit(Lkotlin/jvm/functions/Function0;)Z
+    move-result v0
+    return v0
+
+    :reject
+    const/4 v0, 0x0
+    return v0
+.end method
+
+.method public final writeDeletedSnapshotOnWorker(Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)V
+    .locals 5
+    const/4 v0, 0x0
+    invoke-direct {p0, p1, v0}, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->isCurrent(Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Z)Z
+    move-result v0
+    if-eqz v0, :done
+
+    :try_start
+    iget-object v0, p0, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->disk:Lapp/vkcat/next/domain/history/ReceivedHistoryDisk;
+    if-eqz v0, :done
+    check-cast v0, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;
+    invoke-virtual/range {p2 .. p9}, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;->saveDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)V
+    :try_end
+    .catch Ljava/lang/Exception; {:try_start .. :try_end} :storage_error
+    goto :done
+
+    :storage_error
+    move-exception v1
+    invoke-direct {p0, p1}, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->fail(Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;)V
+
+    :done
+    return-void
+.end method
+"""
+# Correct the invoke range: the disk receiver is v0, followed by p2..p9; use a contiguous local copy.
+cache_methods = cache_methods.replace(
+    """    invoke-virtual/range {p2 .. p9}, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;->saveDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)V""",
+    """    move-object v1, p2
+    move-object v2, p3
+    move-wide v3, p4
+    move v5, p6
+    move-wide v6, p7
+    move v8, p9
+    invoke-virtual/range {v0 .. v8}, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;->saveDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)V"""
+)
+
+closure = r""".class public final Lapp/vkcat/next/domain/history/DeletedSnapshotWrite;
+.super Ljava/lang/Object;
+.implements Lkotlin/jvm/functions/Function0;
+.source "DeletedSnapshotWrite.kt"
+
+.field private final cache:Lapp/vkcat/next/domain/history/ReceivedHistoryCache;
+.field private final target:Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;
+.field private final key:Lapp/vkcat/next/domain/history/ReceivedMessageKey;
+.field private final payload:[B
+.field private final dateSeconds:J
+.field private final position:I
+.field private final capturedAt:J
+.field private final attachmentCount:I
+
+.method public constructor <init>(Lapp/vkcat/next/domain/history/ReceivedHistoryCache;Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)V
+    .locals 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    iput-object p1, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotWrite;->cache:Lapp/vkcat/next/domain/history/ReceivedHistoryCache;
+    iput-object p2, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotWrite;->target:Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;
+    iput-object p3, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotWrite;->key:Lapp/vkcat/next/domain/history/ReceivedMessageKey;
+    iput-object p4, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotWrite;->payload:[B
+    iput-wide p5, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotWrite;->dateSeconds:J
+    iput p7, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotWrite;->position:I
+    iput-wide p8, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotWrite;->capturedAt:J
+    iput p10, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotWrite;->attachmentCount:I
+    return-void
+.end method
+
+.method public invoke()Ljava/lang/Object;
+    .locals 10
+    iget-object v0, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotWrite;->cache:Lapp/vkcat/next/domain/history/ReceivedHistoryCache;
+    iget-object v1, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotWrite;->target:Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;
+    iget-object v2, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotWrite;->key:Lapp/vkcat/next/domain/history/ReceivedMessageKey;
+    iget-object v3, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotWrite;->payload:[B
+    iget-wide v4, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotWrite;->dateSeconds:J
+    iget v6, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotWrite;->position:I
+    iget-wide v7, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotWrite;->capturedAt:J
+    iget v9, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotWrite;->attachmentCount:I
+    invoke-virtual/range {v0 .. v9}, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->writeDeletedSnapshotOnWorker(Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)V
+    sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+    return-object v0
+.end method
+"""
+
+live_method = r"""
+# yagodka_deleted_snapshot_worker_v1
+.method public final captureDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)Z
+    .locals 1
+    invoke-direct {p0}, Lapp/vkcat/next/network/LiveReceivedHistory;->mainOnly()V
+    iget-object v0, p0, Lapp/vkcat/next/network/LiveReceivedHistory;->cache:Lapp/vkcat/next/domain/history/ReceivedHistoryCache;
+    invoke-virtual/range {v0 .. p8}, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->captureDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)Z
+    move-result v0
+    return v0
+.end method
+"""
+
+def inject(text, anchor, block, label):
+    if marker in text:
+        return text
+    index = text.find(anchor)
+    if index < 0:
+        raise SystemExit(f"Could not locate {label} insertion point: {anchor}")
+    return text[:index] + block + "\n" + text[index:]
+
+cache_anchor = ".method private final boolean submit(Lkotlin/jvm/functions/Function0;)Z"
+live_anchor = ".method public final boolean history(Lapp/vkcat/next/domain/history/ReceivedMessageKey;"
+cache_text = inject(cache_text, cache_anchor, cache_methods, "cache worker")
+live_text = inject(live_text, live_anchor, live_method, "live-history facade")
+cache.write_text(cache_text, encoding="utf-8")
+live.write_text(live_text, encoding="utf-8")
+(base / "domain/history/DeletedSnapshotWrite.smali").write_text(closure, encoding="utf-8")
+print("Installed deleted-snapshot worker bridge.")
