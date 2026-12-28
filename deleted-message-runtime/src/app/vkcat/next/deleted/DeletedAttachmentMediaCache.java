@@ -56,7 +56,7 @@ public final class DeletedAttachmentMediaCache {
             if(peer==0 || messageId<=0 || kind<0 || kind>1) return;
             String messageKey=account+":"+peer+":"+messageId+":"+kind;
             int retentionDays=retentionDays(live);
-            prune(root,retentionDays);
+            prune(root,retentionDays,account);
             Object list=value(message,"getAttachments");
             if(!(list instanceof List)) return;
             List<?> attachments=(List<?>)list;
@@ -315,13 +315,23 @@ public final class DeletedAttachmentMediaCache {
         } catch(Throwable ignored) { return false; }
     }
 
-    private static void prune(File root,int retentionDays) {
+    private static void prune(File root,int retentionDays,String account) {
         if(retentionDays<1) retentionDays=30;
         long cutoff=System.currentTimeMillis()-Math.min(retentionDays,365)*86400000L;
         File[] files=root.listFiles();
         if(files==null) return;
+        boolean pruned=false;
         for(File file:files) {
-            if(file.isFile() && file.lastModified()<cutoff) file.delete();
+            if(file.isFile() && file.lastModified()<cutoff) pruned|=file.delete();
+        }
+        if(pruned) {
+            String prefix=account+":";
+            for(String key:new ArrayList<String>(MESSAGE_BYTES.keySet())) {
+                if(key.startsWith(prefix)) MESSAGE_BYTES.remove(key);
+            }
+            for(String key:new ArrayList<String>(MESSAGE_SCANNED)) {
+                if(key.startsWith(prefix)) MESSAGE_SCANNED.remove(key);
+            }
         }
     }
 
