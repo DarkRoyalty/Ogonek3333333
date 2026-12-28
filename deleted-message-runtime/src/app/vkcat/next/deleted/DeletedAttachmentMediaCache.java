@@ -186,6 +186,35 @@ public final class DeletedAttachmentMediaCache {
         }
     }
 
+    public static void clearAccount(Object live,Object page) {
+        try {
+            final String account=account(live);
+            if(account==null) return;
+            final Object context=field(page,"host").get(page);
+            final File root=new File((File)invoke(context,"getFilesDir"),"yagodka_deleted_media/"+sha256(account));
+            EXECUTOR.execute(new Runnable() {
+                @Override public void run() {
+                    deleteTree(root);
+                    String prefix=account+"\\n";
+                    for(String key:new ArrayList<String>(URL_FILES.keySet())) {
+                        if(key.startsWith(prefix)) URL_FILES.remove(key);
+                    }
+                    if(account.equals(activeAccount)) activeAccount=null;
+                    for(String key:new ArrayList<String>(MESSAGE_BYTES.keySet())) {
+                        if(key.startsWith(account+":")) MESSAGE_BYTES.remove(key);
+                    }
+                }
+            });
+        } catch(Throwable ignored) { }
+    }
+
+    private static void deleteTree(File file) {
+        if(file==null || !file.exists()) return;
+        File[] children=file.listFiles();
+        if(children!=null) for(File child:children) deleteTree(child);
+        file.delete();
+    }
+
     public static File localFile(String rawUrl) {
         try {
             String account=activeAccount;
