@@ -9,7 +9,7 @@ bridge = "Lapp/vkcat/next/yagodka/voice/AnimatedStickerBridge;"
 
 checks = {
     "fetch detects animated bytes before BitmapFactory": f"{bridge}->cacheIfAnimated(Ljava/lang/String;[B)Z" in fetch and fetch.index("cacheIfAnimated") < fetch.index("BitmapFactory;->decodeByteArray"),
-    "Bitmap cache hits can display animation": f"{bridge}->displayCached(Landroid/widget/ImageView;Ljava/lang/String;)Z" in remote and "\\n    :animated_cache_hit\\n" in remote,
+    "Bitmap cache hits can display animation": f"{bridge}->displayCached(Landroid/widget/ImageView;Ljava/lang/String;)Z" in remote and "\n    :animated_cache_hit\n" in remote,
     "fresh image publication can display animation": remote.count(f"{bridge}->displayCached(Landroid/widget/ImageView;Ljava/lang/String;)Z") >= 2,
 }
 failed = [name for name, passed in checks.items() if not passed]
