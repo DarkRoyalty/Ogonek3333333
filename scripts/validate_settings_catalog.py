@@ -48,7 +48,7 @@ if missing_routes:
 # A string literal elsewhere in MainActivity is not enough: each route must
 # participate in the actual route-dispatch comparisons.
 dispatch_routes = set(re.findall(
-    r'const-string\\s+(\\w+),\\s+"([^"]+)"\\s+invoke-static\\s+\\{[^}]*\\},\\s+Lkotlin/jvm/internal/Intrinsics;->areEqual\\(Ljava/lang/Object;Ljava/lang/Object;\\)Z',
+    r'const-string\s+(\w+),\s+"([^"]+)"\s+invoke-static\s+\{[^}]*\},\s+Lkotlin/jvm/internal/Intrinsics;->areEqual\(Ljava/lang/Object;Ljava/lang/Object;\)Z',
     main_activity
 ))
 missing_dispatch = sorted({route for _, _, _, route in rows[1:]} - dispatch_routes)
