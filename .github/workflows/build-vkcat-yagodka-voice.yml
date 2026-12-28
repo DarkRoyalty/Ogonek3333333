@@ -66,7 +66,7 @@ jobs:
 
       - name: Compile native Voice Studio DEX inputs
         run: |
-          gradle -p voice-studio-native :voice-studio:assembleRelease :voice-studio:copyOpusRuntime --no-daemon
+          gradle -p voice-studio-native :voice-studio:testReleaseUnitTest :voice-studio:assembleRelease :voice-studio:copyOpusRuntime --no-daemon
           mkdir -p work/module work/dex work/report
           unzip -oq voice-studio-native/voice-studio/build/outputs/aar/voice-studio-release.aar classes.jar -d work/module
           OPUS_JAR="$(find voice-studio-native/voice-studio/build/voice-runtime -name 'concentus-*.jar' -type f | head -1)"
