@@ -21,6 +21,23 @@ methods = r'''
 
     if-eqz p1, :bad_input
     if-eqz p2, :bad_input
+
+    invoke-virtual {p1}, Lapp/vkcat/next/domain/history/ReceivedMessageKey;->getPeerId()J
+    move-result-wide v0
+    const-wide/16 v2, 0x0
+    cmp-long v4, v0, v2
+    if-lez v4, :bad_input
+
+    invoke-virtual {p1}, Lapp/vkcat/next/domain/history/ReceivedMessageKey;->getMessageId()J
+    move-result-wide v0
+    cmp-long v4, v0, v2
+    if-lez v4, :bad_input
+
+    cmp-long v4, p3, v2
+    if-ltz v4, :bad_input
+    cmp-long v4, p6, v2
+    if-ltz v4, :bad_input
+
     array-length v0, p2
     if-lez v0, :bad_input
     const v1, 0x40000
