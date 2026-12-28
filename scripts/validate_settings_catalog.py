@@ -26,7 +26,7 @@ if groups[0][0] != "YAGODKA NEXT" or groups[1][0] != "РАЗДЕЛЫ":
 if rows[0][3] != "voice_studio":
     raise SystemExit("Voice Studio must remain the first settings action")
 known_routes = {
-    "diagnostics", "cache", "vk_help", "chats", "vk_settings",
+    "diagnostics", "cache", "vk_help", "chats", "vk_settings", "support_report",
     "vk_account", "accounts", "vk_appearance", "vk_about", "vk_privacy", "vk_blocked",
     "network", "appearance", "integrations", "android_locale", "android_app_info",
 }
@@ -36,7 +36,7 @@ for title, subtitle, icon, route in rows[1:]:
 expected_descriptions = {
     "Кэш": "История сообщений и сроки локального хранения",
     "Связь": "Сетевые параметры и состояние соединения",
-    "Техподдержка": "Диагностика и подготовка безопасного отчёта для обращения",
+    "Техподдержка": "Предпросмотр безопасного отчёта и выбор способа отправки",
     "Приватность": "Настройки видимости и конфиденциальности аккаунта VK",
     "Чёрный список": "Просмотр и управление заблокированными профилями",
     "Мульти": "Добавление, переключение и удаление сохранённых аккаунтов",
@@ -62,7 +62,7 @@ if missing_symbols:
     raise SystemExit("Unknown settings icons: " + ", ".join(missing_symbols))
 main_activity = Path("reconstruction/yagodka-next/apktool/smali_classes2/app/vkcat/next/ui/MainActivity.smali").read_text(encoding="utf-8")
 declared_routes = set(re.findall(r'const-string(?:/jumbo)?\s+\w+,\s+"([^"]+)"', main_activity))
-missing_routes = sorted({route for _, _, _, route in rows[1:] if route not in {"android_locale", "android_app_info"}} - declared_routes)
+missing_routes = sorted({route for _, _, _, route in rows[1:] if route not in {"android_locale", "android_app_info", "support_report"}} - declared_routes)
 if missing_routes:
     raise SystemExit("Settings rows point to routes not declared by MainActivity: " + ", ".join(missing_routes))
 # Verify the changed destinations against the actual screen-rendering branches,
@@ -110,7 +110,7 @@ required_route_map = {
     "Связь": "network",
     "Внешний вид": "appearance",
     "Сменить регион": "android_locale",
-    "Техподдержка": "diagnostics",
+    "Техподдержка": "support_report",
     "Помощь": "vk_help",
     "Приватность": "vk_privacy",
     "Чёрный список": "vk_blocked",
@@ -166,6 +166,21 @@ if "Function0<Unit>" not in app_info_text or "override fun invoke()" not in app_
     raise SystemExit("Application information action is not a valid preference-row callback")
 if 'if title == "Информация"' not in catalog_source or "AppInfoSettingsAction;" not in catalog_source:
     raise SystemExit("Information catalog row is not wired to Android application details")
+
+support_action = Path("voice-studio-native/voice-studio/src/main/java/app/vkcat/next/yagodka/voice/SupportReportAction.kt")
+if not support_action.is_file():
+    raise SystemExit("Direct technical support action source is missing")
+support_text = support_action.read_text(encoding="utf-8")
+if "Function0<Unit>" not in support_text or "override fun invoke()" not in support_text:
+    raise SystemExit("Technical support action is not a valid preference-row callback")
+if "SettingsScreensKt.previewReport(activity)" not in support_text:
+    raise SystemExit("Technical support shortcut does not open the safe report preview")
+if 'if title == "Техподдержка"' not in catalog_source or "SupportReportAction;" not in catalog_source:
+    raise SystemExit("Technical support catalog row is not wired to its direct report action")
+if not any(row[0] == "Диагностика" and row[3] == "diagnostics" for row in rows):
+    raise SystemExit("Diagnostics must remain a separate screen from technical support")
+if not any(row[0] == "Техподдержка" and row[3] == "support_report" for row in rows):
+    raise SystemExit("Technical support must open the direct report preview")
 
 accounts_source = Path("reconstruction/yagodka-next/jadx/sources/app/vkcat/next/ui/SavedAccountScreenKt.java")
 if not accounts_source.is_file():
