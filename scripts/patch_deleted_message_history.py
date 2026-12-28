@@ -89,6 +89,7 @@ ui_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistoryUi;
     invoke-virtual {v3, v4, v5}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
 
     :history
+    invoke-static {p0, v0}, Lapp/vkcat/next/deleted/DeletedSnapshotArchiveReader;->markDeleted(Ljava/lang/Object;Ljava/lang/Object;)V
     new-instance v3, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;
     invoke-direct {v3, p1, p2, v0}, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;-><init>(Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;Lapp/vkcat/next/domain/history/ReceivedMessageKey;)V
     invoke-virtual {p0, v0, v3}, Lapp/vkcat/next/network/LiveReceivedHistory;->loadDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;Lkotlin/jvm/functions/Function1;)Z
@@ -417,6 +418,57 @@ readCallback = r""".class public final Lapp/vkcat/next/ui/DeletedSnapshotTextCal
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object v0
 .end method"""
+page = PAGE.read_text(encoding="utf-8")
+
+restore_page_method = r"""
+# yagodka_deleted_timeline_replace_v1
+.method public final replaceDeletedTimelineMessage(ILapp/vkcat/next/domain/service/VkMessage;Lapp/vkcat/next/domain/service/VkMessage;)Z
+    .locals 7
+    if-eqz p2, :replace_reject
+    if-eqz p3, :replace_reject
+    iget-object v0, p0, Lapp/vkcat/next/ui/LiveConversationPage;->timeline:Ljava/util/List;
+    if-eqz v0, :replace_reject
+    if-ltz p1, :replace_reject
+    invoke-interface {v0}, Ljava/util/List;->size()I
+    move-result v1
+    if-ge p1, v1, :replace_reject
+    invoke-interface {v0, p1}, Ljava/util/List;->get(I)Ljava/lang/Object;
+    move-result-object v2
+    instance-of v3, v2, Lapp/vkcat/next/ui/ChatTimelineItem$Server;
+    if-eqz v3, :replace_reject
+    check-cast v2, Lapp/vkcat/next/ui/ChatTimelineItem$Server;
+    invoke-virtual {v2}, Lapp/vkcat/next/ui/ChatTimelineItem$Server;->getValue()Lapp/vkcat/next/domain/service/VkMessage;
+    move-result-object v3
+    invoke-static {v3, p2}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
+    move-result v4
+    if-eqz v4, :replace_reject
+    invoke-virtual {v3}, Lapp/vkcat/next/domain/service/VkMessage;->getDeleted()Z
+    move-result v4
+    if-nez v4, :replace_allowed
+    invoke-virtual {v3}, Lapp/vkcat/next/domain/service/VkMessage;->getUnavailable()Z
+    move-result v4
+    if-eqz v4, :replace_reject
+    :replace_allowed
+    invoke-virtual {v2}, Lapp/vkcat/next/ui/ChatTimelineItem$Server;->getLocalKey()Ljava/lang/Integer;
+    move-result-object v4
+    new-instance v5, Lapp/vkcat/next/ui/ChatTimelineItem$Server;
+    invoke-direct {v5, p3, v4}, Lapp/vkcat/next/ui/ChatTimelineItem$Server;-><init>(Lapp/vkcat/next/domain/service/VkMessage;Ljava/lang/Integer;)V
+    new-instance v6, Ljava/util/ArrayList;
+    invoke-direct {v6, v0}, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V
+    invoke-interface {v6, p1, v5}, Ljava/util/List;->set(ILjava/lang/Object;)Ljava/lang/Object;
+    iput-object v6, p0, Lapp/vkcat/next/ui/LiveConversationPage;->timeline:Ljava/util/List;
+    iget-object v0, p0, Lapp/vkcat/next/ui/LiveConversationPage;->adapter:Lapp/vkcat/next/ui/LiveConversationPage$adapter$1;
+    if-eqz v0, :replace_success
+    invoke-virtual {v0, p1}, Landroidx/recyclerview/widget/RecyclerView$Adapter;->notifyItemChanged(I)V
+    :replace_success
+    const/4 v0, 0x1
+    return v0
+    :replace_reject
+    const/4 v0, 0x0
+    return v0
+.end method
+"""
+field_anchor = ".field private final live:Lapp/vkcat/next/network/LiveMessagesController;"
 if "yagodka_deleted_timeline_replace_v1" not in page:
     page = page.rstrip() + "\n\n" + restore_page_method + "\n"
 
@@ -469,6 +521,8 @@ if "YAGODKA_DELETED_HISTORY_ROW_REFRESH" not in page:
     invoke-virtual {v7}, Lapp/vkcat/next/domain/history/HistoryCacheState;->getStorageFailed()Z
     move-result v1
     if-nez v1, :yagodka_history_reset
+    iget-wide v5, p0, Lapp/vkcat/next/ui/LiveConversationPage;->peer:J
+    invoke-static {p0, v0, v5, v6}, Lapp/vkcat/next/deleted/DeletedSnapshotArchiveReader;->restore(Ljava/lang/Object;Ljava/lang/Object;J)V
     iget-boolean v1, p0, Lapp/vkcat/next/ui/LiveConversationPage;->historyCaptureEnabled:Z
     if-nez v1, :yagodka_history_done
 
@@ -508,7 +562,7 @@ if "YAGODKA_DELETED_HISTORY_ROW_REFRESH" not in page:
     page = page.replace(refresh_anchor, refresh_insert, 1)
 PAGE.write_text(page, encoding="utf-8")
 
-print("Installed deleted-message inline history bridge into the real chat adapter.")
+print("Installed deleted-message inline history bridge and persistent tombstone archive reinsertion.")
 print("The existing save-deleted setting gates the badge and asynchronous text restoration.")
 print("Enabling the setting also snapshots the already-loaded conversation messages through the existing history receiver.")
 print("History policy changes rebind the visible rows so enabling/disabling takes effect immediately.")
