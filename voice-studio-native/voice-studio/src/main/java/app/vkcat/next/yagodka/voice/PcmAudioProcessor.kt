@@ -86,31 +86,21 @@ internal class PcmAudioProcessor(
         else -> 1f
     }
     private val saturationNormalization = if (saturationDrive > 1f) 1f / kotlin.math.tanh(saturationDrive) else 1f
-    private val roomDelayMix = when (settings.voiceCharacter) {
-        VoiceCharacter.INTIMATE -> 0.075f
-        VoiceCharacter.CINEMATIC -> 0.14f
-        else -> 0f
+    private val roomReverb = when (settings.voiceCharacter) {
+        VoiceCharacter.INTIMATE -> SchroederRoomReverb(SAMPLE_RATE.toInt(), 0.34f, 0.055f)
+        VoiceCharacter.CINEMATIC -> SchroederRoomReverb(SAMPLE_RATE.toInt(), 0.68f, 0.115f)
+        else -> null
     }
-    private val roomDelayFeedback = if (settings.voiceCharacter == VoiceCharacter.CINEMATIC) 0.16f else 0.10f
-    private val roomDelay = if (roomDelayMix > 0f) {
-        FloatArray(if (settings.voiceCharacter == VoiceCharacter.INTIMATE) 1_824 else 3_600)
-    } else FloatArray(0)
-    private var roomDelayIndex = 0
     private val windLowPass = Biquad.lowPass(SAMPLE_RATE, 180f)
     private val windLowCut = Biquad.lowPass(SAMPLE_RATE, 68f)
     private val sibilanceLowPass = Biquad.lowPass(SAMPLE_RATE, 5_200f)
-    // Four adaptive bands provide broadband noise reduction without a high-latency FFT.
-    private val nrLow = Biquad.lowPass(SAMPLE_RATE, 320f)
-    private val nrMid = Biquad.lowPass(SAMPLE_RATE, 1_250f)
-    private val nrPresence = Biquad.lowPass(SAMPLE_RATE, 4_800f)
-    private val nrHigh = Biquad.lowPass(SAMPLE_RATE, 9_500f)
-    private val nrNoiseFloor = FloatArray(5) { dbToLinear(-58f) }
-    private val nrEnvelope = FloatArray(5)
-    private val nrGain = FloatArray(5) { 1f }
-    private val nrBands = FloatArray(5)
-    private val nrFloorCoefficient = coefficient(1_100f)
-    private val nrAttackCoefficient = coefficient(12f)
-    private val nrReleaseCoefficient = coefficient(180f)
+    // Conservative broadband fallback; avoids splitting speech into independently
+    // gated bands, which can create watery/metallic artifacts.
+    private var fallbackNoiseFloor = dbToLinear(-58f)
+    private var fallbackNrGain = 1f
+    private val fallbackFloorCoefficient = coefficient(1_800f)
+    private val fallbackAttackCoefficient = coefficient(28f)
+    private val fallbackReleaseCoefficient = coefficient(320f)
     private val equalizer = if (settings.equalizerEnabled) {
         VoiceDspSettings.BAND_FREQUENCIES.mapIndexed { index, frequency ->
             Biquad.peaking(SAMPLE_RATE, frequency.toFloat(), settings.equalizerDb[index])
@@ -128,12 +118,14 @@ internal class PcmAudioProcessor(
     private var sibilanceEnvelope = 0f
     private var deEssGain = 1f
     private var gateGain = 1f
+    private var gateHoldSamples = 0
     private var estimatedNoiseFloor = dbToLinear(-60f)
     private var compressorGain = 1f
 
     private val attackCoefficient = coefficient(settings.compressorAttackMs)
     private val releaseCoefficient = coefficient(settings.compressorReleaseMs)
-    private val gateReleaseCoefficient = coefficient(95f)
+    private val gateAttackCoefficient = coefficient(12f)
+    private val gateReleaseCoefficient = coefficient(420f)
     private val noiseFloorCoefficient = coefficient(1_200f)
     private val compressorReleaseCoefficient = coefficient(settings.compressorReleaseMs)
     private val broadbandAttackCoefficient = coefficient(8f)
@@ -168,51 +160,27 @@ internal class PcmAudioProcessor(
             var value = characterHighPass?.process(filtered) ?: filtered
             value = characterLowPass?.process(value) ?: value
             if (saturationDrive > 1f) value = kotlin.math.tanh(value * saturationDrive) * saturationNormalization
-            if (roomDelay.isNotEmpty()) {
-                val delayed = roomDelay[roomDelayIndex]
-                roomDelay[roomDelayIndex] = value + delayed * roomDelayFeedback
-                roomDelayIndex = (roomDelayIndex + 1) % roomDelay.size
-                value = value * (1f - roomDelayMix) + delayed * roomDelayMix
-            }
+            roomReverb?.let { value = it.process(value) }
             for (filter in equalizer) value = filter.process(value)
 
             if (settings.multibandNoiseReductionEnabled && rnnoise == null && !apmNoiseSuppressionActive) {
-                val lowCut = nrLow.process(value)
-                val midCut = nrMid.process(value)
-                val presenceCut = nrPresence.process(value)
-                val highCut = nrHigh.process(value)
-                nrBands[0] = lowCut
-                nrBands[1] = midCut - lowCut
-                nrBands[2] = presenceCut - midCut
-                nrBands[3] = highCut - presenceCut
-                nrBands[4] = value - highCut
-                for (bandIndex in nrBands.indices) {
-                    val bandLevel = abs(nrBands[bandIndex])
-                    val previousEnvelope = nrEnvelope[bandIndex]
-                    val envelopeCoefficient = if (bandLevel > previousEnvelope) {
-                        nrAttackCoefficient
-                    } else nrReleaseCoefficient
-                    nrEnvelope[bandIndex] = envelopeCoefficient * previousEnvelope +
-                        (1f - envelopeCoefficient) * bandLevel
-                    // Learn only during low-energy intervals, so speech is not learned as noise.
-                    if (broadbandEnvelope < 0.018f) {
-                        nrNoiseFloor[bandIndex] = nrFloorCoefficient * nrNoiseFloor[bandIndex] +
-                            (1f - nrFloorCoefficient) * nrEnvelope[bandIndex].coerceAtMost(0.035f)
-                    }
-                    val floor = nrNoiseFloor[bandIndex].coerceAtLeast(0.0007f)
-                    val ratio = nrEnvelope[bandIndex] / floor
-                    val target = when {
-                        ratio <= 1.65f -> 0.34f
-                        ratio >= 4.2f -> 1f
-                        else -> 0.34f + ((ratio - 1.65f) / (4.2f - 1.65f)) * 0.66f
-                    }
-                    val gainCoefficient = if (target < nrGain[bandIndex]) {
-                        nrAttackCoefficient
-                    } else nrReleaseCoefficient
-                    nrGain[bandIndex] = gainCoefficient * nrGain[bandIndex] +
-                        (1f - gainCoefficient) * target
-                    value -= nrBands[bandIndex] * (1f - nrGain[bandIndex])
+                val fallbackLevel = abs(value)
+                if (fallbackLevel < 0.025f) {
+                    fallbackNoiseFloor = fallbackFloorCoefficient * fallbackNoiseFloor +
+                        (1f - fallbackFloorCoefficient) * fallbackLevel.coerceAtMost(0.025f)
                 }
+                val floor = fallbackNoiseFloor.coerceAtLeast(dbToLinear(-66f))
+                val ratio = fallbackLevel / floor
+                val target = when {
+                    ratio <= 1.8f -> 0.72f
+                    ratio >= 4.5f -> 1.0f
+                    else -> 0.72f + ((ratio - 1.8f) / 2.7f) * 0.28f
+                }
+                val gainCoefficient = if (target < fallbackNrGain) {
+                    fallbackAttackCoefficient
+                } else fallbackReleaseCoefficient
+                fallbackNrGain = gainCoefficient * fallbackNrGain + (1f - gainCoefficient) * target
+                value *= fallbackNrGain
             }
 
             val lowLevel = abs(lowBand)
@@ -291,8 +259,15 @@ internal class PcmAudioProcessor(
                         (1f - noiseFloorCoefficient) * envelope
                 }
                 val adaptiveThreshold = max(gateThreshold, estimatedNoiseFloor * 3.2f)
-                val targetGate = if (envelope < adaptiveThreshold) 0.22f else 1f
-                val coefficient = if (targetGate < gateGain) attackCoefficient else gateReleaseCoefficient
+                if (envelope > adaptiveThreshold * 1.28f) {
+                    gateHoldSamples = (SAMPLE_RATE * 0.18f).toInt()
+                } else if (gateHoldSamples > 0) {
+                    gateHoldSamples--
+                }
+                // A gentle downward expander keeps quiet syllables and word tails;
+                // it never hard-mutes the microphone signal.
+                val targetGate = if (envelope < adaptiveThreshold && gateHoldSamples == 0) 0.62f else 1f
+                val coefficient = if (targetGate < gateGain) gateAttackCoefficient else gateReleaseCoefficient
                 gateGain = coefficient * gateGain + (1f - coefficient) * targetGate
                 value *= gateGain
             }
