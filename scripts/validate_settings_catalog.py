@@ -173,8 +173,12 @@ if not support_action.is_file():
 support_text = support_action.read_text(encoding="utf-8")
 if "Function0<Unit>" not in support_text or "override fun invoke()" not in support_text:
     raise SystemExit("Technical support action is not a valid preference-row callback")
-if "SettingsScreensKt.previewReport(activity)" not in support_text:
-    raise SystemExit("Technical support shortcut does not open the safe report preview")
+if 'Class.forName("app.vkcat.next.ui.SettingsScreensKt")' not in support_text or 'getMethod("previewReport", hostClass).invoke(null, context)' not in support_text:
+    raise SystemExit("Technical support shortcut does not reflectively open the host safe report preview")
+if "app.vkcat.next.ui.MainActivity" in support_text or "SettingsScreensKt.previewReport" in support_text:
+    raise SystemExit("Support action must not add compile-time dependencies on host APK classes")
+if "SupportReportAction;-><init>(Landroid/content/Context;)V" not in catalog_source:
+    raise SystemExit("Support report action constructor must use Android Context")
 if 'if title == "Техподдержка"' not in catalog_source or "SupportReportAction;" not in catalog_source:
     raise SystemExit("Technical support catalog row is not wired to its direct report action")
 if not any(row[0] == "Диагностика" and row[3] == "diagnostics" for row in rows):
