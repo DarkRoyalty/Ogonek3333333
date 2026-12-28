@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the ChatStickerPanel verifier register fix."""
+"""Validate ChatStickerPanel's selected-pack reference uses a dedicated register."""
 from pathlib import Path
 import sys
 
@@ -14,7 +14,9 @@ method = source[start:end]
 
 required = [
     "    .locals 15",
-    "    :goto_e\n    move-object v14, v6\n    check-cast v14, Lapp/vkcat/next/domain/stickers/ChatStickerPack;",
+    "move-result-object v6\n\n    move-object v14, v6\n\n    move-object v7, v6",
+    ":cond_17\n    move-object v14, v4",
+    ":goto_e\n    check-cast v14, Lapp/vkcat/next/domain/stickers/ChatStickerPack;",
     "if-eqz v14, :cond_18",
     "invoke-virtual {v14}, Lapp/vkcat/next/domain/stickers/ChatStickerPack;->getStickers()Ljava/util/List;",
 ]
@@ -22,5 +24,5 @@ missing = [item for item in required if item not in method]
 if missing:
     raise SystemExit("ChatStickerPanel verifier fix incomplete: " + repr(missing))
 if "check-cast v6, Lapp/vkcat/next/domain/stickers/ChatStickerPack;" in method:
-    raise SystemExit("Selected-pack reference is still cast from reused register v6")
-print("Validated selected-pack reference in v14.")
+    raise SystemExit("Selected-pack reference still uses mixed-type register v6")
+print("Validated selected-pack object is captured into v14 on both iterator branches.")
