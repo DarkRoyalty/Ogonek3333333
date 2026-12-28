@@ -38,9 +38,10 @@ original = """    invoke-interface {v5}, Ljava/util/Iterator;->next()Ljava/lang/
     move-result-object v6
 
     move-object v7, v6"""
-if original not in method:
+if original in method:
+    method = method.replace(original, capture, 1)
+elif capture not in method:
     raise SystemExit("Cannot find selected-pack iterator result")
-method = method.replace(original, capture, 1)
 
 original_null = """    :cond_17
     move-object v6, v4
@@ -52,9 +53,10 @@ fixed_null = """    :cond_17
 
     :goto_e
     check-cast v14, Lapp/vkcat/next/domain/stickers/ChatStickerPack;"""
-if original_null not in method:
+if original_null in method:
+    method = method.replace(original_null, fixed_null, 1)
+elif fixed_null not in method:
     raise SystemExit("Cannot find null selected-pack branch")
-method = method.replace(original_null, fixed_null, 1)
 
 # Two independent iterator scans also cast their next() result through v6.
 # Preserve each returned object in the dedicated reference register before casting
@@ -87,9 +89,10 @@ enabled_old = """    if-eqz v6, :cond_24
 enabled_new = """    if-eqz v14, :cond_24
 
     invoke-virtual {v14}, Lapp/vkcat/next/domain/stickers/ChatStickerPack;->getEnabled()Ljava/lang/Boolean;"""
-if enabled_old not in method:
+if enabled_old in method:
+    method = method.replace(enabled_old, enabled_new, 1)
+elif enabled_new not in method:
     raise SystemExit("Cannot find selected-pack enabled check")
-method = method.replace(enabled_old, enabled_new, 1)
 
 method = method.replace(
     "if-eqz v6, :cond_18\n\n    .line 118\n    invoke-virtual {v6}, Lapp/vkcat/next/domain/stickers/ChatStickerPack;->getStickers()Ljava/util/List;",
