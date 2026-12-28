@@ -81,11 +81,11 @@ if "DeletedAttachmentMediaCache;->register" not in patch:
     raise SystemExit("Local attachment media capture is not connected to chat snapshots.")
 media = repo / "deleted-message-runtime/src/app/vkcat/next/deleted/DeletedAttachmentMediaCache.java"
 media_text = media.read_text(encoding="utf-8")
-for token in ("setInstanceFollowRedirects(false)", "MAX_ATTACHMENT", "MAX_MESSAGE", "publicHost(url.getHost())", "bindCachedImage", "copyLocalDocument", "localFile", "clearAccount", "DISABLED_ACCOUNTS", "activateAccount"):
+for token in ("setInstanceFollowRedirects(false)", "MAX_ATTACHMENT", "MAX_MESSAGE", "publicHost(url.getHost())", "bindCachedImage", "copyLocalDocument", "localFile", "clearAccount", "clearCache", "DISABLED_ACCOUNTS", "activateAccount"):
     if token not in media_text:
         raise SystemExit(f"Local media cache is missing: {token}")
 media_patcher = (repo / "scripts/patch_deleted_attachment_media.py").read_text(encoding="utf-8")
-for token in ("DeletedAttachmentMediaCache;->bindCachedImage", "DeletedAttachmentMediaCache;->copyLocalDocument", "DeletedAttachmentMediaCache;->localFile", "VoiceMediaUrl$Companion.smali"):
+for token in ("DeletedAttachmentMediaCache;->bindCachedImage", "DeletedAttachmentMediaCache;->copyLocalDocument", "DeletedAttachmentMediaCache;->localFile", "VoiceMediaUrl$Companion.smali", "ReceivedHistoryCache.clear()"):
     if token not in media_patcher:
         raise SystemExit(f"Local media renderer integration is missing: {token}")
 archive = repo / "deleted-message-runtime/src/app/vkcat/next/deleted/DeletedSnapshotArchiveReader.java"
@@ -102,6 +102,8 @@ smali_checks = (
      "yagodka_deleted_media_document_fallback_v1", "DeletedAttachmentMediaCache;->copyLocalDocument"),
     (decoded / "smali_classes2/app/vkcat/next/voice/VoiceMediaUrl$Companion.smali",
      "yagodka_deleted_media_voice_fallback_v1", "DeletedAttachmentMediaCache;->localFile"),
+    (decoded / "smali/app/vkcat/next/domain/history/ReceivedHistoryCache.smali",
+     "yagodka_deleted_media_clear_v1", "DeletedAttachmentMediaCache;->clearCache"),
 )
 for path, marker, call in smali_checks:
     if not path.is_file():
