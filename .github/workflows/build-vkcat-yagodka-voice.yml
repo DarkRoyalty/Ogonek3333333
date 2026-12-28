@@ -218,6 +218,9 @@ jobs:
           # Add the account-scoped SQLite table for complete deleted-message snapshots.
           python scripts/patch_deleted_message_store_schema.py work/decoded
           python scripts/validate_deleted_message_store_schema.py work/decoded
+          # Add bounded account-scoped snapshot persistence APIs.
+          python scripts/patch_deleted_message_store_api.py work/decoded
+          python scripts/validate_deleted_message_store_api.py work/decoded
           python - <<'PY'
           from pathlib import Path
           root = Path('work/decoded')
