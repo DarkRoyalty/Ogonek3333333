@@ -118,7 +118,7 @@ jobs:
           import re
           metadata = Path("work/decoded/apktool.yml")
           source = metadata.read_text(encoding="utf-8")
-          match = re.search(r"(?ms)^versionInfo:\\s*\\n(.*?)(?=^\\S|\\Z)", source)
+          match = re.search(r"(?ms)^versionInfo:\s*\n(.*?)(?=^\S|\Z)", source)
           if not match:
               raise SystemExit("Could not locate versionInfo block in apktool.yml")
           block = match.group(1)
