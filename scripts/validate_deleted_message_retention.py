@@ -17,10 +17,14 @@ checks={
 "retention setting":"->getRetention()Lapp/vkcat/next/domain/history/HistoryRetention;",
 "retention cutoff":"DELETE FROM deleted_messages WHERE captured_at < ?",
 "same SQLite transaction":"->setTransactionSuccessful()V",
+"preserve history-book register":"const/4 v10, 0x0",
+"do not overwrite history-book register":"invoke-virtual {v2}, Lapp/vkcat/next/domain/history/ReceivedHistoryBook;->getSettings()Lapp/vkcat/next/domain/history/HistorySettings;",
 }
 missing=[k for k,v in checks.items() if v not in m]
 if start<0 or end<0 or missing:
     raise SystemExit("Missing deleted-message retention checks: "+", ".join(missing or ["save() method"]))
+if "const/4 v2, 0x0" in m[m.find("# yagodka_deleted_message_retention_v1"):m.find("->setTransactionSuccessful()V")]:
+    raise SystemExit("Retention policy clobbers the history-book register.")
 if m.count("# yagodka_deleted_message_retention_v1")!=1:
     raise SystemExit("Retention policy marker is not unique.")
 print("Deleted-message clear/retention static validation passed.")
