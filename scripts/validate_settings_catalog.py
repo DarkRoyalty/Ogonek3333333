@@ -51,7 +51,7 @@ required_route_map = {
     "Мессенджер": "chats",
     "Настройки": "vk_settings",
     "Конфиг": "vk_account",
-    "Реклама": "vk_application",
+    "Реклама": "vk_help",
     "Информация": "vk_about",
 }
 for title, route in required_route_map.items():
