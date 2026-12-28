@@ -49,7 +49,7 @@ public final class DeletedAttachmentMediaCache {
             if(account==null || account.length()==0) return;
             activeAccount=account;
             DISABLED_ACCOUNTS.remove(account);
-            File root=new File((File)invoke(context,"getFilesDir"),"yagodka_deleted_media/"+sha256(account));
+            File root=new File((File)invoke(context,"getNoBackupFilesDir"),"yagodka_deleted_media/"+sha256(account));
             if(!root.exists() && !root.mkdirs()) return;
             long peer=number(key,"getPeerId"), messageId=number(key,"getMessageId");
             int kind=((Enum<?>)invoke(key,"getKind")).ordinal();
