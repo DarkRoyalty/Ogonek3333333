@@ -214,14 +214,14 @@ public final class DeletedAttachmentMediaCache {
             final Object context=field(page,"host").get(page);
             final File root=new File((File)invoke(context,"getFilesDir"),"yagodka_deleted_media/"+sha256(account));
             if(!DISABLED_ACCOUNTS.add(account)) return;
+            String prefix=account+"\\n";
+            for(String key:new ArrayList<String>(URL_FILES.keySet())) {
+                if(key.startsWith(prefix)) URL_FILES.remove(key);
+            }
+            if(account.equals(activeAccount)) activeAccount=null;
             EXECUTOR.execute(new Runnable() {
                 @Override public void run() {
                     deleteTree(root);
-                    String prefix=account+"\\n";
-                    for(String key:new ArrayList<String>(URL_FILES.keySet())) {
-                        if(key.startsWith(prefix)) URL_FILES.remove(key);
-                    }
-                    if(account.equals(activeAccount)) activeAccount=null;
                     for(String key:new ArrayList<String>(MESSAGE_BYTES.keySet())) {
                         if(key.startsWith(account+":")) MESSAGE_BYTES.remove(key);
                     }
