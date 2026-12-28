@@ -28,6 +28,8 @@ public final class DeletedSnapshotArchiveReader {
         if (live == null || key == null || !enabled(live)) return;
         final String account = account(live);
         if (account == null) return;
+        final long expectedGeneration = generation(live);
+        final long expectedClear = clearGeneration(live);
         final long peer = number(key,"getPeerId");
         final long messageId = number(key,"getMessageId");
         final int kind = ordinal(value(key,"getKind"));
@@ -38,7 +40,7 @@ public final class DeletedSnapshotArchiveReader {
             @Override public void run() {
                 try {
                     Object db = database(live, account);
-                    if (db == null || !account.equals(account(live))) return;
+                    if (db == null || !sameTarget(live,account,expectedGeneration,expectedClear)) return;
                     long now = System.currentTimeMillis();
                     String sql = "INSERT OR REPLACE INTO deleted_message_marks(peer,message_id,kind,deleted_at) "
                             + "SELECT ?,?,?,? WHERE EXISTS (SELECT 1 FROM deleted_messages "
@@ -65,6 +67,8 @@ public final class DeletedSnapshotArchiveReader {
         if (page == null || live == null || peer == 0 || !enabled(live)) return;
         final String account = account(live);
         if (account == null) return;
+        final long expectedGeneration = generation(live);
+        final long expectedClear = clearGeneration(live);
         PAGE_BY_PEER.put(account+":"+peer,new WeakReference<Object>(page));
         synchronized (RESTORE_PENDING) {
             if (Boolean.TRUE.equals(RESTORE_PENDING.get(page))) {
@@ -78,7 +82,7 @@ public final class DeletedSnapshotArchiveReader {
                 final ArrayList<Row> rows = new ArrayList<Row>();
                 try {
                     Object db = database(live, account);
-                    if (db == null || !account.equals(account(live))) {
+                    if (db == null || !sameTarget(live,account,expectedGeneration,expectedClear)) {
                         RESTORE_PENDING.remove(page);
                         return;
                     }
@@ -110,7 +114,7 @@ public final class DeletedSnapshotArchiveReader {
                     postMain(new Runnable() {
                     @Override public void run() {
                         try {
-                            if (!account.equals(account(live)) || !enabled(live)
+                            if (!sameTarget(live,account,expectedGeneration,expectedClear) || !enabled(live)
                                     || numberField(page,"peer") != peer || !isActive(page)) return;
                             merge(page,live,rows,peer);
                         } catch (Throwable ignored) {
@@ -232,6 +236,21 @@ public final class DeletedSnapshotArchiveReader {
             Object target=field(cache,"target").get(cache);
             return (String)invoke(target,"getAccount",new Class<?>[0]);
         } catch(Throwable ignored) { return null; }
+    }
+
+    private static long generation(Object live) {
+        try { return number(field(field(live,"cache").get(live),"target").get(field(live,"cache").get(live)),"getGeneration"); }
+        catch(Throwable ignored) { return -1L; }
+    }
+
+    private static long clearGeneration(Object live) {
+        try { return number(field(field(live,"cache").get(live),"target").get(field(live,"cache").get(live)),"getClear"); }
+        catch(Throwable ignored) { return -1L; }
+    }
+
+    private static boolean sameTarget(Object live,String account,long generation,long clear) {
+        return account!=null && account.equals(account(live))
+                && generation==generation(live) && clear==clearGeneration(live);
     }
 
     private static boolean enabled(Object live) {
