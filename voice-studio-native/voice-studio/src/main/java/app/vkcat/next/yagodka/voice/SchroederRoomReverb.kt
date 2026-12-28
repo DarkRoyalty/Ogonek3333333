@@ -37,8 +37,8 @@ internal class SchroederRoomReverb(
 
         fun process(input: Float): Float {
             val delayed = buffer[index]
-            val output = delayed - input
-            buffer[index] = input + delayed * gain
+            val output = delayed - gain * input
+            buffer[index] = input + gain * output
             index++
             if (index == buffer.size) index = 0
             return output
