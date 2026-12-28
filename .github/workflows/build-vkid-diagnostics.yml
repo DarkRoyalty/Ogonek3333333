@@ -160,8 +160,9 @@ jobs:
           python scripts/patch_visibility_settings.py "$ROOT"
           python scripts/patch_forwarded_message_lookup.py "$ROOT"
           python scripts/patch_sticker_favorites.py "$ROOT"
-          python scripts/patch_sticker_favorites_tab.py "$ROOT"
+          # Fix the selected-pack reference before Favorites adds its branch at :goto_e.
           python scripts/patch_chat_stickerpanel_verify.py "$ROOT"
+          python scripts/patch_sticker_favorites_tab.py "$ROOT"
           python scripts/validate_chat_stickerpanel_verify.py "$ROOT"
           python scripts/patch_feed_mixed_media.py "$ROOT"
           python scripts/validate_feed_mixed_media.py "$ROOT"
