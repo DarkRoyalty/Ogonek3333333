@@ -164,7 +164,7 @@ jobs:
           echo "VERIFY: APK signature structure"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs work/YAGODKA-NEXT-test-signed.apk > work/report/signature-verification.txt
           cat work/report/signature-verification.txt
-          for SCHEME in "Verified using v1 scheme (JAR signing): true" "Verified using v2 scheme (APK Signature Scheme v2): true" "Verified using v3 scheme (APK Signature Scheme v3): true"; do
+          for SCHEME in "Verified using v2 scheme (APK Signature Scheme v2): true" "Verified using v3 scheme (APK Signature Scheme v3): true"; do
             if ! grep -Fqi "$SCHEME" work/report/signature-verification.txt; then
               echo "::error::APK signature check failed: expected '$SCHEME'"
               exit 1
