@@ -134,6 +134,14 @@ public final class DeletedSnapshotArchiveReader {
         List<Object> old = (List<Object>)timelineField.get(page);
         if (old == null) return;
         ArrayList<Object> next = new ArrayList<Object>(old);
+        long minDate=Long.MAX_VALUE, maxDate=Long.MIN_VALUE;
+        for(Object item:next) {
+            if(!"app.vkcat.next.ui.ChatTimelineItem$Server".equals(item.getClass().getName())) continue;
+            Object current=invoke(item,"getValue",new Class<?>[0]);
+            long date=number(current,"getDateSeconds");
+            if(date>0) { minDate=Math.min(minDate,date); maxDate=Math.max(maxDate,date); }
+        }
+        if(minDate==Long.MAX_VALUE || maxDate==Long.MIN_VALUE) return;
         Object adapter = null;
         try { adapter = field(page,"adapter").get(page); } catch (Throwable ignored) {}
         int inserted = 0;
@@ -171,6 +179,7 @@ public final class DeletedSnapshotArchiveReader {
                 timelineField.set(page,next);
                 if (adapter != null) invoke(adapter,"notifyItemChanged",new Class<?>[]{int.class},found);
             } else {
+                if(row.date<=0 || row.date<minDate-86400L || row.date>maxDate+86400L) continue;
                 int index = Math.max(0,Math.min(next.size(),row.position+inserted));
                 next.add(index,newServer(message,null));
                 inserted++;
