@@ -11,7 +11,9 @@ Scope: chat dialogs only. Feed history is intentionally untouched. The feature i
 - Ordering and retention indexes are created.
 - Patch scripts install snapshot write/read/delete/prune methods on `SqliteReceivedHistoryDisk`.
 - Every snapshot database method enforces the existing history worker-thread contract.
-- Schema/API static validators are wired into the existing patch workflow.
+- The existing “save deleted messages” preference now clears this table when disabled.
+- The existing 7/30/90/365-day retention choice is applied to snapshot capture timestamps in the same SQLite transaction as history settings.
+- Schema/API/retention static validators are wired into the existing patch workflow.
 - Writer signature is `saveDeletedSnapshot(ReceivedMessageKey, byte[], long dateSeconds, int position, long capturedAtMillis, int attachmentCount)`.
 
 ## Account and compatibility behavior
@@ -27,7 +29,7 @@ Scope: chat dialogs only. Feed history is intentionally untouched. The feature i
 - No capture call writes snapshots yet.
 - No cache-level worker operation exposes these methods to `LiveReceivedHistory`.
 - No read path reconstructs deleted message rows or attachment renderers.
-- The retention prune method exists, but no policy scheduler invokes it yet.
+- Retention pruning is triggered when the existing history settings are persisted; it does not yet run on a separate timer.
 - A message deleted before the feature has captured it cannot be reconstructed from local data.
 
 ## Safety and scope constraints
