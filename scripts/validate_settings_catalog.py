@@ -198,6 +198,47 @@ if not any(row[0] == "Мульти" and row[3] == "accounts" for row in rows):
 if not any(row[0] == "Начать заново/Сменить профиль" and row[3] == "accounts" for row in rows):
     raise SystemExit("Switch-profile catalog entry is not connected to account management")
 
+# Appearance and general settings rows must correspond to real editors and persisted settings.
+appearance_source = Path("reconstruction/yagodka-next/jadx/sources/app/vkcat/next/ui/SettingsScreensKt.java")
+customization_source = Path("reconstruction/yagodka-next/jadx/sources/app/vkcat/next/ui/CustomizationScreensKt.java")
+vk_settings_source = Path("reconstruction/yagodka-next/jadx/sources/app/vkcat/next/ui/VkSettingsKt.java")
+if not all(path.is_file() for path in (appearance_source, customization_source, vk_settings_source)):
+    raise SystemExit("Appearance or general settings source is missing")
+appearance_text = appearance_source.read_text(encoding="utf-8")
+customization_text = customization_source.read_text(encoding="utf-8")
+vk_settings_text = vk_settings_source.read_text(encoding="utf-8")
+appearance_at = appearance_text.find("appearanceScreen$lambda$49(")
+appearance_end = appearance_text.find("\\n    /* JADX INFO", appearance_at)
+appearance_block = appearance_text[appearance_at:appearance_end if appearance_end > 0 else appearance_at + 12000]
+for feature in ("baseThemeChoices", "Тема и цвета", "Текст", "Чаты", "Фон", "Нижняя панель", "Мои темы", "RESET_APPEARANCE"):
+    if feature not in appearance_block:
+        raise SystemExit(f"Appearance screen is missing its real control: {feature}")
+for editor_route in ('"edit_colors"', '"edit_text"', '"edit_chats"', '"edit_background"', '"edit_navigation"', '"saved_themes"'):
+    if editor_route not in customization_text and editor_route not in appearance_text:
+        raise SystemExit(f"Appearance control is missing its editor route: {editor_route}")
+for behavior in ("savedThemes.size() < 12", "Открыть тему из файла", "Сохранить в файл", "Переименовать", "Удалить тему", "applyVisualDraft", "appearanceValidate = visualDraft.validate()"):
+    if behavior not in customization_text:
+        raise SystemExit(f"Saved-theme or visual-draft workflow is missing: {behavior}")
+settings_at = vk_settings_text.find("vkSettingsScreen$lambda$14(")
+settings_end = vk_settings_text.find("\\n    /* JADX INFO", settings_at)
+settings_block = vk_settings_text[settings_at:settings_end if settings_end > 0 else settings_at + 14000]
+for feature in ("NotificationSettingsKt.pauseRow", "Уведомления", "Профиль и приватность", "Записи на стене", "Приватность", "Чёрный список", "Аккаунты", "Оформление", "Нижнее меню", "Запуск и разрешения", "О приложении", "Помощь"):
+    if feature not in settings_block:
+        raise SystemExit(f"General settings screen is missing its real section/action: {feature}")
+
+# FAQ guidance must use YAGODKA's actual account and appearance routes, not stale VKCat labels.
+help_smali = Path("reconstruction/yagodka-next/apktool/smali_classes2/app/vkcat/next/ui/VkAppPreferencesKt.smali")
+if not help_smali.is_file():
+    raise SystemExit("FAQ smali source is missing")
+help_smali_text = help_smali.read_text(encoding="utf-8")
+for obsolete in ("Настройки VKCat", "Настройки ВКонтакте"):
+    encoded = obsolete.encode("unicode_escape").decode("ascii")
+    if encoded in help_smali_text:
+        raise SystemExit(f"FAQ still contains obsolete navigation branding/instructions: {obsolete}")
+for current in ("Настройки приложения", "Внешний вид", "YAGODKA NEXT"):
+    encoded = current.encode("unicode_escape").decode("ascii")
+    if encoded not in help_smali_text:
+        raise SystemExit(f"FAQ does not contain updated YAGODKA navigation guidance: {current}")
 # Validate that cache controls and diagnostics are backed by existing local mechanisms.
 cache_source = Path("reconstruction/yagodka-next/jadx/sources/app/vkcat/next/ui/LiveCacheScreen.java")
 if not cache_source.is_file():
