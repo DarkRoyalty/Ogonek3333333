@@ -432,14 +432,13 @@ def _decode_security_fixtures() -> None:
     key = {"peer_id": 2000000001, "message_id": 7001, "kind": "CONVERSATION"}
     payload = encode(base_message, key, [{
         "type": "photo", "title": "Фото",
-        "url": "https://example.invalid/photo",
+        "url": "https://example.invalid/photo?label=abc",
     }])
     # A hostile database row can be crafted independently of the writer and
     # carry a valid CRC, so decoder-side URL checks are mandatory too.
-    hostile = payload.replace(
-        b"https://example.invalid/photo",
-        b"https://example.invalid/photo?token=must-not-be-accepted",
-    )
+    # Replace an innocuous parameter name with a credential-like one without
+    # changing any encoded length fields.
+    hostile = payload.replace(b"label", b"token", 1)
     hostile_body = hostile[:-4]
     hostile = hostile_body + _U32.pack(zlib.crc32(hostile_body) & 0xFFFFFFFF)
     try:
