@@ -274,11 +274,19 @@ cache_load_methods = r"""
 .end method
 
 .method public final deliverDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Lkotlin/jvm/functions/Function1;[B)V
-    .locals 2
+    .locals 4
     const/4 v0, 0x0
     invoke-direct {p0, p1, v0}, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->isCurrent(Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Z)Z
     move-result v0
     if-eqz v0, :deliver_done
+    iget-object v1, p0, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->currentState:Lapp/vkcat/next/domain/history/HistoryCacheState;
+    if-eqz v1, :deliver_done
+    invoke-virtual {v1}, Lapp/vkcat/next/domain/history/HistoryCacheState;->getSettings()Lapp/vkcat/next/domain/history/HistorySettings;
+    move-result-object v2
+    if-eqz v2, :deliver_done
+    invoke-virtual {v2}, Lapp/vkcat/next/domain/history/HistorySettings;->getSaveDeleted()Z
+    move-result v3
+    if-eqz v3, :deliver_done
     invoke-interface {p2, p3}, Lkotlin/jvm/functions/Function1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
     :deliver_done
     return-void
