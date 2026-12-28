@@ -109,14 +109,14 @@ The local key is `ReceivedMessageKey(peerId, messageId, kind)`; `kind` is either
 
 ## Legacy text snapshot compatibility
 
-The APK patcher previously wrote a deliberately narrower `YGTX` v1 payload for text-only messages with no attachments. New captures use YDSN v2. This is separate from the future full-message `YDSN` v2 format above.
+The APK patcher previously wrote a deliberately narrower `YGTX` v1 payload for text-only messages with no attachments. New captures use YDSN v2. This is a legacy compatibility format and is no longer written by the current capture path.
 
 - Bytes 0..3: ASCII `YGTX`.
 - Byte 4: version `1`.
 - Remaining bytes: the complete message text encoded as UTF-8.
 - The capture path rejects deleted/unavailable/incomplete messages, messages not marked as loaded history, messages with unknown direction, empty text, text larger than the storage bound, and every message containing one or more attachments.
 - The database row's `attachment_count` is therefore always zero for this interim path.
-- Readback checks the envelope magic/version, current holder-to-message identity, deleted/unavailable flags, and relies on the existing worker bridge to reject stale account/cache generations before delivering bytes.
+- Readback checks the envelope magic/version and current holder-to-message identity. The worker bridge rejects stale account/cache generations before delivering bytes.
 - The callback retains this format as a backward-compatible fallback. It restores only the text view and never reconstructs attachments. New YDSN v2 payloads are decoded into a complete `VkMessage` and replace the immutable timeline item at the same adapter position, subject to the holder identity guard.
 
 ## Runtime integration and current limitations
@@ -126,7 +126,7 @@ The APK patcher previously wrote a deliberately narrower `YGTX` v1 payload for t
 - On readback, the callback verifies the holder still contains the same deleted message, decodes YDSN v2 against the exact peer/message/key-kind tuple, and asks the conversation page to replace that timeline item in place. The restored model is a local reconstructed copy; it does not undelete anything on VK servers.
 - YDSN v2 supports only photo and document attachments. Music, video, stickers, voice, location, poll, nested replies/forwards, actions, and keyboards are intentionally rejected. A photo must have at least one usable preview/full URL. Attachment URLs are restricted to HTTP(S) and credential-like query keys are rejected; opaque attachment references use a conservative identifier allow-list.
 - Messages not marked `fromHistoryPage`, with incomplete text or unknown direction, are not captured by this path. Such rows remain outside deleted-message restoration until their provenance/metadata is available.
-- Legacy YGTX rows remain readable, but new YDSN writes do not overwrite existing snapshots because persistence uses `INSERT OR IGNORE`. Existing YGTX entries for the same key can therefore remain until retention expiry; migration/replacement policy is still outstanding.
+- Legacy YGTX rows remain readable. The SQLite upsert now upgrades a row only when its stored snapshot version is older than the incoming version: YGTX v1 is upgraded to YDSN v2, while an existing YDSN v2 first capture is preserved on repeated RecyclerView binds.
 - This integration is source-level only at this point. No Gradle/APK build, static validator, unit test, or device test has been run, so DEX packaging, reflection signatures, and end-to-end rendering remain unverified.
 
 ## Reconstruction and identity
