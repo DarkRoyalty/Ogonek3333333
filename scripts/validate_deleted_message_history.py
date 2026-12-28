@@ -95,7 +95,7 @@ for token in (
     "0x47",
     "0x54",
     "0x58",
-    ".method public <init>(Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;)V",
+    ".method public constructor <init>(Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;)V",
     "StandardCharsets;->UTF_8",
     "getBindingAdapterPosition()I",
     "ChatHolder;->getBoundMessage",
