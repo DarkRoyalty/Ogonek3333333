@@ -51,7 +51,6 @@ public final class DeletedAttachmentMediaCache {
             if(live==null || key==null || message==null || context==null) return;
             String account=account(live);
             if(account==null || account.length()==0 || DISABLED_ACCOUNTS.contains(account)) return;
-            activeAccount=account;
             File root=new File((File)invoke(context,"getNoBackupFilesDir"),"yagodka_deleted_media/"+sha256(account));
             if(!root.exists() && !root.mkdirs()) return;
             long peer=number(key,"getPeerId"), messageId=number(key,"getMessageId");
@@ -298,6 +297,7 @@ public final class DeletedAttachmentMediaCache {
             final Object context=field(page,"host").get(page);
             final File root=new File((File)invoke(context,"getNoBackupFilesDir"),"yagodka_deleted_media/"+sha256(account));
             if(!DISABLED_ACCOUNTS.add(account)) return;
+            generationFor(account).incrementAndGet();
             String prefix=account+"\\n";
             for(String key:new ArrayList<String>(URL_FILES.keySet())) {
                 if(key.startsWith(prefix)) URL_FILES.remove(key);
