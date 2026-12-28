@@ -21,9 +21,9 @@ groups = [
         ("Диагностика", "Проверка состояния приложения и основных компонентов", "REPORT", "diagnostics"),
         ("Кэш", "История сообщений и сроки локального хранения", "CACHE", "cache"),
         ("Техподдержка", "Диагностика и подготовка безопасного отчёта для обращения", "REPORT", "diagnostics"),
-        ("Мессенджер", "Написать в чат или получить новый адрес", "CHAT", "chats"),
+        ("Мессенджер", "Открыть список диалогов и переписку", "CHAT", "chats"),
         ("Связь", "Сетевые параметры и состояние соединения", "LINK", "network"),
-        ("Настройки", "Общие, уведомления, язык и тема", "SETTINGS", "vk_settings"),
+        ("Настройки", "Уведомления, профиль и параметры приложения", "SETTINGS", "vk_settings"),
         ("Конфиг", "Подключённые сервисы и интеграции", "LOCK", "integrations"),
         ("Приватность", "Настройки видимости и конфиденциальности аккаунта VK", "LOCK", "vk_privacy"),
         ("Чёрный список", "Просмотр и управление заблокированными профилями", "PEOPLE", "vk_blocked"),
@@ -33,7 +33,7 @@ groups = [
         ("Начать заново/Сменить профиль", "Выбрать другой сохранённый аккаунт", "PEOPLE", "accounts"),
         ("Сменить регион", "Язык приложения в Android 13+; регион устройства — в настройках системы", "HOME", "android_locale"),
         ("Новая версия и чат", "Сведения о версии и проекте", "BELL", "vk_about"),
-        ("Информация", "Версия, лицензия и данные", "LOCK", "vk_about"),
+        ("Информация", "Разрешения и сведения об установленном приложении", "LOCK", "android_app_info"),
     ]),
 ]
 
@@ -72,6 +72,10 @@ for group, rows in groups:
                     "    new-instance v14, Lapp/vkcat/next/yagodka/voice/RegionSettingsAction;",
                     "    invoke-direct {v14, v0}, Lapp/vkcat/next/yagodka/voice/RegionSettingsAction;-><init>(Landroid/content/Context;)V",
                 ] if title == "Сменить регион" else
+                [
+                    "    new-instance v14, Lapp/vkcat/next/yagodka/voice/AppInfoSettingsAction;",
+                    "    invoke-direct {v14, v0}, Lapp/vkcat/next/yagodka/voice/AppInfoSettingsAction;-><init>(Landroid/content/Context;)V",
+                ] if title == "Информация" else
                 [
                     "    new-instance v14, Lapp/vkcat/next/ui/YagodkaSettingsRouteAction;",
                     f'    const-string v15, "{route}"',
