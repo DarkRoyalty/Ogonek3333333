@@ -54,6 +54,8 @@ for forbidden in ("audio.get", "video.get", "access_token", "Cookie", "Authoriza
 required_workflow = (
     "javac --release 8",
     "DeletedSnapshotArchiveReader.java",
+    "DeletedAttachmentMediaCache.java",
+    "patch_deleted_attachment_media.py",
     "work/deleted-message-runtime.jar",
     "com.android.tools.r8.D8",
 )
@@ -70,9 +72,19 @@ if "DeletedSnapshotArchiveReader;->markDeleted" not in patch:
     raise SystemExit("Deleted tombstones are not persisted for later reinsertion.")
 if "DeletedSnapshotArchiveReader;->restore" not in patch:
     raise SystemExit("Missing-row archive reinsertion is not wired to conversation refresh.")
+if "DeletedAttachmentMediaCache;->register" not in patch:
+    raise SystemExit("Local attachment media capture is not connected to chat snapshots.")
+media = repo / "deleted-message-runtime/src/app/vkcat/next/deleted/DeletedAttachmentMediaCache.java"
+media_text = media.read_text(encoding="utf-8")
+for token in ("setInstanceFollowRedirects(false)", "MAX_ATTACHMENT", "MAX_MESSAGE", "publicHost(url.getHost())", "bindCachedImage"):
+    if token not in media_text:
+        raise SystemExit(f"Local media cache is missing: {token}")
+if "DeletedAttachmentMediaCache;->bindCachedImage" not in (repo / "scripts/patch_deleted_attachment_media.py").read_text(encoding="utf-8"):
+    raise SystemExit("RemoteImages does not have the local media fallback hook.")
 archive = repo / "deleted-message-runtime/src/app/vkcat/next/deleted/DeletedSnapshotArchiveReader.java"
 archive_text = archive.read_text(encoding="utf-8")
 for token in ("INNER JOIN deleted_message_marks", "notifyItemInserted", "getDeclaredMethod(\"active\")", "account.equals(account(live))"):
+
     if token not in archive_text:
         raise SystemExit(f"Deleted-row archive is missing: {token}")
 print("YDSN v3 codec, tombstone archive, and chat reinsertion are wired for APK packaging.")
