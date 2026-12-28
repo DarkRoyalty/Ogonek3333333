@@ -12,6 +12,7 @@ ROOT = Path(sys.argv[1]).resolve()
 INLINE = ROOT / "smali_classes2/app/vkcat/next/recording/InlineRecorder.smali"
 SESSION = ROOT / "smali/app/vkcat/next/domain/recording/RecordingSession.smali"
 SOURCE = ROOT.parent / "jadx/sources/app/vkcat/next"
+ADAPTER = ROOT / "smali_classes2/app/vkcat/next/recording/NativeRecordingAdapter.smali"
 
 def read(path: Path) -> str:
     if not path.is_file():
@@ -23,6 +24,44 @@ def write(path: Path, content: str) -> None:
 
 inline = read(INLINE)
 session = read(SESSION)
+
+# Route MIC starts through the same Voice Studio recorder/DSP pipeline. The
+# reconstructed adapter already routes finish/cancel through the bridge; the
+# original APK's start() still used the legacy MediaRecorder path.
+adapter = read(ADAPTER)
+start_anchor = """    :cond_2
+    const/4 v0, 0x0
+
+    :goto_1
+    move v7, v0
+
+    .line 86
+"""
+start_replacement = """    :cond_2
+    const/4 v0, 0x0
+
+    :goto_1
+    move v7, v0
+
+    # MIC uses Voice Studio's PCM -> DSP -> Opus recorder; video stays native.
+    sget-object v0, Lapp/vkcat/next/domain/recording/RecordingKind;->MIC:Lapp/vkcat/next/domain/recording/RecordingKind;
+    if-ne p1, v0, :voice_studio_legacy_start
+    move-object v0, p0
+    move v3, v7
+    move-object v4, p2
+    move-object v5, p4
+    invoke-static/range {v0 .. v5}, Lapp/vkcat/next/yagodka/voice/VoiceStudioRecordingBridge;->start(Ljava/lang/Object;JZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)V
+    return-void
+
+    :voice_studio_legacy_start
+    .line 86
+"""
+if "VoiceStudioRecordingBridge;->start(" not in adapter:
+    if adapter.count(start_anchor) != 1:
+        raise SystemExit(f"NativeRecordingAdapter MIC-start anchor must occur once, found {adapter.count(start_anchor)}")
+    adapter = adapter.replace(start_anchor, start_replacement, 1)
+write(ADAPTER, adapter)
+
 
 old_permission_message = '''    const-string p1, "\\u041c\\u0438\\u043a\\u0440\\u043e\\u0444\\u043e\\u043d \\u0434\\u043e\\u0441\\u0442\\u0443\\u043f\\u0435\\u043d. \\u0423\\u0434\\u0435\\u0440\\u0436\\u0438\\u0432\\u0430\\u0439\\u0442\\u0435 \\u043a\\u043d\\u043e\\u043f\\u043a\\u0443 \\u0434\\u043b\\u044f \\u0437\\u0430\\u043f\\u0438\\u0441\\u0438."
 
@@ -147,6 +186,7 @@ for required in (
     if required not in adapter_text:
         raise SystemExit(f"Shared Voice Studio chat pipeline hook is missing: {required}")
 
+print("Chat MIC start/finish/cancel are routed through the shared Voice Studio recorder.")
 print("Chat microphone permission resume is patched.")
 print("MIC permission grant now starts a locked recording through VoiceStudioRecordingBridge.")
 print("Chat capture continues to use saved Voice Studio DSP preferences.")
