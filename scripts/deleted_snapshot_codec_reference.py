@@ -365,6 +365,26 @@ def _self_test() -> None:
         pass
     else:
         raise SnapshotError("corrupt CRC fixture was accepted")
+    credential_url = dict(base, attachment_types=["photo"])
+    try:
+        encode(credential_url, key, [{
+            "type": "photo", "title": "Фото",
+            "url": "https://example.invalid/photo?access_key=do-not-store",
+        }])
+    except SnapshotError:
+        pass
+    else:
+        raise SnapshotError("credential-like attachment URL was accepted")
+    unsafe_url = dict(base, attachment_types=["doc"])
+    try:
+        encode(unsafe_url, key, [{
+            "type": "doc", "title": "Документ",
+            "url": "javascript:alert(1)",
+        }])
+    except SnapshotError:
+        pass
+    else:
+        raise SnapshotError("non-HTTP attachment URL was accepted")
     unsupported = dict(base, attachment_types=["audio"])
     try:
         encode(unsupported, key, [{"type": "audio", "title": "audio"}])
