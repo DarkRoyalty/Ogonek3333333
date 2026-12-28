@@ -15,16 +15,16 @@ if end < 0:
 method = source[start:end]
 
 capture = """    :goto_e
-    move-object v15, v6
+    move-object v14, v6
 
     iget-wide v6, p0, Lapp/vkcat/next/ui/ChatStickerPanel;->selectedPack:J"""
 regular = """    :favorites_regular_pack
-    check-cast v15, Lapp/vkcat/next/domain/stickers/ChatStickerPack;
+    check-cast v14, Lapp/vkcat/next/domain/stickers/ChatStickerPack;
 
-    if-eqz v15, :cond_18
+    if-eqz v14, :cond_18
 
     .line 118
-    invoke-virtual {v15}, Lapp/vkcat/next/domain/stickers/ChatStickerPack;->getStickers()Ljava/util/List;"""
+    invoke-virtual {v14}, Lapp/vkcat/next/domain/stickers/ChatStickerPack;->getStickers()Ljava/util/List;"""
 
 if (
     "    .locals 16\n" in method
@@ -57,4 +57,4 @@ method = method.replace(needle, regular, 1)
 
 source = source[:start] + method + source[end:]
 path.write_text(source, encoding="utf-8")
-print("Preserved selected ChatStickerPack in v15 before v6 is reused by Favorites selection logic.")
+print("Preserved selected ChatStickerPack in v14 before v6 is reused by Favorites selection logic.")
