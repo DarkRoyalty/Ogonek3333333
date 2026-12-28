@@ -114,7 +114,28 @@ cache_methods = cache_methods.replace(
     move v5, p6
     move-wide v6, p7
     move v8, p9
-    invoke-virtual/range {v0 .. v8}, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;->saveDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)V"""
+    invoke-virtual/range {v0 .. v8}, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;->saveDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)V
+    iget-object v0, p0, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->currentState:Lapp/vkcat/next/domain/history/HistoryCacheState;
+    if-eqz v0, :write_retention_done
+    invoke-virtual {v0}, Lapp/vkcat/next/domain/history/HistoryCacheState;->getSettings()Lapp/vkcat/next/domain/history/HistorySettings;
+    move-result-object v1
+    if-eqz v1, :write_retention_done
+    invoke-virtual {v1}, Lapp/vkcat/next/domain/history/HistorySettings;->getRetention()Lapp/vkcat/next/domain/history/HistoryRetention;
+    move-result-object v1
+    if-eqz v1, :write_retention_done
+    iget-object v2, p0, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->now:Lkotlin/jvm/functions/Function0;
+    invoke-interface {v2}, Lkotlin/jvm/functions/Function0;->invoke()Ljava/lang/Object;
+    move-result-object v2
+    check-cast v2, Ljava/lang/Number;
+    invoke-virtual {v2}, Ljava/lang/Number;->longValue()J
+    move-result-wide v2
+    invoke-virtual {v1, v2, v3}, Lapp/vkcat/next/domain/history/HistoryRetention;->cutoff(J)J
+    move-result-wide v1
+    iget-object v5, p0, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->disk:Lapp/vkcat/next/domain/history/ReceivedHistoryDisk;
+    if-eqz v5, :write_retention_done
+    check-cast v5, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;
+    invoke-virtual {v5, v1, v2}, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;->pruneDeletedSnapshots(J)V
+    :write_retention_done"""
 )
 
 closure = r""".class public final Lapp/vkcat/next/domain/history/DeletedSnapshotWrite;
