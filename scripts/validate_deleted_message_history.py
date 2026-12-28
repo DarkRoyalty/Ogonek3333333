@@ -114,6 +114,11 @@ for token in (
     "getUnavailable()Z",
     "chat-message-body",
     "Ljava/lang/String;-><init>([BIILjava/nio/charset/Charset;)V",
+    "const v6, 0x40000",
+    "if-gt v0, v6, :snapshot_done",
+    "Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z",
+    "getDeleted()Z",
+    "getUnavailable()Z",
 ):
     if token not in snapshot_callback_text:
         raise SystemExit(f"Deleted snapshot text callback is missing required behavior: {token}")
