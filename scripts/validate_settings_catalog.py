@@ -41,7 +41,7 @@ missing_symbols = sorted({icon for _, _, icon, _ in rows} - available_symbols)
 if missing_symbols:
     raise SystemExit("Unknown settings icons: " + ", ".join(missing_symbols))
 main_activity = Path("reconstruction/yagodka-next/apktool/smali_classes2/app/vkcat/next/ui/MainActivity.smali").read_text(encoding="utf-8")
-declared_routes = set(re.findall(r'const-string(?:/jumbo)?\\s+\\w+,\\s+"([^"]+)"', main_activity))
+declared_routes = set(re.findall(r'const-string(?:/jumbo)?\s+\w+,\s+"([^"]+)"', main_activity))
 missing_routes = sorted({route for _, _, _, route in rows[1:]} - declared_routes)
 if missing_routes:
     raise SystemExit("Settings rows point to routes not declared by MainActivity: " + ", ".join(missing_routes))
