@@ -6,8 +6,11 @@ import sys
 ROOT = Path(sys.argv[1]).resolve()
 UI = ROOT / "smali_classes2/app/vkcat/next/ui"
 ADAPTER = UI / "LiveConversationPage$adapter$1.smali"
+PAGE = UI / "LiveConversationPage.smali"
 if not ADAPTER.is_file():
     raise SystemExit(f"Missing live conversation adapter: {ADAPTER}")
+if not PAGE.is_file():
+    raise SystemExit(f"Missing live conversation page: {PAGE}")
 
 ui_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistoryUi;
 .super Ljava/lang/Object;
@@ -190,5 +193,96 @@ if marker not in adapter:
 
 (UI / "DeletedMessageHistoryUi.smali").write_text(ui_smali, encoding="utf-8")
 (UI / "DeletedMessageHistoryUi$Callback.smali").write_text(callback_smali, encoding="utf-8")
+
+page = PAGE.read_text(encoding="utf-8")
+field_anchor = ".field private final live:Lapp/vkcat/next/network/LiveMessagesController;"
+if "historyCaptureEnabled:Z" not in page:
+    if page.count(field_anchor) != 1:
+        raise SystemExit("Expected one LiveConversationPage live-controller field.")
+    page = page.replace(field_anchor, field_anchor + "\n.field private historyCaptureEnabled:Z", 1)
+
+refresh_method = ".method private final refreshHistorySurfaces()V\n    .locals 3"
+if "YAGODKA_DELETED_HISTORY_ROW_REFRESH" not in page:
+    if page.count(refresh_method) != 1:
+        raise SystemExit("Expected one refreshHistorySurfaces method.")
+    page = page.replace(refresh_method, refresh_method.replace(".locals 3", ".locals 8"), 1)
+    refresh_anchor = """    :cond_4
+    return-void
+.end method
+
+.method private static final refreshOutbox$lambda$115"""
+    refresh_insert = """    :cond_4
+    # YAGODKA_DELETED_HISTORY_ROW_REFRESH
+    invoke-direct {p0}, Lapp/vkcat/next/ui/LiveConversationPage;->active()Z
+    move-result v0
+    if-eqz v0, :yagodka_history_inactive
+
+    iget-object v0, p0, Lapp/vkcat/next/ui/LiveConversationPage;->adapter:Lapp/vkcat/next/ui/LiveConversationPage$adapter$1;
+    if-eqz v0, :yagodka_history_capture
+    invoke-virtual {v0}, Landroidx/recyclerview/widget/RecyclerView$Adapter;->getItemCount()I
+    move-result v1
+    if-lez v1, :yagodka_history_capture
+    const/4 v2, 0x0
+    invoke-virtual {v0, v2, v1}, Landroidx/recyclerview/widget/RecyclerView$Adapter;->notifyItemRangeChanged(II)V
+
+    :yagodka_history_capture
+    iget-object v0, p0, Lapp/vkcat/next/ui/LiveConversationPage;->live:Lapp/vkcat/next/network/LiveMessagesController;
+    invoke-virtual {v0}, Lapp/vkcat/next/network/LiveMessagesController;->getReceivedHistory()Lapp/vkcat/next/network/LiveReceivedHistory;
+    move-result-object v0
+    invoke-virtual {v0}, Lapp/vkcat/next/network/LiveReceivedHistory;->getState()Lapp/vkcat/next/domain/history/HistoryCacheState;
+    move-result-object v7
+    invoke-virtual {v7}, Lapp/vkcat/next/domain/history/HistoryCacheState;->getSettings()Lapp/vkcat/next/domain/history/HistorySettings;
+    move-result-object v1
+    invoke-virtual {v1}, Lapp/vkcat/next/domain/history/HistorySettings;->getSaveDeleted()Z
+    move-result v1
+    if-eqz v1, :yagodka_history_reset
+    invoke-virtual {v7}, Lapp/vkcat/next/domain/history/HistoryCacheState;->getReady()Z
+    move-result v1
+    if-eqz v1, :yagodka_history_reset
+    invoke-virtual {v7}, Lapp/vkcat/next/domain/history/HistoryCacheState;->getAccountActive()Z
+    move-result v1
+    if-eqz v1, :yagodka_history_reset
+    invoke-virtual {v7}, Lapp/vkcat/next/domain/history/HistoryCacheState;->getStorageFailed()Z
+    move-result v1
+    if-nez v1, :yagodka_history_reset
+    iget-boolean v1, p0, Lapp/vkcat/next/ui/LiveConversationPage;->historyCaptureEnabled:Z
+    if-nez v1, :yagodka_history_done
+
+    invoke-virtual {v0}, Lapp/vkcat/next/network/LiveReceivedHistory;->capture()Lapp/vkcat/next/domain/history/HistoryTicket;
+    move-result-object v1
+    if-eqz v1, :yagodka_history_done
+    const/4 v2, 0x1
+    iput-boolean v2, p0, Lapp/vkcat/next/ui/LiveConversationPage;->historyCaptureEnabled:Z
+    iget-object v2, p0, Lapp/vkcat/next/ui/LiveConversationPage;->live:Lapp/vkcat/next/network/LiveMessagesController;
+    invoke-virtual {v2}, Lapp/vkcat/next/network/LiveMessagesController;->getMessages()Ljava/util/List;
+    move-result-object v2
+    const/4 v3, 0x1
+    const/4 v4, 0x0
+    const/16 v5, 0x8
+    const/4 v6, 0x0
+    invoke-static/range {v0 .. v6}, Lapp/vkcat/next/network/LiveReceivedHistory;->receiveMessages$default(Lapp/vkcat/next/network/LiveReceivedHistory;Lapp/vkcat/next/domain/history/HistoryTicket;Ljava/util/List;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Z
+    goto :yagodka_history_done
+
+    :yagodka_history_reset
+    const/4 v1, 0x0
+    iput-boolean v1, p0, Lapp/vkcat/next/ui/LiveConversationPage;->historyCaptureEnabled:Z
+    goto :yagodka_history_done
+
+    :yagodka_history_inactive
+    const/4 v1, 0x0
+    iput-boolean v1, p0, Lapp/vkcat/next/ui/LiveConversationPage;->historyCaptureEnabled:Z
+
+    :yagodka_history_done
+    return-void
+.end method
+
+.method private static final refreshOutbox$lambda$115"""
+    if page.count(refresh_anchor) != 1:
+        raise SystemExit("Expected one end of refreshHistorySurfaces method.")
+    page = page.replace(refresh_anchor, refresh_insert, 1)
+PAGE.write_text(page, encoding="utf-8")
+
 print("Installed deleted-message inline history bridge into the real chat adapter.")
 print("The existing save-deleted setting gates the badge and asynchronous text restoration.")
+print("Enabling the setting also snapshots the already-loaded conversation messages through the existing history receiver.")
+print("History policy changes rebind the visible rows so enabling/disabling takes effect immediately.")
