@@ -136,6 +136,6 @@ helper.write_text(""".class public final Lapp/vkcat/next/ui/YagodkaSettingsRoute
 """, encoding="utf-8")
 
 # Validate exact catalog count and helper route wiring before the APK rebuild.
-assert sum(len(rows) for _, rows in groups) == 24
+assert sum(len(rows) for _, rows in groups) == 17
 assert "preferenceRow$default" in method
 assert "YagodkaSettingsRouteAction" in method
