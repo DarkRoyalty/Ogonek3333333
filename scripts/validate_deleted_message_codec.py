@@ -94,4 +94,19 @@ for token in ("INNER JOIN deleted_message_marks", "notifyItemInserted", "getDecl
 
     if token not in archive_text:
         raise SystemExit(f"Deleted-row archive is missing: {token}")
-print("YDSN v3 codec, tombstone archive, and chat reinsertion are wired for APK packaging.")
+decoded = repo / "work/decoded"
+smali_checks = (
+    (decoded / "smali_classes2/app/vkcat/next/network/RemoteImages.smali",
+     "yagodka_deleted_media_local_fallback_v1", "DeletedAttachmentMediaCache;->bindCachedImage"),
+    (decoded / "smali_classes2/app/vkcat/next/ui/ChatDocumentFiles.smali",
+     "yagodka_deleted_media_document_fallback_v1", "DeletedAttachmentMediaCache;->copyLocalDocument"),
+    (decoded / "smali_classes2/app/vkcat/next/voice/VoiceMediaUrl$Companion.smali",
+     "yagodka_deleted_media_voice_fallback_v1", "DeletedAttachmentMediaCache;->localFile"),
+)
+for path, marker, call in smali_checks:
+    if not path.is_file():
+        raise SystemExit(f"Missing patched media renderer: {path}")
+    smali = path.read_text(encoding="utf-8")
+    if marker not in smali or call not in smali:
+        raise SystemExit(f"Local media fallback is not installed in {path.name}.")
+print("YDSN v3 codec, tombstone archive, local media, and chat reinsertion are wired for APK packaging.")
