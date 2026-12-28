@@ -69,6 +69,7 @@ render_targets = {
     "vk_help": r'const-string\s+\w+,\s+"vk_help"[\s\S]{0,500}?VkAppPreferencesKt;->vkHelpScreen\(',
     "vk_about": r'const-string\s+\w+,\s+"vk_about"[\s\S]{0,500}?VkSettingsKt;->vkAboutScreen\(',
     "accounts": r'const-string\s+\w+,\s+"accounts"[\s\S]{0,500}?SavedAccountScreenKt;->savedAccountsScreen\(',
+    "integrations": r'const-string\s+\w+,\s+"integrations"[\s\S]{0,500}?AndroidIntegrationScreensKt;->integrationScreen\(',
 }
 for route, pattern in render_targets.items():
     if route in {row[3] for row in rows[1:]} and not re.search(pattern, render_block):
@@ -77,6 +78,9 @@ if "integrations" in {row[3] for row in rows[1:]}:
     integration_branch = main_activity.find('const-string v2, "integrations"', render_start, render_end)
     if integration_branch < 0 or "AndroidIntegrationScreensKt;->integrationScreen" not in main_activity[integration_branch:render_end]:
         raise SystemExit("Config row does not reach the existing integrations settings screen")
+    integration_source = Path("reconstruction/yagodka-next/jadx/sources/app/vkcat/next/ui/AndroidIntegrationScreensKt.java")
+    if not integration_source.is_file() or "integrationPreferences.setMiniApps" not in integration_source.read_text(encoding="utf-8"):
+        raise SystemExit("Integrations screen does not persist its mini-app setting")
 required_route_map = {
     "Диагностика": "diagnostics",
     "Кэш": "cache",
