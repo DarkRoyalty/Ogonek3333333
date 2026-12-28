@@ -20,7 +20,10 @@ required_java = (
     "private static final int VERSION = 3",
     "version != 2 && version != VERSION",
     '"sticker".equals(type)',
+    '"ugc_sticker".equals(type)',
     '"audio_message".equals(type)',
+    '"AGE_18".equals(state)',
+    "safeUgcSticker",
     "writeVoiceMetadata",
     "readVoiceMetadata",
     "StickerImageContext",
@@ -76,7 +79,7 @@ if "DeletedAttachmentMediaCache;->register" not in patch:
     raise SystemExit("Local attachment media capture is not connected to chat snapshots.")
 media = repo / "deleted-message-runtime/src/app/vkcat/next/deleted/DeletedAttachmentMediaCache.java"
 media_text = media.read_text(encoding="utf-8")
-for token in ("setInstanceFollowRedirects(false)", "MAX_ATTACHMENT", "MAX_MESSAGE", "publicHost(url.getHost())", "bindCachedImage", "copyLocalDocument", "localFile"):
+for token in ("setInstanceFollowRedirects(false)", "MAX_ATTACHMENT", "MAX_MESSAGE", "publicHost(url.getHost())", "bindCachedImage", "copyLocalDocument", "localFile", "clearAccount", "DISABLED_ACCOUNTS"):
     if token not in media_text:
         raise SystemExit(f"Local media cache is missing: {token}")
 media_patcher = (repo / "scripts/patch_deleted_attachment_media.py").read_text(encoding="utf-8")
