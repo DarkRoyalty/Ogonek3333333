@@ -8,9 +8,9 @@ import java.util.*;
 import java.util.zip.CRC32;
 
 /**
- * Runtime YDSN v2 codec. Reflection keeps this helper independent from the
- * decompiled app classes at javac time; constructors/getters are resolved
- * against the actual APK at runtime. Unsupported message shapes fail closed.
+ * Runtime YDSN v3 codec with backward-compatible v2 decoding. Reflection keeps
+ * this helper independent from decompiled app classes at javac time; constructors
+ * and getters are resolved against the APK at runtime. Unsupported shapes fail closed.
  */
 public final class DeletedMessageSnapshotCodec {
     private static final byte[] MAGIC = new byte[]{'Y','D','S','N'};
