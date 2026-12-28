@@ -43,6 +43,8 @@ for token in (
         raise SystemExit(f"Deleted-message bridge is missing required behavior: {token}")
 if "YAGODKA_INCLUDE_OUTGOING_HISTORY" not in history_text:
     raise SystemExit("Received-history capture still excludes sent messages.")
+if "getOutgoing()Z" in bridge_text or "getOutgoing()Z" in callback_text:
+    raise SystemExit("The deleted-message row bridge must handle both sent and received messages.")
 for token in (
     "MessageHistoryAccess;->isCurrent",
     "MessageHistoryAccess;->visible",
