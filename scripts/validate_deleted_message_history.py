@@ -6,18 +6,28 @@ import sys
 ROOT = Path(sys.argv[1]).resolve()
 ui = ROOT / "smali_classes2/app/vkcat/next/ui"
 adapter = ui / "LiveConversationPage$adapter$1.smali"
+page = ui / "LiveConversationPage.smali"
 bridge = ui / "DeletedMessageHistoryUi.smali"
 callback = ui / "DeletedMessageHistoryUi$Callback.smali"
-for path in (adapter, bridge, callback):
+for path in (adapter, page, bridge, callback):
     if not path.is_file():
         raise SystemExit(f"Missing deleted-message integration output: {path}")
 
 adapter_text = adapter.read_text(encoding="utf-8")
+page_text = page.read_text(encoding="utf-8")
 bridge_text = bridge.read_text(encoding="utf-8")
 callback_text = callback.read_text(encoding="utf-8")
 
 if adapter_text.count("DeletedMessageHistoryUi;->bind(") != 1:
     raise SystemExit("The real conversation adapter must call the history bridge exactly once.")
+for token in (
+    "YAGODKA_DELETED_HISTORY_ROW_REFRESH",
+    "notifyItemRangeChanged(II)V",
+    "historyCaptureEnabled:Z",
+    "receiveMessages$default",
+):
+    if token not in page_text:
+        raise SystemExit(f"Conversation setting refresh/capture hook is missing: {token}")
 for token in (
     "getDeleted()Z",
     "getOutgoing()Z",
@@ -42,3 +52,4 @@ for token in (
 
 print("Inline deleted-message history integration is present in the real chat adapter.")
 print("The existing save-deleted policy gates the red badge and saved-text restoration.")
+print("Changing the setting refreshes chat rows and snapshots already-loaded messages locally.")
