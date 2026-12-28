@@ -42,7 +42,7 @@ public final class DeletedAttachmentMediaCache {
         try {
             if(live==null || !enabled(live)) return;
             String account=account(live);
-            if(account!=null) activeAccount=account;
+            if(account!=null && !DISABLED_ACCOUNTS.contains(account)) activeAccount=account;
         } catch(Throwable ignored) { }
     }
 
@@ -91,7 +91,7 @@ public final class DeletedAttachmentMediaCache {
             long peer,long messageId,int kind,int index,final String rawUrl,final String type) {
         if(!safeUrl(rawUrl)) return;
         if(DISABLED_ACCOUNTS.contains(account)) return;
-        final long accountGeneration=generationFor(account);
+        final long accountGeneration=generationFor(account).get();
         final String lookup=account+"\\n"+rawUrl;
         final String id=messageKey+":"+index+":"+sha256(rawUrl);
         final String messagePrefix=sha256(messageKey).substring(0,20);
