@@ -186,6 +186,46 @@ public final class DeletedAttachmentMediaCache {
         }
     }
 
+    public static File localFile(String rawUrl) {
+        try {
+            String account=activeAccount;
+            if(account==null || !safeUrl(rawUrl)) return null;
+            File file=URL_FILES.get(account+"\\n"+rawUrl);
+            return file!=null && file.isFile() && file.length()>0 ? file : null;
+        } catch(Throwable ignored) { return null; }
+    }
+
+    public static File copyLocalDocument(String rawUrl,File folder,String extension,String title) {
+        File source=localFile(rawUrl);
+        if(source==null || folder==null || source.length()>MAX_ATTACHMENT) return null;
+        try {
+            if(!folder.isDirectory() && !folder.mkdirs()) return null;
+            String ext=extension;
+            if(ext==null || ext.length()==0) {
+                ext=title==null?"":title.substring(title.lastIndexOf('.')+1).toLowerCase(Locale.ROOT);
+            }
+            if(ext==null || !ext.toLowerCase(Locale.ROOT).matches("[a-z0-9]{1,10}")) ext="bin";
+            File target=new File(folder,sha256(rawUrl)+"."+ext.toLowerCase(Locale.ROOT));
+            if(target.isFile() && target.length()==source.length()) return target;
+            FileInputStream input=new FileInputStream(source);
+            FileOutputStream output=new FileOutputStream(target);
+            try {
+                byte[] buffer=new byte[8192];
+                int read;
+                long total=0;
+                while((read=input.read(buffer))!=-1) {
+                    total+=read;
+                    if(total>MAX_ATTACHMENT) { target.delete(); return null; }
+                    output.write(buffer,0,read);
+                }
+                output.getFD().sync();
+            } finally {
+                try { input.close(); } finally { output.close(); }
+            }
+            return target.isFile() && target.length()>0 ? target : null;
+        } catch(Throwable ignored) { return null; }
+    }
+
     private static boolean safeUgc(Object attachment) throws Exception {
         Object ugc=value(attachment,"getUgcSticker");
         if(ugc==null) return false;
