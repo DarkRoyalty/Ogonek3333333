@@ -1,6 +1,7 @@
 package app.vkcat.next.deleted;
 
 import java.lang.reflect.*;
+import java.lang.ref.WeakReference;
 import java.util.*;
 
 /**
@@ -15,6 +16,10 @@ public final class DeletedSnapshotArchiveReader {
             Collections.synchronizedMap(new WeakHashMap<Object,Boolean>());
     private static final Set<String> MARK_PENDING =
             Collections.synchronizedSet(new HashSet<String>());
+    private static final Map<String,WeakReference<Object>> PAGE_BY_PEER =
+            new ConcurrentHashMap<String,WeakReference<Object>>();
+    private static final Map<Object,Boolean> RESTORE_AGAIN =
+            Collections.synchronizedMap(new WeakHashMap<Object,Boolean>());
 
     private DeletedSnapshotArchiveReader() {}
 
@@ -40,6 +45,13 @@ public final class DeletedSnapshotArchiveReader {
                     invoke(db,"execSQL",new Class<?>[]{String.class,Object[].class},sql,
                             new Object[]{Long.valueOf(peer),Long.valueOf(messageId),Integer.valueOf(kind),
                                     Long.valueOf(now),Long.valueOf(peer),Long.valueOf(messageId),Integer.valueOf(kind)});
+                    WeakReference<Object> pageRef=PAGE_BY_PEER.get(account+":"+peer);
+                    final Object page=pageRef==null?null:pageRef.get();
+                    if(page!=null) {
+                        postMain(new Runnable() {
+                            @Override public void run() { restore(page,live,peer); }
+                        });
+                    }
                 } catch (Throwable ignored) {
                 } finally {
                     MARK_PENDING.remove(marker);
@@ -50,14 +62,15 @@ public final class DeletedSnapshotArchiveReader {
 
     public static void restore(final Object page, final Object live, final long peer) {
         if (page == null || live == null || peer == 0 || !enabled(live)) return;
-        synchronized (RESTORE_PENDING) {
-            if (Boolean.TRUE.equals(RESTORE_PENDING.get(page))) return;
-            RESTORE_PENDING.put(page,Boolean.TRUE);
-        }
         final String account = account(live);
-        if (account == null) {
-            RESTORE_PENDING.remove(page);
-            return;
+        if (account == null) return;
+        PAGE_BY_PEER.put(account+":"+peer,new WeakReference<Object>(page));
+        synchronized (RESTORE_PENDING) {
+            if (Boolean.TRUE.equals(RESTORE_PENDING.get(page))) {
+                RESTORE_AGAIN.put(page,Boolean.TRUE);
+                return;
+            }
+            RESTORE_PENDING.put(page,Boolean.TRUE);
         }
         new Thread(new Runnable() {
             @Override public void run() {
@@ -102,6 +115,7 @@ public final class DeletedSnapshotArchiveReader {
                         } catch (Throwable ignored) {
                         } finally {
                             RESTORE_PENDING.remove(page);
+                            if(Boolean.TRUE.equals(RESTORE_AGAIN.remove(page))) restore(page,live,peer);
                         }
                     }
                     });
