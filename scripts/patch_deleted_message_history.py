@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""Wire the existing received-message history into deleted chat rows."""
+from pathlib import Path
+import sys
+
+ROOT = Path(sys.argv[1]).resolve()
+UI = ROOT / "smali_classes2/app/vkcat/next/ui"
+ADAPTER = UI / "LiveConversationPage$adapter$1.smali"
+if not ADAPTER.is_file():
+    raise SystemExit(f"Missing live conversation adapter: {ADAPTER}")
+
+ui_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistoryUi;
+.super Ljava/lang/Object;
+.source "DeletedMessageHistoryUi.kt"
+
+.method public static bind(Lapp/vkcat/next/network/LiveReceivedHistory;Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;)V
+    .locals 8
+
+    if-eqz p0, :return
+    if-eqz p1, :return
+    if-eqz p2, :return
+
+    invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getDeleted()Z
+    move-result v0
+    if-eqz v0, :return
+
+    invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getOutgoing()Z
+    move-result v0
+    if-nez v0, :return
+
+    invoke-static {p2}, Lapp/vkcat/next/network/LiveReceivedHistoryKt;->receivedMessageKey(Lapp/vkcat/next/domain/service/VkMessage;)Lapp/vkcat/next/domain/history/ReceivedMessageKey;
+    move-result-object v0
+    if-eqz v0, :return
+
+    invoke-virtual {p0}, Lapp/vkcat/next/network/LiveReceivedHistory;->getState()Lapp/vkcat/next/domain/history/HistoryCacheState;
+    move-result-object v1
+
+    sget-object v2, Lapp/vkcat/next/domain/history/MessageHistoryAccess;->INSTANCE:Lapp/vkcat/next/domain/history/MessageHistoryAccess$Companion;
+    const/4 v3, 0x1
+    invoke-virtual {v2, v1, v3}, Lapp/vkcat/next/domain/history/MessageHistoryAccess$Companion;->capture(Lapp/vkcat/next/domain/history/HistoryCacheState;Z)Lapp/vkcat/next/domain/history/MessageHistoryAccess;
+    move-result-object v2
+    if-eqz v2, :return
+
+    invoke-virtual {p1}, Lapp/vkcat/next/ui/ChatHolder;->getRow()Landroid/widget/LinearLayout;
+    move-result-object v3
+    const-string v4, "chat-bubble"
+    invoke-virtual {v3, v4}, Landroid/view/View;->findViewWithTag(Ljava/lang/Object;)Landroid/view/View;
+    move-result-object v3
+    if-eqz v3, :return
+
+    const-string v4, "yagodka-deleted-badge"
+    invoke-virtual {v3, v4}, Landroid/view/View;->findViewWithTag(Ljava/lang/Object;)Landroid/view/View;
+    move-result-object v4
+    if-nez v4, :history
+
+    new-instance v4, Landroid/widget/TextView;
+    invoke-virtual {v3}, Landroid/view/View;->getContext()Landroid/content/Context;
+    move-result-object v5
+    invoke-direct {v4, v5}, Landroid/widget/TextView;-><init>(Landroid/content/Context;)V
+
+    const-string v5, "yagodka-deleted-badge"
+    invoke-virtual {v4, v5}, Landroid/view/View;->setTag(Ljava/lang/Object;)V
+    const-string v5, "×"
+    invoke-virtual {v4, v5}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+    const v5, -0x10000
+    invoke-virtual {v4, v5}, Landroid/widget/TextView;->setTextColor(I)V
+    const/high16 v5, 0x41a00000    # 20.0f
+    invoke-virtual {v4, v5}, Landroid/widget/TextView;->setTextSize(F)V
+    const v5, 0x800005
+    invoke-virtual {v4, v5}, Landroid/widget/TextView;->setGravity(I)V
+
+    new-instance v5, Landroid/widget/LinearLayout$LayoutParams;
+    const/4 v6, -0x1
+    const/4 v7, -0x2
+    invoke-direct {v5, v6, v7}, Landroid/widget/LinearLayout$LayoutParams;-><init>(II)V
+    const v6, 0x800005
+    iput v6, v5, Landroid/widget/LinearLayout$LayoutParams;->gravity:I
+    invoke-virtual {v3, v4, v5}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+
+    :history
+    new-instance v3, Lapp/vkcat/next/ui/DeletedMessageHistoryUi$Callback;
+    invoke-direct {v3, p0, p1, p2, v2}, Lapp/vkcat/next/ui/DeletedMessageHistoryUi$Callback;-><init>(Lapp/vkcat/next/network/LiveReceivedHistory;Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;Lapp/vkcat/next/domain/history/MessageHistoryAccess;)V
+    invoke-virtual {p0, v0, v3}, Lapp/vkcat/next/network/LiveReceivedHistory;->history(Lapp/vkcat/next/domain/history/ReceivedMessageKey;Lkotlin/jvm/functions/Function1;)Z
+
+    :return
+    return-void
+.end method
+"""
+
+callback_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistoryUi$Callback;
+.super Ljava/lang/Object;
+.implements Lkotlin/jvm/functions/Function1;
+.source "DeletedMessageHistoryUi.kt"
+
+.field private final access:Lapp/vkcat/next/domain/history/MessageHistoryAccess;
+.field private final cache:Lapp/vkcat/next/network/LiveReceivedHistory;
+.field private final holder:Lapp/vkcat/next/ui/ChatHolder;
+.field private final message:Lapp/vkcat/next/domain/service/VkMessage;
+
+.method public constructor <init>(Lapp/vkcat/next/network/LiveReceivedHistory;Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;Lapp/vkcat/next/domain/history/MessageHistoryAccess;)V
+    .locals 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    iput-object p1, p0, Lapp/vkcat/next/ui/DeletedMessageHistoryUi$Callback;->cache:Lapp/vkcat/next/network/LiveReceivedHistory;
+    iput-object p2, p0, Lapp/vkcat/next/ui/DeletedMessageHistoryUi$Callback;->holder:Lapp/vkcat/next/ui/ChatHolder;
+    iput-object p3, p0, Lapp/vkcat/next/ui/DeletedMessageHistoryUi$Callback;->message:Lapp/vkcat/next/domain/service/VkMessage;
+    iput-object p4, p0, Lapp/vkcat/next/ui/DeletedMessageHistoryUi$Callback;->access:Lapp/vkcat/next/domain/history/MessageHistoryAccess;
+    return-void
+.end method
+
+.method public invoke(Ljava/lang/Object;)Ljava/lang/Object;
+    .locals 7
+
+    if-eqz p1, :done
+
+    iget-object v0, p0, Lapp/vkcat/next/ui/DeletedMessageHistoryUi$Callback;->holder:Lapp/vkcat/next/ui/ChatHolder;
+    invoke-virtual {v0}, Lapp/vkcat/next/ui/ChatHolder;->getBoundMessage()Lapp/vkcat/next/domain/service/VkMessage;
+    move-result-object v1
+    iget-object v2, p0, Lapp/vkcat/next/ui/DeletedMessageHistoryUi$Callback;->message:Lapp/vkcat/next/domain/service/VkMessage;
+    invoke-static {v1, v2}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
+    move-result v1
+    if-eqz v1, :done
+
+    invoke-virtual {v2}, Lapp/vkcat/next/domain/service/VkMessage;->getDeleted()Z
+    move-result v1
+    if-eqz v1, :done
+    invoke-virtual {v2}, Lapp/vkcat/next/domain/service/VkMessage;->getOutgoing()Z
+    move-result v1
+    if-nez v1, :done
+
+    iget-object v3, p0, Lapp/vkcat/next/ui/DeletedMessageHistoryUi$Callback;->cache:Lapp/vkcat/next/network/LiveReceivedHistory;
+    invoke-virtual {v3}, Lapp/vkcat/next/network/LiveReceivedHistory;->getState()Lapp/vkcat/next/domain/history/HistoryCacheState;
+    move-result-object v4
+    iget-object v5, p0, Lapp/vkcat/next/ui/DeletedMessageHistoryUi$Callback;->access:Lapp/vkcat/next/domain/history/MessageHistoryAccess;
+    invoke-virtual {v5, v4}, Lapp/vkcat/next/domain/history/MessageHistoryAccess;->isCurrent(Lapp/vkcat/next/domain/history/HistoryCacheState;)Z
+    move-result v1
+    if-eqz v1, :done
+
+    check-cast p1, Lapp/vkcat/next/domain/history/MessageHistory;
+    invoke-virtual {v5, p1, v4}, Lapp/vkcat/next/domain/history/MessageHistoryAccess;->visible(Lapp/vkcat/next/domain/history/MessageHistory;Lapp/vkcat/next/domain/history/HistoryCacheState;)Lapp/vkcat/next/domain/history/MessageHistory;
+    move-result-object v1
+    if-eqz v1, :done
+
+    invoke-virtual {v1}, Lapp/vkcat/next/domain/history/MessageHistory;->getCurrent()Lapp/vkcat/next/domain/history/ReceivedTextVersion;
+    move-result-object v2
+    invoke-virtual {v2}, Lapp/vkcat/next/domain/history/ReceivedTextVersion;->getText()Ljava/lang/String;
+    move-result-object v2
+    invoke-virtual {v2}, Ljava/lang/String;->length()I
+    move-result v1
+    if-lez v1, :done
+
+    invoke-virtual {v0}, Lapp/vkcat/next/ui/ChatHolder;->getRow()Landroid/widget/LinearLayout;
+    move-result-object v0
+    const-string v1, "chat-bubble"
+    invoke-virtual {v0, v1}, Landroid/view/View;->findViewWithTag(Ljava/lang/Object;)Landroid/view/View;
+    move-result-object v0
+    if-eqz v0, :done
+
+    const-string v1, "chat-message-body"
+    invoke-virtual {v0, v1}, Landroid/view/View;->findViewWithTag(Ljava/lang/Object;)Landroid/view/View;
+    move-result-object v0
+    if-eqz v0, :done
+    check-cast v0, Landroid/widget/TextView;
+    invoke-virtual {v0, v2}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+
+    :done
+    sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+    return-object v0
+.end method
+"""
+
+adapter = ADAPTER.read_text(encoding="utf-8")
+call = """    invoke-static/range {v7 .. v29}, Lapp/vkcat/next/ui/ChatMessageRowKt;->bindLiveMessageRow$default(Lapp/vkcat/next/ui/UiKit;Landroid/widget/LinearLayout;Lapp/vkcat/next/domain/service/VkMessage;Lapp/vkcat/next/domain/service/VkMessage;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function1;Ljava/lang/Long;Lkotlin/jvm/functions/Function2;Lapp/vkcat/next/ui/HiddenReplyLinks;Lapp/vkcat/next/ui/ChatSenderUpdates;ZZILjava/lang/Object;)V"""
+marker = "DeletedMessageHistoryUi;->bind("
+if marker not in adapter:
+    if adapter.count(call) != 1:
+        raise SystemExit(f"Expected one live chat row render call, found {adapter.count(call)}")
+    injected = call + """
+
+    # Restore a locally captured incoming message when its current row is deleted.
+    iget-object v3, v0, Lapp/vkcat/next/ui/LiveConversationPage$adapter$1;->this$0:Lapp/vkcat/next/ui/LiveConversationPage;
+    invoke-static {v3}, Lapp/vkcat/next/ui/LiveConversationPage;->access$getLive$p(Lapp/vkcat/next/ui/LiveConversationPage;)Lapp/vkcat/next/network/LiveMessagesController;
+    move-result-object v3
+    invoke-virtual {v3}, Lapp/vkcat/next/network/LiveMessagesController;->getReceivedHistory()Lapp/vkcat/next/network/LiveReceivedHistory;
+    move-result-object v3
+    invoke-static {v3, v1, v9}, Lapp/vkcat/next/ui/DeletedMessageHistoryUi;->bind(Lapp/vkcat/next/network/LiveReceivedHistory;Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;)V"""
+    adapter = adapter.replace(call, injected, 1)
+    ADAPTER.write_text(adapter, encoding="utf-8")
+
+(UI / "DeletedMessageHistoryUi.smali").write_text(ui_smali, encoding="utf-8")
+(UI / "DeletedMessageHistoryUi$Callback.smali").write_text(callback_smali, encoding="utf-8")
+print("Installed deleted-message inline history bridge into the real chat adapter.")
+print("The existing save-deleted setting gates the badge and asynchronous text restoration.")
