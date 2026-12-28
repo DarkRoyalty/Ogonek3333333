@@ -20,14 +20,11 @@ remote = ROOT / "smali_classes2/app/vkcat/next/network/RemoteImages.smali"
 
 patch(
     fetch,
-    """    :catch_0
-    :goto_4
-    iget-object v0, v1, Lapp/vkcat/next/network/RemoteImages$fetch$1;->this$0:Lapp/vkcat/next/network/RemoteImages;
+    """    .line 134
+    new-instance v0, Landroid/graphics/BitmapFactory$Options;
 """,
-    f"""    :catch_0
-    :goto_4
-    # Keep the encoded payload only when Android confirms it is animated.
-    if-eqz v7, :skip_animated_cache
+    f"""    .line 134
+    # Inspect the original bytes before BitmapFactory discards animation frames.
     iget-boolean v14, v1, Lapp/vkcat/next/network/RemoteImages$fetch$1;->$staticSvg:Z
     if-nez v14, :skip_animated_cache
     iget-object v14, v1, Lapp/vkcat/next/network/RemoteImages$fetch$1;->$flight:Lapp/vkcat/next/network/RemoteImages$Flight;
@@ -35,9 +32,9 @@ patch(
     move-result-object v14
     invoke-static {{v14, v13}}, {BRIDGE}->cacheIfAnimated(Ljava/lang/String;[B)Z
     :skip_animated_cache
-    iget-object v0, v1, Lapp/vkcat/next/network/RemoteImages$fetch$1;->this$0:Lapp/vkcat/next/network/RemoteImages;
+    new-instance v0, Landroid/graphics/BitmapFactory$Options;
 """,
-    "animated payload detection in RemoteImages fetch",
+    "animated payload detection before BitmapFactory decoding",
 )
 
 patch(
