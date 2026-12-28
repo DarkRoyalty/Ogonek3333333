@@ -55,11 +55,11 @@ write(CHAT, chat)
 
 main = read(MAIN)
 method_anchor = ".method protected onActivityResult(IILandroid/content/Intent;)V\n    .locals 2"
-method_insert = """.method protected onActivityResult(IILandroid/content/Intent;)V
-    .locals 7
-    .annotation runtime Lkotlin/Deprecated;
-        message = "Platform document picker callback"
-    .end annotation
+locals_replacement = ".method protected onActivityResult(IILandroid/content/Intent;)V\n    .locals 7"
+annotation_anchor = """    .end annotation
+
+    const/16 v0, 0x1cb7"""
+result_handler = """    .end annotation
 
     # Voice Studio result: pass the selected OGG into the current chat's normal composer.
     const/16 v0, 0x1bc1
@@ -103,11 +103,16 @@ method_insert = """.method protected onActivityResult(IILandroid/content/Intent;
     :voice_studio_return
     return-void
 
-    :voice_studio_not_result"""
+    :voice_studio_not_result
+
+    const/16 v0, 0x1cb7"""
 if "VoiceStudioChatBridge;->sendToChat" not in main:
     if main.count(method_anchor) != 1:
-        raise SystemExit(f"MainActivity onActivityResult anchor must occur once, found {main.count(method_anchor)}")
-    main = main.replace(method_anchor, method_insert, 1)
+        raise SystemExit(f"MainActivity onActivityResult header must occur once, found {main.count(method_anchor)}")
+    main = main.replace(method_anchor, locals_replacement, 1)
+    if main.count(annotation_anchor) != 1:
+        raise SystemExit(f"MainActivity annotation/body anchor must occur once, found {main.count(annotation_anchor)}")
+    main = main.replace(annotation_anchor, result_handler, 1)
 write(MAIN, main)
 
 print("Voice Studio shortcut added to the chat composer.")
