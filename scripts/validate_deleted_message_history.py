@@ -73,6 +73,17 @@ for token in (
 ):
     if token not in bridge_text:
         raise SystemExit(f"Deleted-message bridge is missing required behavior: {token}")
+state_guard = """    invoke-virtual {p0}, Lapp/vkcat/next/network/LiveReceivedHistory;->getState()Lapp/vkcat/next/domain/history/HistoryCacheState;
+    move-result-object v1
+    if-eqz v1, :return
+
+    invoke-virtual {v1}, Lapp/vkcat/next/domain/history/HistoryCacheState;->getSettings()Lapp/vkcat/next/domain/history/HistorySettings;
+    move-result-object v2
+    if-eqz v2, :return
+    invoke-virtual {v2}, Lapp/vkcat/next/domain/history/HistorySettings;->getSaveDeleted()Z"""
+if state_guard not in bridge_text:
+    raise SystemExit("Deleted-message bridge must safely reject null cache state/settings.")
+
 if "YAGODKA_INCLUDE_OUTGOING_HISTORY" not in history_text:
     raise SystemExit("Received-history capture still excludes sent messages.")
 if "getOutgoing()Z" in bridge_text or "getOutgoing()Z" in callback_text:
