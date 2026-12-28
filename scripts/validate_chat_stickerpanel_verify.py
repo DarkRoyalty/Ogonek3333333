@@ -15,8 +15,11 @@ method = source[start:end]
 required = [
     "    .locals 15",
     "move-result-object v6\n\n    move-object v14, v6\n\n    move-object v7, v6",
+    ":goto_e\n    iget-wide v10, p0, Lapp/vkcat/next/ui/ChatStickerPanel;->selectedPack:J",
+    "cmp-long v10, v10, v12",
+
     ":cond_17\n    move-object v14, v4",
-    ":goto_e\n    check-cast v14, Lapp/vkcat/next/domain/stickers/ChatStickerPack;",
+    ":favorites_regular_pack\n    check-cast v14, Lapp/vkcat/next/domain/stickers/ChatStickerPack;",
     "if-eqz v14, :cond_18",
     "if-eqz v14, :cond_24\n\n    invoke-virtual {v14}, Lapp/vkcat/next/domain/stickers/ChatStickerPack;->getEnabled()Ljava/lang/Boolean;",
     "invoke-virtual {v14}, Lapp/vkcat/next/domain/stickers/ChatStickerPack;->getStickers()Ljava/util/List;",
