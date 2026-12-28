@@ -156,11 +156,30 @@ jobs:
           for ABI in arm64-v8a armeabi-v7a x86 x86_64; do
             grep -q "lib/$ABI/libyagodka_webrtc_apm.so" work/report/webrtc-apm-apk-libraries.txt
           done
+          # Remove obsolete signature metadata BEFORE alignment. Any ZIP mutation after
+          # zipalign can invalidate entry offsets and must not happen before signing.
+          zip -d work/VK-CAT-YAGODKA-unsigned.apk 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.DSA' 'META-INF/*.EC' >/dev/null 2>&1 || true
+          # Re-check compression after the last unsigned-APK mutation.
+          python - <<'PY'
+          import zipfile
+          apk = "work/VK-CAT-YAGODKA-unsigned.apk"
+          with zipfile.ZipFile(apk) as z:
+              names = z.namelist()
+              if "classes5.dex" not in names:
+                  raise SystemExit("Missing injected classes5.dex after ZIP cleanup")
+              required = ["classes5.dex"] + [n for n in names if n.startswith("lib/") and n.endswith(".so")]
+              if not any(n.startswith("lib/") and n.endswith(".so") for n in names):
+                  raise SystemExit("No native .so libraries found after ZIP cleanup")
+              bad = [(n, z.getinfo(n).compress_type) for n in required
+                     if z.getinfo(n).compress_type != zipfile.ZIP_STORED]
+              if bad:
+                  raise SystemExit("DEX/native entries must remain ZIP_STORED before alignment: " +
+                                   ", ".join(f"{n} (method={m})" for n, m in bad))
+              print(f"ZIP method gate passed: classes5.dex and {len(required)-1} native libraries are STORED.")
+          PY
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -P 16 -v 4 \
             work/VK-CAT-YAGODKA-unsigned.apk work/VK-CAT-YAGODKA-unsigned-aligned.apk
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 work/VK-CAT-YAGODKA-unsigned-aligned.apk
-          # The decoded base APK may carry obsolete v1 signature metadata. Remove it before signing.
-          zip -d work/VK-CAT-YAGODKA-unsigned-aligned.apk 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.DSA' 'META-INF/*.EC' >/dev/null 2>&1 || true
           test -n "$ANDROID_KEYSTORE_BASE64"
           test -n "$ANDROID_KEYSTORE_PASSWORD"
           test -n "$ANDROID_KEY_ALIAS"
@@ -201,6 +220,29 @@ jobs:
           fi
           echo "VERIFY: APK alignment"
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 work/YAGODKA-NEXT-test-signed.apk
+          echo "VERIFY: final signed APK keeps DEX/native entries uncompressed"
+          python - <<'PY'
+          import zipfile
+          apk = "work/YAGODKA-NEXT-test-signed.apk"
+          with zipfile.ZipFile(apk) as z:
+              names = z.namelist()
+              if "classes5.dex" not in names:
+                  raise SystemExit("Final signed APK is missing classes5.dex")
+              native = [n for n in names if n.startswith("lib/") and n.endswith(".so")]
+              if not native:
+                  raise SystemExit("Final signed APK contains no native .so libraries")
+              required = ["classes5.dex"] + native
+              bad = [(n, z.getinfo(n).compress_type, z.getinfo(n).file_size,
+                      z.getinfo(n).compress_size) for n in required
+                     if z.getinfo(n).compress_type != zipfile.ZIP_STORED]
+              if bad:
+                  details = "; ".join(
+                      f"{n}: method={method}, size={size}, compressed={compressed}"
+                      for n, method, size, compressed in bad
+                  )
+                  raise SystemExit("Final signed APK has compressed DEX/native entries: " + details)
+              print(f"Final APK ZIP method gate passed: classes5.dex and {len(native)} native libraries are ZIP_STORED.")
+          PY
           echo "VERIFY: package metadata"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging work/YAGODKA-NEXT-test-signed.apk > work/report/final-badging.txt
           grep -m1 "^package:" work/report/final-badging.txt
