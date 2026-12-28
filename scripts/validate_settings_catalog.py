@@ -88,6 +88,36 @@ voice_source = voice_action.read_text(encoding="utf-8")
 if "VoiceStudioActivity::class.java" not in voice_source or "context.startActivity" not in voice_source:
     raise SystemExit("Voice Studio settings action does not open VoiceStudioActivity")
 
+# Validate that cache controls and diagnostics are backed by existing local mechanisms.
+cache_source = Path("reconstruction/yagodka-next/jadx/sources/app/vkcat/next/ui/LiveCacheScreen.java")
+if not cache_source.is_file():
+    raise SystemExit("Live cache screen source is missing")
+cache_text = cache_source.read_text(encoding="utf-8")
+for behavior in ("Сохранять удалённые сообщения", "Сохранять историю редактирования", "Хранить записи", "Очистить сейчас", "cache.observe", "confirmClear"):
+    if behavior not in cache_text:
+        raise SystemExit(f"Live cache screen is missing an expected real control: {behavior}")
+
+report_source = Path("reconstruction/yagodka-next/jadx/sources/app/vkcat/next/ui/SettingsScreensKt.java")
+safe_report_source = Path("reconstruction/yagodka-next/jadx/sources/app/vkcat/next/domain/SafeReport.java")
+sharing_source = Path("reconstruction/yagodka-next/jadx/sources/app/vkcat/next/diagnostics/ReportSharing.java")
+if not all(path.is_file() for path in (report_source, safe_report_source, sharing_source)):
+    raise SystemExit("Safe diagnostics report sources are incomplete")
+report_text = report_source.read_text(encoding="utf-8")
+safe_text = safe_report_source.read_text(encoding="utf-8")
+sharing_text = sharing_source.read_text(encoding="utf-8")
+preview_at = report_text.find("SafeReport.INSTANCE.create")
+confirm_at = report_text.find("settingsConfirm", preview_at)
+share_at = report_text.find("ReportSharing.INSTANCE.share", confirm_at)
+if min(preview_at, confirm_at, share_at) < 0 or not preview_at < confirm_at < share_at:
+    raise SystemExit("Diagnostics report must be previewed and explicitly confirmed before sharing")
+for excluded in ("message_content=EXCLUDED", "identifiers=EXCLUDED", "raw_logs=EXCLUDED"):
+    if excluded not in safe_text:
+        raise SystemExit(f"Safe report does not explicitly exclude sensitive data: {excluded}")
+if "MAX_BYTES = 2048" not in safe_text or "bytes.length <= 2048" not in sharing_text:
+    raise SystemExit("Diagnostics report size limit is missing")
+if "Intent.createChooser" not in sharing_text or "FileProvider.getUriForFile" not in sharing_text:
+    raise SystemExit("Diagnostics report is not shared through the Android system chooser")
+
 # Keep descriptions honest: do not advertise online checks or unsupported actions.
 for forbidden in ("онлайн", "проверка обновлений", "создать новый"):
     if any(forbidden in subtitle.lower() for _, subtitle, _, _ in rows):
