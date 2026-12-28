@@ -38,6 +38,8 @@ checks = {
     "worker read path": "->loadDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;)[B",
     "main dispatcher delivery": "->dispatch:Lkotlin/jvm/functions/Function1;",
     "generation-safe callback": "->deliverDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Lkotlin/jvm/functions/Function1;[B)V",
+    "readback setting recheck": "getSaveDeleted()Z",
+    "readback current state": "currentState:Lapp/vkcat/next/domain/history/HistoryCacheState;",
 }
 missing = [name for name, needle in checks.items() if needle not in c]
 if missing:
