@@ -174,6 +174,8 @@ methods = r'''
     move-result-object v1
     const-string v2, "DELETE FROM deleted_messages WHERE peer=? AND message_id=? AND kind=?"
     invoke-virtual {v1, v2, v0}, Landroid/database/sqlite/SQLiteDatabase;->execSQL(Ljava/lang/String;[Ljava/lang/Object;)V
+    const-string v2, "DELETE FROM deleted_message_marks WHERE peer=? AND message_id=? AND kind=?"
+    invoke-virtual {v1, v2, v0}, Landroid/database/sqlite/SQLiteDatabase;->execSQL(Ljava/lang/String;[Ljava/lang/Object;)V
     return-void
 
     :bad_key
