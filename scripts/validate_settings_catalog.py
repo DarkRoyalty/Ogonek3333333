@@ -236,6 +236,13 @@ for obsolete, current in (
         raise SystemExit(f"FAQ patcher is missing a navigation correction: {obsolete} -> {current}")
 if "YAGODKA NEXT" not in faq_patcher or "help_source = help_source.replace(old_literal, new_literal, 1)" not in faq_patcher:
     raise SystemExit("FAQ patcher does not apply the YAGODKA branding correction")
+faq_java = Path("reconstruction/yagodka-next/jadx/sources/app/vkcat/next/ui/VkAppPreferencesKt.java").read_text(encoding="utf-8")
+for obsolete in ("Настройки VKCat", "Настройки ВКонтакте"):
+    if obsolete in faq_java:
+        raise SystemExit(f"Reconstructed FAQ still contains obsolete navigation text: {obsolete}")
+for current in ("Настройки приложения", "Внешний вид", "YAGODKA NEXT"):
+    if current not in faq_java:
+        raise SystemExit(f"Reconstructed FAQ is missing updated navigation text: {current}")
 # Validate that cache controls and diagnostics are backed by existing local mechanisms.
 cache_source = Path("reconstruction/yagodka-next/jadx/sources/app/vkcat/next/ui/LiveCacheScreen.java")
 if not cache_source.is_file():
