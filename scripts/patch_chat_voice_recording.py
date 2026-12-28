@@ -126,8 +126,6 @@ adapter = inject_bridge_call(
 )
 write(ADAPTER, adapter)
 
-write(ADAPTER, adapter)
-
 
 old_permission_message = '''    const-string p1, "\\u041c\\u0438\\u043a\\u0440\\u043e\\u0444\\u043e\\u043d \\u0434\\u043e\\u0441\\u0442\\u0443\\u043f\\u0435\\u043d. \\u0423\\u0434\\u0435\\u0440\\u0436\\u0438\\u0432\\u0430\\u0439\\u0442\\u0435 \\u043a\\u043d\\u043e\\u043f\\u043a\\u0443 \\u0434\\u043b\\u044f \\u0437\\u0430\\u043f\\u0438\\u0441\\u0438."
 
