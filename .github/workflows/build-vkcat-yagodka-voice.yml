@@ -232,7 +232,18 @@ jobs:
                   raise SystemExit("DEX/native entries must be STORED: " + ", ".join(compressed))
               print(f"Verified classes5.dex and {len(required)-1} native libraries are uncompressed.")
           PY
-          unzip -l work/VK-CAT-YAGODKA-unsigned.apk | grep -E 'lib/(arm64-v8a|armeabi-v7a)/.*[.]so          # Remove obsolete signature metadata BEFORE alignment. Any ZIP mutation after
+          unzip -l work/VK-CAT-YAGODKA-unsigned.apk | grep -E 'lib/(arm64-v8a|armeabi-v7a)/.*[.]so' | tee work/report/rnnoise-apk-native-libraries.txt
+          grep -q 'lib/arm64-v8a/' work/report/rnnoise-apk-native-libraries.txt
+          grep -q 'lib/armeabi-v7a/' work/report/rnnoise-apk-native-libraries.txt
+          if unzip -l work/VK-CAT-YAGODKA-unsigned.apk | grep -Eq 'lib/(x86|x86_64)/.*[.]so'; then
+            echo 'Unexpected emulator ABI libraries in mobile APK.'
+            exit 1
+          fi
+          unzip -l work/VK-CAT-YAGODKA-unsigned.apk | grep 'libyagodka_webrtc_apm.so' | tee work/report/webrtc-apm-apk-libraries.txt
+          for ABI in arm64-v8a armeabi-v7a; do
+            grep -q "lib/$ABI/libyagodka_webrtc_apm.so" work/report/webrtc-apm-apk-libraries.txt
+          done
+          # Remove obsolete signature metadata BEFORE alignment. Any ZIP mutation after
           # zipalign can invalidate entry offsets and must not happen before signing.
           zip -d work/VK-CAT-YAGODKA-unsigned.apk 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.DSA' 'META-INF/*.EC' >/dev/null 2>&1 || true
           # Re-check compression after the last unsigned-APK mutation.
