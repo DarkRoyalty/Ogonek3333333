@@ -46,6 +46,13 @@ internal class PcmAudioProcessor(
     val apmAutomaticGainControlActive: Boolean get() = apm?.automaticGainControlActive == true
     val apmEchoCancellationActive: Boolean get() = apm?.echoCancellationActive == true
     private val highPass = if (settings.highPassEnabled) Biquad.highPass(SAMPLE_RATE, 78f) else null
+    private val pitchShifter = if (settings.voiceCharacter == VoiceCharacter.DEEP) VoicePitchShifter(0.93f) else null
+    private val deepBody = if (settings.voiceCharacter == VoiceCharacter.DEEP) {
+        Biquad.peaking(SAMPLE_RATE, 155f, 1.2f, 0.85f)
+    } else null
+    private val deepPresence = if (settings.voiceCharacter == VoiceCharacter.DEEP) {
+        Biquad.peaking(SAMPLE_RATE, 2_600f, 1.4f, 0.9f)
+    } else null
     private val characterHighPass = when (settings.voiceCharacter) {
         VoiceCharacter.WARM -> Biquad.highPass(SAMPLE_RATE, 58f)
         VoiceCharacter.BRIGHT -> Biquad.highPass(SAMPLE_RATE, 105f)
@@ -63,7 +70,7 @@ internal class PcmAudioProcessor(
         VoiceCharacter.PODCAST -> Biquad.lowPass(SAMPLE_RATE, 13_500f)
         VoiceCharacter.WARM -> Biquad.lowPass(SAMPLE_RATE, 10_500f)
         VoiceCharacter.BRIGHT -> Biquad.lowPass(SAMPLE_RATE, 16_000f)
-        VoiceCharacter.DEEP -> Biquad.lowPass(SAMPLE_RATE, 8_500f)
+        VoiceCharacter.DEEP -> Biquad.lowPass(SAMPLE_RATE, 11_000f)
         VoiceCharacter.SOFT -> Biquad.lowPass(SAMPLE_RATE, 9_000f)
         VoiceCharacter.INTIMATE -> Biquad.lowPass(SAMPLE_RATE, 15_000f)
         VoiceCharacter.CINEMATIC -> Biquad.lowPass(SAMPLE_RATE, 15_500f)
@@ -157,7 +164,10 @@ internal class PcmAudioProcessor(
             val sibilanceBand = raw - sibilanceLowPass.process(raw)
 
             val filtered = if (apm?.highPassActive == true) raw else highPass?.process(raw) ?: raw
-            var value = characterHighPass?.process(filtered) ?: filtered
+            var value = pitchShifter?.process(filtered) ?: filtered
+            value = deepBody?.process(value) ?: value
+            value = deepPresence?.process(value) ?: value
+            value = characterHighPass?.process(value) ?: value
             value = characterLowPass?.process(value) ?: value
             if (saturationDrive > 1f) value = kotlin.math.tanh(value * saturationDrive) * saturationNormalization
             roomReverb?.let { value = it.process(value) }
