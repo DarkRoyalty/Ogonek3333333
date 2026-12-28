@@ -17,7 +17,8 @@ checks = {
     "photos row is callback-gated": "Фотографии" in body and "if-eqz p6" in body,
     "profile search row is callback-gated": "Поиск по странице" in body and "if-eqz p7" in body,
     "notification icon is implemented": "drawBell" in glyph and "profile_glyph_bell" in glyph,
-    "bell drawing keeps Canvas and Paint parameter registers intact": ".method private static drawBell" in glyph and ".locals 4" in glyph.split(".method private static drawBell", 1)[1].split(".end method", 1)[0],
+    "bell drawing uses a valid contiguous register range": ".method private static drawBell" in glyph and ".locals 6" in glyph.split(".method private static drawBell", 1)[1].split(".end method", 1)[0] and "invoke-virtual/range {v0 .. v5}, Landroid/graphics/Canvas;->drawLine" in glyph.split(".method private static drawBell", 1)[1].split(".end method", 1)[0],
+    "search drawing uses a valid contiguous register range": ".method private static drawSearch" in glyph and ".locals 6" in glyph.split(".method private static drawSearch", 1)[1].split(".end method", 1)[0] and "invoke-virtual/range {v0 .. v5}, Landroid/graphics/Canvas;->drawLine" in glyph.split(".method private static drawSearch", 1)[1].split(".end method", 1)[0],
     "photo icon is implemented": "drawPhoto" in glyph and "profile_glyph_photo" in glyph,
     "search icon is implemented": "drawSearch" in glyph and "profile_glyph_search" in glyph,
 }
