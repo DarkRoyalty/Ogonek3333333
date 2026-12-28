@@ -400,6 +400,8 @@ public final class DeletedAttachmentMediaCache {
             for(String key:new ArrayList<String>(MESSAGE_SCANNED)) {
                 if(key.startsWith(prefix)) MESSAGE_SCANNED.remove(key);
             }
+            ACCOUNT_BYTES.remove(account);
+            ACCOUNT_SCANNED.remove(account);
         }
     }
 
