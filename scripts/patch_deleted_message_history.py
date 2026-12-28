@@ -212,18 +212,12 @@ restore_method = r"""
     move-result v0
     if-ltz v0, :restore_done
 
-    iget-object v1, p0, Lapp/vkcat/next/ui/LiveConversationPage$adapter$1;->this$0:Lapp/vkcat/next/ui/LiveConversationPage;
-    invoke-virtual {v1, v0}, Lapp/vkcat/next/ui/LiveConversationPage;->serverAt(I)Lapp/vkcat/next/domain/service/VkMessage;
+    invoke-virtual {p1}, Lapp/vkcat/next/ui/ChatHolder;->getBoundMessage()Lapp/vkcat/next/domain/service/VkMessage;
     move-result-object v2
     if-eqz v2, :restore_done
 
-    invoke-virtual {p1}, Lapp/vkcat/next/ui/ChatHolder;->getBoundMessage()Lapp/vkcat/next/domain/service/VkMessage;
-    move-result-object v3
-    invoke-static {v2, v3}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
-    move-result v3
-    if-eqz v3, :restore_done
-
-    invoke-virtual {v1, v0, p2}, Lapp/vkcat/next/ui/LiveConversationPage;->replaceDeletedTimelineMessage(ILapp/vkcat/next/domain/service/VkMessage;)Z
+    iget-object v1, p0, Lapp/vkcat/next/ui/LiveConversationPage$adapter$1;->this$0:Lapp/vkcat/next/ui/LiveConversationPage;
+    invoke-virtual {v1, v0, v2, p2}, Lapp/vkcat/next/ui/LiveConversationPage;->replaceDeletedTimelineMessage(ILapp/vkcat/next/domain/service/VkMessage;Lapp/vkcat/next/domain/service/VkMessage;)Z
     move-result v3
 
     :restore_done
@@ -261,24 +255,29 @@ field_anchor = ".field private final live:Lapp/vkcat/next/network/LiveMessagesCo
 
 restore_page_method = r"""
 # yagodka_deleted_timeline_replace_v1
-.method public final replaceDeletedTimelineMessage(ILapp/vkcat/next/domain/service/VkMessage;)Z
-    .locals 6
+.method public final replaceDeletedTimelineMessage(ILapp/vkcat/next/domain/service/VkMessage;Lapp/vkcat/next/domain/service/VkMessage;)Z
+    .locals 7
     if-eqz p2, :replace_reject
+    if-eqz p3, :replace_reject
     if-ltz p1, :replace_reject
     iget-object v0, p0, Lapp/vkcat/next/ui/LiveConversationPage;->timeline:Ljava/util/List;
     if-eqz v0, :replace_reject
     invoke-interface {v0}, Ljava/util/List;->size()I
     move-result v1
     if-ge p1, v1, :replace_reject
+    invoke-virtual {p0, p1}, Lapp/vkcat/next/ui/LiveConversationPage;->serverAt(I)Lapp/vkcat/next/domain/service/VkMessage;
+    move-result-object v1
+    if-eqz v1, :replace_reject
+    invoke-static {v1, p2}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
+    move-result v2
+    if-eqz v2, :replace_reject
     invoke-interface {v0, p1}, Ljava/util/List;->get(I)Ljava/lang/Object;
     move-result-object v1
-    instance-of v2, v1, Lapp/vkcat/next/ui/ChatTimelineItem$Server;
-    if-eqz v2, :replace_reject
     check-cast v1, Lapp/vkcat/next/ui/ChatTimelineItem$Server;
     invoke-virtual {v1}, Lapp/vkcat/next/ui/ChatTimelineItem$Server;->getLocalKey()Ljava/lang/Integer;
     move-result-object v2
     new-instance v3, Lapp/vkcat/next/ui/ChatTimelineItem$Server;
-    invoke-direct {v3, p2, v2}, Lapp/vkcat/next/ui/ChatTimelineItem$Server;-><init>(Lapp/vkcat/next/domain/service/VkMessage;Ljava/lang/Integer;)V
+    invoke-direct {v3, p3, v2}, Lapp/vkcat/next/ui/ChatTimelineItem$Server;-><init>(Lapp/vkcat/next/domain/service/VkMessage;Ljava/lang/Integer;)V
     new-instance v4, Ljava/util/ArrayList;
     invoke-direct {v4, v0}, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V
     invoke-interface {v4, p1, v3}, Ljava/util/List;->set(ILjava/lang/Object;)Ljava/lang/Object;
