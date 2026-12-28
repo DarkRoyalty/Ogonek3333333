@@ -54,7 +54,7 @@ The reconstructed APK source is present under `reconstruction/yagodka-next/jadx/
 
 - The live chat row bridge now calls `captureBeforeDelete` for each bound, non-deleted message before entering the deleted-row UI path.
 - The capture gate requires a complete, known-direction history message, a non-unavailable state, nonempty text, and an empty attachment list. This intentionally avoids saving incomplete/partial attachment data.
-- Eligible text is stored in the account-scoped `deleted_messages` table through `LiveReceivedHistory.captureDeletedSnapshot`, which copies the byte array and queues the write on the existing history worker.
+- Eligible text is stored in the account-scoped `deleted_messages` table through `LiveReceivedHistory.captureDeletedSnapshot`, which copies the byte array and queues the write on the existing history worker. The SQLite insert uses `INSERT OR IGNORE`, so repeated RecyclerView binds do not overwrite the first captured payload, timestamp, or original row position.
 - The interim payload is `YGTX` v1: a five-byte magic/version prefix followed by UTF-8 text. On deleted rows, the UI requests an asynchronous read and restores the text only if the holder remains bound to the same deleted message.
 - This does not yet restore attachment-bearing messages or replace the full `VkMessage` model. Full photo/document reconstruction remains unimplemented; `YDSN` v2 is still only a reference codec contract.
 
@@ -67,8 +67,7 @@ The reconstructed APK source is present under `reconstruction/yagodka-next/jadx/
 
 ## Not yet connected
 
-- No `VkMessage`/attachment serializer has been connected.
-- No chat-row capture call writes snapshots yet; the queue API currently accepts an already encoded payload.
+- No full `VkMessage`/attachment serializer has been connected. The current row hook writes only the interim YGTX text envelope for eligible text-only messages; attachment-bearing messages are deliberately skipped.
 - The retention cleanup is applied after writes; it is not yet a standalone scheduled cleanup when no new messages arrive.
 - No codec decoder reconstructs `VkMessage` or attachment objects from readback.
 - No read path rebuilds deleted message rows or attachment renderers.
