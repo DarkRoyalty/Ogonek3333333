@@ -59,6 +59,11 @@ for token in (
     "captureDeletedSnapshot(",
     "getTextComplete()Z",
     "getDirectionKnown()Z",
+    "getTextPresent()Z",
+    "getAttachments()Ljava/util/List;",
+    "Ljava/util/List;->isEmpty()Z",
+    "System;->arraycopy(Ljava/lang/Object;ILjava/lang/Object;II)V",
+    "0x3fffb",
     "getFromHistoryPage()Z",
     "StandardCharsets;->UTF_8",
     "DeletedSnapshotTextCallback",
@@ -73,7 +78,6 @@ if "YAGODKA_INCLUDE_OUTGOING_HISTORY" not in history_text:
 if "getOutgoing()Z" in bridge_text or "getOutgoing()Z" in callback_text:
     raise SystemExit("The deleted-message row bridge must handle both sent and received messages.")
 for token in (
-    "YGTX",
     "MessageHistoryAccess;->isCurrent",
     "MessageHistoryAccess;->visible",
     "getCurrent()",
@@ -91,6 +95,7 @@ for token in (
     "0x47",
     "0x54",
     "0x58",
+    ".method public <init>(Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;)V",
     "StandardCharsets;->UTF_8",
     "getBindingAdapterPosition()I",
     "ChatHolder;->getBoundMessage",
