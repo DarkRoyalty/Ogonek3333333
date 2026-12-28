@@ -357,6 +357,24 @@ def _self_test() -> None:
             for field in ("type", "title", "preview", "url", "reference",
                           "document_bytes", "document_ext", "photo_aspect"):
                 _need(actual.get(field) == expected.get(field), f"attachment field mismatch: {field}")
+    global_message = dict(base, id=9001, conversation_message_id=0)
+    global_key = {"peer_id": 2000000001, "message_id": 9001, "kind": "GLOBAL"}
+    global_payload = encode(global_message, global_key, [])
+    _need(decode(global_payload, global_key)["id"] == 9001, "global-key fixture mismatch")
+    wrong_key = {"peer_id": 2000000001, "message_id": 7001, "kind": "GLOBAL"}
+    try:
+        decode(global_payload, wrong_key)
+    except SnapshotError:
+        pass
+    else:
+        raise SnapshotError("mismatched global key was accepted")
+    too_many = dict(base, attachment_types=["photo"] * (MAX_ATTACHMENTS + 1))
+    try:
+        encode(too_many, key, [{"type": "photo", "title": "Фото"}] * (MAX_ATTACHMENTS + 1))
+    except SnapshotError:
+        pass
+    else:
+        raise SnapshotError("attachment overflow fixture was accepted")
     broken = bytearray(encode(base, key, []))
     broken[-1] ^= 0x01
     try:
