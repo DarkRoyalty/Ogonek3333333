@@ -36,6 +36,8 @@ for token in (
     "LiveReceivedHistoryKt;->receivedMessageKey",
     "MessageHistoryAccess$Companion;->capture",
     "yagodka-deleted-badge",
+    "const v5, 0x800055",
+    "const v6, 0x800055",
     '"×"',
     "LiveReceivedHistory;->history",
 ):
