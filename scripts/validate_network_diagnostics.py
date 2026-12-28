@@ -19,7 +19,7 @@ if not method or "NetworkDiagnosticsScreen;->render(Landroid/app/Activity;Landro
 
 patcher = Path("scripts/patch_network_diagnostics.py").read_text(encoding="utf-8")
 for required in (
-    r"networkScreen\\$lambda\\$88",
+    r"networkScreen\$lambda\$88",
     "Lapp/vkcat/next/ui/MainActivity;Landroid/widget/LinearLayout;",
     "NetworkDiagnosticsScreen;->render(Landroid/app/Activity;Landroid/widget/LinearLayout;)V",
     "Expected one network screen renderer to patch",
