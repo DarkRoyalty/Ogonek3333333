@@ -14,7 +14,7 @@ import java.util.zip.CRC32;
  */
 public final class DeletedMessageSnapshotCodec {
     private static final byte[] MAGIC = new byte[]{'Y','D','S','N'};
-    private static final int VERSION = 2;
+    private static final int VERSION = 3;
     private static final int MAX_PAYLOAD = 262144;
     private static final int MAX_TEXT = 65536;
     private static final int MAX_STRING = 16384;
@@ -112,7 +112,8 @@ public final class DeletedMessageSnapshotCodec {
 
             DataInputStream in = new DataInputStream(new ByteArrayInputStream(payload, 0, end));
             byte[] magic = new byte[4]; in.readFully(magic);
-            if (!Arrays.equals(magic, MAGIC) || in.readUnsignedShort() != VERSION || in.readUnsignedShort() != 0) return null;
+            int version = in.readUnsignedShort();
+            if (!Arrays.equals(magic, MAGIC) || (version != 2 && version != VERSION) || in.readUnsignedShort() != 0) return null;
             int sectionLength = in.readInt();
             if (sectionLength <= 0 || sectionLength > MAX_TEXT + 256 || sectionLength > in.available()) return null;
             byte[] section = new byte[sectionLength]; in.readFully(section);
@@ -140,7 +141,7 @@ public final class DeletedMessageSnapshotCodec {
                 int len=in.readInt();
                 if (len<=0 || len>65536 || len>in.available()) return null;
                 byte[] rec=new byte[len]; in.readFully(rec);
-                Object attachment=decodeAttachment(rec);
+                Object attachment=decodeAttachment(rec, version);
                 if (attachment==null) return null;
                 attachments.add(attachment);
                 types.add((String)value(attachment,"getType"));
@@ -157,30 +158,49 @@ public final class DeletedMessageSnapshotCodec {
         if (a == null) return null;
         String type=(String)value(a,"getType");
         String title=(String)value(a,"getTitle");
-        if (title==null || !( "photo".equals(type) || "doc".equals(type))) return null;
+        if (title==null || !( "photo".equals(type) || "doc".equals(type)
+                || "sticker".equals(type) || "audio_message".equals(type))) return null;
         String preview=(String)value(a,"getPreview");
         String url=(String)value(a,"getUrl");
         String reference=(String)value(a,"getReference");
-        if (!safeUrl(preview) || !safeUrl(url) || !safeReference(reference)) return null;
-        if (number(a,"getDuration").intValue()!=0 || bool(a,"getRound")
-                || value(a,"getVoice")!=null || value(a,"getStickerId")!=null
-                || value(a,"getStickerImageContext")!=null || value(a,"getStickerProductId")!=null
-                || value(a,"getAudioArtist")!=null || value(a,"getUgcSticker")!=null
-                || value(a,"getVideoSource")!=null || value(a,"getSharedPost")!=null
-                || value(a,"getVideoPlayerUrl")!=null || bool(a,"getVideoRestricted")
-                || boolAny(a,"isClip","getIsClip") || value(a,"getClipAspect")!=null
-                || value(a,"getVoiceAlternateUrl")!=null || bool(a,"getAudioUrlOmitted")
-                || bool(a,"getChatAudioLookupAllowed") || value(a,"getChatAudioOrigin")!=null
-                || value(a,"getAudioDetails")!=null || value(a,"getLocation")!=null
-                || value(a,"getPoll")!=null) return null;
+        String voiceAlt=(String)value(a,"getVoiceAlternateUrl");
+        if (!safeUrl(preview) || !safeUrl(url) || !safeUrl(voiceAlt) || !safeReference(reference)) return null;
+
+        Long stickerId=(Long)value(a,"getStickerId");
+        Long stickerProductId=(Long)value(a,"getStickerProductId");
+        Object stickerContext=value(a,"getStickerImageContext");
+        Object voice=value(a,"getVoice");
+        int duration=number(a,"getDuration").intValue();
+        boolean round=bool(a,"getRound");
+
+        if (value(a,"getUgcSticker")!=null || value(a,"getVideoSource")!=null
+                || value(a,"getSharedPost")!=null || value(a,"getVideoPlayerUrl")!=null
+                || bool(a,"getVideoRestricted") || bool(a,"getIsClip") || value(a,"getClipAspect")!=null
+                || value(a,"getVideoAspect")!=null || value(a,"getAudioArtist")!=null
+                || bool(a,"getAudioUrlOmitted") || bool(a,"getChatAudioLookupAllowed")
+                || value(a,"getChatAudioOrigin")!=null || value(a,"getAudioDetails")!=null
+                || value(a,"getLocation")!=null || value(a,"getPoll")!=null) return null;
+
         Long bytes=(Long)value(a,"getDocumentBytes");
         String ext=(String)value(a,"getDocumentExt");
         Float aspect=(Float)value(a,"getPhotoAspect");
         if ("photo".equals(type)) {
-            if (bytes!=null || ext!=null || (preview==null && url==null)) return null;
+            if (bytes!=null || ext!=null || stickerId!=null || stickerContext!=null
+                    || stickerProductId!=null || voice!=null || voiceAlt!=null
+                    || duration!=0 || round || (preview==null && url==null)) return null;
+        } else if ("doc".equals(type)) {
+            if (preview!=null || aspect!=null || stickerId!=null || stickerContext!=null
+                    || stickerProductId!=null || voice!=null || voiceAlt!=null
+                    || duration!=0 || round) return null;
+        } else if ("sticker".equals(type)) {
+            if (stickerId==null || bytes!=null || ext!=null || aspect!=null || voice!=null
+                    || voiceAlt!=null || duration!=0 || round || (preview==null && url==null)) return null;
         } else {
-            if (preview!=null || aspect!=null) return null;
+            if (voice==null || bytes!=null || ext!=null || aspect!=null || stickerId!=null
+                    || stickerContext!=null || stickerProductId!=null || preview!=null
+                    || duration<0 || duration>86400 || (url==null && voiceAlt==null)) return null;
         }
+
         ByteArrayOutputStream b=new ByteArrayOutputStream();
         DataOutputStream d=new DataOutputStream(b);
         writeString(d,type,128); writeString(d,title,MAX_STRING);
@@ -189,11 +209,22 @@ public final class DeletedMessageSnapshotCodec {
         d.writeBoolean(bytes!=null); if(bytes!=null)d.writeLong(bytes.longValue());
         writeNullableString(d,ext,256);
         d.writeBoolean(aspect!=null); if(aspect!=null)d.writeFloat(aspect.floatValue());
+        d.writeInt(duration); d.writeBoolean(round);
+        writeNullableLong(d,stickerId);
+        writeNullableLong(d,stickerProductId);
+        d.writeBoolean(stickerContext!=null);
+        if(stickerContext!=null) {
+            writeNullableLong(d,(Long)value(stickerContext,"getConfigId"));
+            writeNullableLong(d,(Long)value(stickerContext,"getVersion"));
+        }
+        d.writeBoolean(voice!=null);
+        if(voice!=null) writeVoiceMetadata(d,voice);
+        writeNullableString(d,voiceAlt,MAX_STRING);
         d.flush();
         return b.toByteArray();
     }
 
-    private static Object decodeAttachment(byte[] record) throws Exception {
+    private static Object decodeAttachment(byte[] record,int version) throws Exception {
         DataInputStream d=new DataInputStream(new ByteArrayInputStream(record));
         String type=readString(d,128), title=readString(d,MAX_STRING);
         String preview=readNullableString(d,MAX_STRING), url=readNullableString(d,MAX_STRING);
@@ -201,14 +232,89 @@ public final class DeletedMessageSnapshotCodec {
         Long bytes=readBool(d)?Long.valueOf(d.readLong()):null;
         String ext=readNullableString(d,256);
         Float aspect=readBool(d)?Float.valueOf(d.readFloat()):null;
-        if(d.available()!=0 || title==null || !( "photo".equals(type) || "doc".equals(type))
-                || !safeUrl(preview) || !safeUrl(url) || !safeReference(reference)) return null;
-        if("photo".equals(type) ? (bytes!=null || ext!=null || (preview==null && url==null))
-                : (preview!=null || aspect!=null)) return null;
-        Object[] args=new Object[]{type,title,preview,url,reference,0,false,null,null,null,null,
-                null,null,null,null,null,false,false,null,bytes,ext,aspect,null,null,false,false,
-                null,null,null,null};
+        int duration=0; boolean round=false; Long stickerId=null, stickerProductId=null;
+        Object stickerContext=null, voice=null; String voiceAlt=null;
+        if(version>=3) {
+            duration=d.readInt(); round=readBool(d);
+            stickerId=readNullableLong(d); stickerProductId=readNullableLong(d);
+            if(readBool(d)) {
+                Long configId=readNullableLong(d), configVersion=readNullableLong(d);
+                stickerContext=construct("app.vkcat.next.domain.stickers.StickerImageContext",2,
+                        new Object[]{configId,configVersion});
+                if(stickerContext==null) return null;
+            }
+            if(readBool(d)) voice=readVoiceMetadata(d);
+            voiceAlt=readNullableString(d,MAX_STRING);
+        }
+        if(d.available()!=0 || title==null || !( "photo".equals(type) || "doc".equals(type)
+                || (version>=3 && ("sticker".equals(type) || "audio_message".equals(type))))
+                || !safeUrl(preview) || !safeUrl(url) || !safeUrl(voiceAlt)
+                || !safeReference(reference)) return null;
+        if("photo".equals(type) ? (bytes!=null || ext!=null || aspect!=null && aspect<=0
+                    || stickerId!=null || stickerContext!=null || stickerProductId!=null || voice!=null
+                    || voiceAlt!=null || duration!=0 || round || (preview==null && url==null))
+                : "doc".equals(type) ? (preview!=null || aspect!=null || stickerId!=null
+                    || stickerContext!=null || stickerProductId!=null || voice!=null || voiceAlt!=null
+                    || duration!=0 || round)
+                : "sticker".equals(type) ? (stickerId==null || bytes!=null || ext!=null || aspect!=null
+                    || voice!=null || voiceAlt!=null || duration!=0 || round || (preview==null && url==null))
+                : (voice==null || bytes!=null || ext!=null || aspect!=null || stickerId!=null
+                    || stickerContext!=null || stickerProductId!=null || preview!=null || duration<0
+                    || duration>86400 || (url==null && voiceAlt==null))) return null;
+        Object[] args=new Object[]{type,title,preview,url,reference,duration,round,voice,stickerId,
+                stickerContext,stickerProductId,null,null,null,null,null,false,false,null,bytes,ext,
+                aspect,null,voiceAlt,false,false,null,null,null,null};
         return construct("app.vkcat.next.domain.service.VkAttachment",30,args);
+    }
+
+    private static void writeVoiceMetadata(DataOutputStream d,Object voice) throws Exception {
+        writeNullableLong(d,(Long)value(voice,"getId"));
+        writeNullableLong(d,(Long)value(voice,"getOwnerId"));
+        Object wave=value(voice,"getWaveform");
+        if(!(wave instanceof List) || ((List<?>)wave).size()>512) throw new IOException("invalid waveform");
+        List<?> values=(List<?>)wave;
+        d.writeShort(values.size());
+        for(Object item:values) {
+            if(!(item instanceof Number)) throw new IOException("invalid waveform value");
+            int n=((Number)item).intValue();
+            if(n<0 || n>255) throw new IOException("waveform value out of range");
+            d.writeByte(n);
+        }
+        writeNullableString(d,(String)value(voice,"getTranscript"),8192);
+        Object state=value(voice,"getTranscriptState");
+        String stateName=state==null?"UNKNOWN":state.toString();
+        if(!Arrays.asList("ABSENT","DONE","IN_PROGRESS","ERROR","UNKNOWN").contains(stateName))
+            throw new IOException("unknown transcript state");
+        writeString(d,stateName,32);
+        Object error=value(voice,"getTranscriptError");
+        d.writeBoolean(error!=null); if(error!=null)d.writeInt(((Number)error).intValue());
+        writeNullableLong(d,(Long)value(voice,"getTranscriptUpdatedAt"));
+    }
+
+    private static Object readVoiceMetadata(DataInputStream d) throws Exception {
+        Long id=readNullableLong(d), owner=readNullableLong(d);
+        int count=d.readUnsignedShort();
+        if(count>512) throw new IOException("waveform too large");
+        ArrayList<Integer> waveform=new ArrayList<>(count);
+        for(int i=0;i<count;i++) waveform.add(Integer.valueOf(d.readUnsignedByte()));
+        String transcript=readNullableString(d,8192);
+        String state=readString(d,32);
+        if(!Arrays.asList("ABSENT","DONE","IN_PROGRESS","ERROR","UNKNOWN").contains(state))
+            throw new IOException("unknown transcript state");
+        Integer error=readBool(d)?Integer.valueOf(d.readInt()):null;
+        Long updated=readNullableLong(d);
+        Class<?> enumClass=Class.forName("app.vkcat.next.domain.service.VkVoiceTranscriptState");
+        @SuppressWarnings({"unchecked","rawtypes"})
+        Object enumValue=Enum.valueOf((Class)enumClass,state);
+        return construct("app.vkcat.next.domain.service.VkVoiceMetadata",7,
+                new Object[]{id,owner,waveform,transcript,enumValue,error,updated});
+    }
+
+    private static void writeNullableLong(DataOutputStream d,Long value)throws IOException {
+        d.writeBoolean(value!=null); if(value!=null)d.writeLong(value.longValue());
+    }
+    private static Long readNullableLong(DataInputStream d)throws IOException {
+        return readBool(d)?Long.valueOf(d.readLong()):null;
     }
 
     private static Object constructMessage(long id,long cmid,long peer,long from,long date,boolean outgoing,
