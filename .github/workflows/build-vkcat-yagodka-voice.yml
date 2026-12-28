@@ -7,6 +7,9 @@ on:
       - "base/YAGODKA-NEXT-base.apk"
       - "tools/apktool.jar"
       - "scripts/integrate_voice_studio.py"
+      - "scripts/patch_chat_voice_recording.py"
+      - "scripts/patch_chat_voice_studio.py"
+      - "scripts/validate_chat_voice_studio.py"
       - "scripts/integrate_yagodka_visual_theme.py"
       - "scripts/patch_yagodka_visible_branding.py"
       - "scripts/patch_profile_overflow.py"
@@ -201,6 +204,9 @@ jobs:
           python scripts/patch_animated_stickers.py work/decoded
           python scripts/validate_animated_stickers.py work/decoded
           python scripts/integrate_voice_studio.py work/decoded
+          python scripts/patch_chat_voice_recording.py work/decoded
+          python scripts/patch_chat_voice_studio.py work/decoded
+          python scripts/validate_chat_voice_studio.py work/decoded
           python scripts/integrate_yagodka_visual_theme.py work/decoded
           python scripts/patch_yagodka_visible_branding.py work/decoded
 

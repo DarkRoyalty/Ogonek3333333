@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Connect the full Voice Studio Activity to the active VK CAT chat composer."""
+from pathlib import Path
+import sys
+
+ROOT = Path(sys.argv[1]).resolve()
+CHAT = ROOT / "smali_classes2/app/vkcat/next/ui/LiveConversationPage.smali"
+MAIN = ROOT / "smali_classes2/app/vkcat/next/ui/MainActivity.smali"
+
+def read(path: Path) -> str:
+    if not path.is_file():
+        raise SystemExit(f"Required smali file is missing: {path}")
+    return path.read_text(encoding="utf-8")
+
+def write(path: Path, content: str) -> None:
+    path.write_text(content, encoding="utf-8")
+
+chat = read(CHAT)
+chat_anchor = """    invoke-static/range {v3 .. v9}, Lapp/vkcat/next/ui/ChatUiComponentsKt;->chatComposer(Lapp/vkcat/next/ui/UiKit;Landroid/widget/EditText;Landroid/view/View;Landroid/view/View;Landroid/view/View;Landroid/view/View;Landroid/view/View;)Landroid/widget/LinearLayout;
+
+    move-result-object v4
+
+    move-object v9, v3"""
+chat_insert = """    invoke-static/range {v3 .. v9}, Lapp/vkcat/next/ui/ChatUiComponentsKt;->chatComposer(Lapp/vkcat/next/ui/UiKit;Landroid/widget/EditText;Landroid/view/View;Landroid/view/View;Landroid/view/View;Landroid/view/View;Landroid/view/View;)Landroid/widget/LinearLayout;
+
+    move-result-object v4
+
+    # Dedicated Voice Studio shortcut in the active chat composer.
+    new-instance v5, Lapp/vkcat/next/yagodka/voice/VoiceStudioChatAction;
+
+    iget-object v6, v0, Lapp/vkcat/next/ui/LiveConversationPage;->host:Lapp/vkcat/next/ui/MainActivity;
+
+    iget-wide v7, v0, Lapp/vkcat/next/ui/LiveConversationPage;->peer:J
+
+    invoke-direct {v5, v6, v7, v8}, Lapp/vkcat/next/yagodka/voice/VoiceStudioChatAction;-><init>(Landroid/app/Activity;J)V
+
+    sget-object v6, Lapp/vkcat/next/ui/UiSymbol;->MIC:Lapp/vkcat/next/ui/UiSymbol;
+
+    const-string v7, "Студия"
+
+    invoke-virtual {v3, v6, v7, v5}, Lapp/vkcat/next/ui/UiKit;->iconButton(Lapp/vkcat/next/ui/UiSymbol;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)Landroid/widget/ImageButton;
+
+    move-result-object v6
+
+    check-cast v4, Landroid/widget/LinearLayout;
+
+    invoke-virtual {v4, v6}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
+
+    move-object v9, v3"""
+if "VoiceStudioChatAction" not in chat:
+    if chat.count(chat_anchor) != 1:
+        raise SystemExit(f"Chat composer anchor must occur once, found {chat.count(chat_anchor)}")
+    chat = chat.replace(chat_anchor, chat_insert, 1)
+write(CHAT, chat)
+
+main = read(MAIN)
+method_anchor = ".method protected onActivityResult(IILandroid/content/Intent;)V\n    .locals 2"
+method_insert = """.method protected onActivityResult(IILandroid/content/Intent;)V
+    .locals 7
+    .annotation runtime Lkotlin/Deprecated;
+        message = "Platform document picker callback"
+    .end annotation
+
+    # Voice Studio result: pass the selected OGG into the current chat's normal composer.
+    const/16 v0, 0x1bc1
+
+    if-ne p1, v0, :voice_studio_not_result
+
+    if-eqz p3, :voice_studio_return
+
+    const/4 v0, -0x1
+
+    if-ne p2, v0, :voice_studio_return
+
+    const-string v0, "app.vkcat.next.yagodka.extra.VOICE_RESULT_FILE"
+
+    invoke-virtual {p3, v0}, Landroid/content/Intent;->getStringExtra(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v1
+
+    if-eqz v1, :voice_studio_return
+
+    new-instance v2, Ljava/io/File;
+
+    invoke-direct {v2, v1}, Ljava/io/File;-><init>(Ljava/lang/String;)V
+
+    iget-object v3, p0, Lapp/vkcat/next/ui/MainActivity;->livePage:Lapp/vkcat/next/ui/LivePage;
+
+    instance-of v4, v3, Lapp/vkcat/next/ui/LiveConversationPage;
+
+    if-eqz v4, :voice_studio_return
+
+    const-string v4, "app.vkcat.next.yagodka.extra.VOICE_DURATION_MS"
+
+    const-wide/16 v5, 0x1
+
+    invoke-virtual {p3, v4, v5, v6}, Landroid/content/Intent;->getLongExtra(Ljava/lang/String;J)J
+
+    move-result-wide v5
+
+    invoke-static {v3, v2, v5, v6}, Lapp/vkcat/next/yagodka/voice/VoiceStudioChatBridge;->sendToChat(Ljava/lang/Object;Ljava/io/File;J)Z
+
+    :voice_studio_return
+    return-void
+
+    :voice_studio_not_result"""
+if "VoiceStudioChatBridge;->sendToChat" not in main:
+    if main.count(method_anchor) != 1:
+        raise SystemExit(f"MainActivity onActivityResult anchor must occur once, found {main.count(method_anchor)}")
+    main = main.replace(method_anchor, method_insert, 1)
+write(MAIN, main)
+
+print("Voice Studio shortcut added to the chat composer.")
+print("Voice Studio result is routed through LiveConversationPage.recordedFile and LiveRecordedComposer.sendPreview.")
