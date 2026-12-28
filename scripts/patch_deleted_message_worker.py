@@ -169,6 +169,154 @@ live_method = r"""
 .end method
 """
 
+
+cache_load_methods = r"""
+.method public final loadDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;Lkotlin/jvm/functions/Function1;)Z
+    .locals 5
+    if-eqz p1, :load_reject
+    if-eqz p2, :load_reject
+    iget-boolean v0, p0, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->closed:Z
+    if-nez v0, :load_reject
+    iget-object v0, p0, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->currentState:Lapp/vkcat/next/domain/history/HistoryCacheState;
+    if-eqz v0, :load_reject
+    invoke-virtual {v0}, Lapp/vkcat/next/domain/history/HistoryCacheState;->getReady()Z
+    move-result v1
+    if-eqz v1, :load_reject
+    invoke-virtual {v0}, Lapp/vkcat/next/domain/history/HistoryCacheState;->getSettings()Lapp/vkcat/next/domain/history/HistorySettings;
+    move-result-object v1
+    if-eqz v1, :load_reject
+    invoke-virtual {v1}, Lapp/vkcat/next/domain/history/HistorySettings;->getSaveDeleted()Z
+    move-result v1
+    if-eqz v1, :load_reject
+    iget-object v1, p0, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->target:Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;
+    if-eqz v1, :load_reject
+    invoke-virtual {v1}, Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;->getAccount()Ljava/lang/String;
+    move-result-object v2
+    if-eqz v2, :load_reject
+    new-instance v0, Lapp/vkcat/next/domain/history/DeletedSnapshotLoad;
+    move-object v2, p0
+    move-object v3, p1
+    move-object v4, p2
+    invoke-direct {v0, v2, v1, v3, v4}, Lapp/vkcat/next/domain/history/DeletedSnapshotLoad;-><init>(Lapp/vkcat/next/domain/history/ReceivedHistoryCache;Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Lapp/vkcat/next/domain/history/ReceivedMessageKey;Lkotlin/jvm/functions/Function1;)V
+    invoke-direct {p0, v0}, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->submit(Lkotlin/jvm/functions/Function0;)Z
+    move-result v0
+    return v0
+    :load_reject
+    const/4 v0, 0x0
+    return v0
+.end method
+
+.method public final loadDeletedSnapshotOnWorker(Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Lapp/vkcat/next/domain/history/ReceivedMessageKey;Lkotlin/jvm/functions/Function1;)V
+    .locals 6
+    const/4 v0, 0x0
+    invoke-direct {p0, p1, v0}, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->isCurrent(Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Z)Z
+    move-result v0
+    if-eqz v0, :load_worker_done
+    :load_try_start
+    iget-object v0, p0, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->disk:Lapp/vkcat/next/domain/history/ReceivedHistoryDisk;
+    if-eqz v0, :load_worker_done
+    check-cast v0, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;
+    invoke-virtual {v0, p2}, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;->loadDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;)[B
+    move-result-object v1
+    iget-object v2, p0, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->dispatch:Lkotlin/jvm/functions/Function1;
+    new-instance v3, Lapp/vkcat/next/domain/history/DeletedSnapshotDelivery;
+    move-object v4, p0
+    move-object v5, p3
+    invoke-direct/range {v3 .. v5}, Lapp/vkcat/next/domain/history/DeletedSnapshotDelivery;-><init>(Lapp/vkcat/next/domain/history/ReceivedHistoryCache;Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Lkotlin/jvm/functions/Function1;[B)V
+    invoke-interface {v2, v3}, Lkotlin/jvm/functions/Function1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
+    goto :load_worker_done
+    :load_worker_end
+    .catch Ljava/lang/Exception; {:load_try_start .. :load_worker_end} :load_storage_error
+    :load_storage_error
+    move-exception v0
+    invoke-direct {p0, p1}, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->fail(Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;)V
+    :load_worker_done
+    return-void
+.end method
+
+.method public final deliverDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Lkotlin/jvm/functions/Function1;[B)V
+    .locals 2
+    const/4 v0, 0x0
+    invoke-direct {p0, p1, v0}, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->isCurrent(Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Z)Z
+    move-result v0
+    if-eqz v0, :deliver_done
+    invoke-interface {p2, p3}, Lkotlin/jvm/functions/Function1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
+    :deliver_done
+    return-void
+.end method
+"""
+
+live_load_method = r"""
+.method public final loadDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;Lkotlin/jvm/functions/Function1;)Z
+    .locals 3
+    invoke-direct {p0}, Lapp/vkcat/next/network/LiveReceivedHistory;->mainOnly()V
+    iget-object v0, p0, Lapp/vkcat/next/network/LiveReceivedHistory;->cache:Lapp/vkcat/next/domain/history/ReceivedHistoryCache;
+    move-object v1, p1
+    move-object v2, p2
+    invoke-virtual {v0, v1, v2}, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->loadDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;Lkotlin/jvm/functions/Function1;)Z
+    move-result v0
+    return v0
+.end method
+"""
+
+load_closure = r""".class public final Lapp/vkcat/next/domain/history/DeletedSnapshotLoad;
+.super Ljava/lang/Object;
+.implements Lkotlin/jvm/functions/Function0;
+.source "DeletedSnapshotLoad.kt"
+.field private final cache:Lapp/vkcat/next/domain/history/ReceivedHistoryCache;
+.field private final target:Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;
+.field private final key:Lapp/vkcat/next/domain/history/ReceivedMessageKey;
+.field private final callback:Lkotlin/jvm/functions/Function1;
+.method public constructor <init>(Lapp/vkcat/next/domain/history/ReceivedHistoryCache;Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Lapp/vkcat/next/domain/history/ReceivedMessageKey;Lkotlin/jvm/functions/Function1;)V
+    .locals 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    iput-object p1, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotLoad;->cache:Lapp/vkcat/next/domain/history/ReceivedHistoryCache;
+    iput-object p2, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotLoad;->target:Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;
+    iput-object p3, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotLoad;->key:Lapp/vkcat/next/domain/history/ReceivedMessageKey;
+    iput-object p4, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotLoad;->callback:Lkotlin/jvm/functions/Function1;
+    return-void
+.end method
+.method public invoke()Ljava/lang/Object;
+    .locals 4
+    iget-object v0, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotLoad;->cache:Lapp/vkcat/next/domain/history/ReceivedHistoryCache;
+    iget-object v1, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotLoad;->target:Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;
+    iget-object v2, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotLoad;->key:Lapp/vkcat/next/domain/history/ReceivedMessageKey;
+    iget-object v3, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotLoad;->callback:Lkotlin/jvm/functions/Function1;
+    invoke-virtual {v0, v1, v2, v3}, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->loadDeletedSnapshotOnWorker(Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Lapp/vkcat/next/domain/history/ReceivedMessageKey;Lkotlin/jvm/functions/Function1;)V
+    sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+    return-object v0
+.end method
+"""
+
+delivery_closure = r""".class public final Lapp/vkcat/next/domain/history/DeletedSnapshotDelivery;
+.super Ljava/lang/Object;
+.implements Lkotlin/jvm/functions/Function0;
+.source "DeletedSnapshotDelivery.kt"
+.field private final cache:Lapp/vkcat/next/domain/history/ReceivedHistoryCache;
+.field private final target:Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;
+.field private final callback:Lkotlin/jvm/functions/Function1;
+.field private final payload:[B
+.method public constructor <init>(Lapp/vkcat/next/domain/history/ReceivedHistoryCache;Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Lkotlin/jvm/functions/Function1;[B)V
+    .locals 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    iput-object p1, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotDelivery;->cache:Lapp/vkcat/next/domain/history/ReceivedHistoryCache;
+    iput-object p2, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotDelivery;->target:Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;
+    iput-object p3, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotDelivery;->callback:Lkotlin/jvm/functions/Function1;
+    iput-object p4, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotDelivery;->payload:[B
+    return-void
+.end method
+.method public invoke()Ljava/lang/Object;
+    .locals 4
+    iget-object v0, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotDelivery;->cache:Lapp/vkcat/next/domain/history/ReceivedHistoryCache;
+    iget-object v1, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotDelivery;->target:Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;
+    iget-object v2, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotDelivery;->callback:Lkotlin/jvm/functions/Function1;
+    iget-object v3, p0, Lapp/vkcat/next/domain/history/DeletedSnapshotDelivery;->payload:[B
+    invoke-virtual {v0, v1, v2, v3}, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->deliverDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Lkotlin/jvm/functions/Function1;[B)V
+    sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+    return-object v0
+.end method
+"""
+
 def inject(text, anchor, block, label):
     if marker in text:
         return text
@@ -179,9 +327,11 @@ def inject(text, anchor, block, label):
 
 cache_anchor = ".method private final submit(Lkotlin/jvm/functions/Function0;)Z"
 live_anchor = ".method public final history(Lapp/vkcat/next/domain/history/ReceivedMessageKey;"
-cache_text = inject(cache_text, cache_anchor, cache_methods, "cache worker")
-live_text = inject(live_text, live_anchor, live_method, "live-history facade")
+cache_text = inject(cache_text, cache_anchor, cache_methods + cache_load_methods, "cache worker")
+live_text = inject(live_text, live_anchor, live_load_method + live_method, "live-history facade")
 cache.write_text(cache_text, encoding="utf-8")
 live.write_text(live_text, encoding="utf-8")
 (base / "domain/history/DeletedSnapshotWrite.smali").write_text(closure, encoding="utf-8")
+(base / "domain/history/DeletedSnapshotLoad.smali").write_text(load_closure, encoding="utf-8")
+(base / "domain/history/DeletedSnapshotDelivery.smali").write_text(delivery_closure, encoding="utf-8")
 print("Installed deleted-snapshot worker bridge.")
