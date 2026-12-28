@@ -47,7 +47,7 @@ For YDSN version 2:
 - Persist the five identifiers/date values, outgoing flag, text, attachment type names, action type, random ID, text completeness/presence, direction-known, revision, and original list position in the database metadata.
 - Persist the complete top-level attachment records only for the allow-listed types below.
 - Reject unavailable messages, messages whose text is not complete, unknown direction, or invalid peer/message identifiers.
-- Do not persist reply/forward trees, keyboard payloads or chat actions in v1. If any of those are essential to faithful rendering for a given row, mark the whole snapshot unsupported rather than creating a misleading partial reconstruction.
+- Do not persist reply/forward trees, keyboard payloads or chat actions in YDSN v2. If any of those are essential to faithful rendering for a given row, mark the whole snapshot unsupported rather than creating a misleading partial reconstruction.
 - Never store access tokens, account credentials, request headers, cookies, or arbitrary server response blobs.
 
 ## Attachment allow-list
