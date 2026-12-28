@@ -249,7 +249,7 @@ public final class DeletedSnapshotArchiveReader {
     }
 
     private static boolean sameTarget(Object live,String account,long generation,long clear) {
-        return account!=null && account.equals(account(live))
+        return account!=null && generation>=0 && clear>=0 && account.equals(account(live))
                 && generation==generation(live) && clear==clearGeneration(live);
     }
 
