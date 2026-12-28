@@ -89,6 +89,24 @@ class VoiceRecorder {
         return peak
     }
 
+    private fun resolveDpdfNetModel(context: Context?): String? {
+        context ?: return null
+        return runCatching {
+            val modelFile = File(context.cacheDir, "voice/dpdfnet2_48khz_hr.onnx")
+            if (!modelFile.isFile || modelFile.length() < 8L * 1024L * 1024L) {
+                modelFile.parentFile?.mkdirs()
+                val temporary = File(modelFile.parentFile, "${modelFile.name}.tmp")
+                context.assets.open("voice/dpdfnet2_48khz_hr.onnx").use { input ->
+                    temporary.outputStream().use { output -> input.copyTo(output) }
+                }
+                check(temporary.length() >= 8L * 1024L * 1024L) { "DPDFNet model asset is incomplete." }
+                if (modelFile.exists()) modelFile.delete()
+                check(temporary.renameTo(modelFile)) { "Unable to install DPDFNet model in app cache." }
+            }
+            modelFile.absolutePath
+        }.getOrNull()
+    }
+
     @Synchronized
     fun start(
         file: File,
@@ -161,7 +179,7 @@ class VoiceRecorder {
             originalEncoder = abEncoder
             originalWriter = abWriter
             originalFileValue = abFile
-            processor = PcmAudioProcessor(config, context?.assets)
+            processor = PcmAudioProcessor(config, resolveDpdfNetModel(context))
             currentConfig = config
             if (config.echoCancellation && processor?.apmActive == true) {
                 ApmRenderReferenceRouter.attach(this)
