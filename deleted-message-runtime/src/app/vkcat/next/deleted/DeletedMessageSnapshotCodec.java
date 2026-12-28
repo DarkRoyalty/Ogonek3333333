@@ -242,10 +242,12 @@ public final class DeletedMessageSnapshotCodec {
         try {
             java.net.URI u=new java.net.URI(s);
             String scheme=u.getScheme();
-            if(!u.isAbsolute() || scheme==null || !(scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https"))) return false;
+            if(!u.isAbsolute() || scheme==null || u.getHost()==null || u.getUserInfo()!=null
+                    || !(scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https"))) return false;
             String q=u.getRawQuery();
             if(q!=null) for(String part:q.split("&")) {
-                String k=part.split("=",2)[0].toLowerCase(Locale.ROOT);
+                String rawKey=part.split("=",2)[0];
+                String k=java.net.URLDecoder.decode(rawKey,"UTF-8").toLowerCase(Locale.ROOT);
                 if(Arrays.asList("access_key","token","auth","authorization","secret","sig","signature","hash","key","client_secret").contains(k)) return false;
             }
             return true;
