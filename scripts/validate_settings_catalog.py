@@ -144,7 +144,7 @@ if not version_helper.is_file() or "getPackageInfo(context.packageName, 0)" not 
     raise SystemExit("Diagnostics report installed-version reader is missing")
 settings_smali = Path("reconstruction/yagodka-next/apktool/smali_classes2/app/vkcat/next/ui/SettingsScreensKt.smali").read_text(encoding="utf-8")
 preview_method = re.search(
-    r"\\.method public static final previewReport\\(Lapp/vkcat/next/ui/MainActivity;\\)V\\n[\\s\\S]*?^\\.end method",
+    r"\.method public static final previewReport\(Lapp/vkcat/next/ui/MainActivity;\)V\n[\s\S]*?^\.end method",
     settings_smali,
     re.MULTILINE,
 )
