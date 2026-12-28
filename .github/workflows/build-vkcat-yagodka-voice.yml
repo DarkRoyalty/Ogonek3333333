@@ -171,9 +171,12 @@ jobs:
             fi
           done
           echo "VERIFY: signing certificate fingerprint"
-          EXPECTED_CERT="72:b7:f9:ce:cb:7d:16:2a:29:ec:b2:47:ca:79:d0:5d:2a:c6:d7:49:d4:da:fd:88:d3:88:c7:fb:d9:cf:87:cd"
-          if ! grep -Fqi "$EXPECTED_CERT" work/report/signature-verification.txt; then
-            echo "::error::Signing certificate fingerprint does not match the established YAGODKA signing key."
+          EXPECTED_CERT="72b7f9cecb7d162a29ecb247ca79d05d2ac6d749d4dafd88d388c7fbd9cf87cd"
+          ACTUAL_CERT="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2; exit}' work/report/signature-verification.txt | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          if [ "$ACTUAL_CERT" != "$EXPECTED_CERT" ]; then
+            echo "::error::Signing certificate fingerprint mismatch."
+            echo "::error::Expected: $EXPECTED_CERT"
+            echo "::error::Actual:   $ACTUAL_CERT"
             exit 1
           fi
           echo "VERIFY: APK alignment"
