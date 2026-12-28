@@ -35,7 +35,7 @@ ui_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistoryUi;
     invoke-virtual {p0}, Lapp/vkcat/next/network/LiveReceivedHistory;->getState()Lapp/vkcat/next/domain/history/HistoryCacheState;
     move-result-object v1
 
-    sget-object v2, Lapp/vkcat/next/domain/history/MessageHistoryAccess;->INSTANCE:Lapp/vkcat/next/domain/history/MessageHistoryAccess$Companion;
+    sget-object v2, Lapp/vkcat/next/domain/history/MessageHistoryAccess;->Companion:Lapp/vkcat/next/domain/history/MessageHistoryAccess$Companion;
     const/4 v3, 0x1
     invoke-virtual {v2, v1, v3}, Lapp/vkcat/next/domain/history/MessageHistoryAccess$Companion;->capture(Lapp/vkcat/next/domain/history/HistoryCacheState;Z)Lapp/vkcat/next/domain/history/MessageHistoryAccess;
     move-result-object v2
@@ -44,12 +44,13 @@ ui_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistoryUi;
     invoke-virtual {p1}, Lapp/vkcat/next/ui/ChatHolder;->getRow()Landroid/widget/LinearLayout;
     move-result-object v3
     const-string v4, "chat-bubble"
-    invoke-virtual {v3, v4}, Landroid/view/View;->findViewWithTag(Ljava/lang/Object;)Landroid/view/View;
+    invoke-virtual {v3, v4}, Landroid/widget/LinearLayout;->findViewWithTag(Ljava/lang/Object;)Landroid/view/View;
     move-result-object v3
     if-eqz v3, :return
+    check-cast v3, Landroid/widget/LinearLayout;
 
     const-string v4, "yagodka-deleted-badge"
-    invoke-virtual {v3, v4}, Landroid/view/View;->findViewWithTag(Ljava/lang/Object;)Landroid/view/View;
+    invoke-virtual {v3, v4}, Landroid/widget/LinearLayout;->findViewWithTag(Ljava/lang/Object;)Landroid/view/View;
     move-result-object v4
     if-nez v4, :history
 
@@ -151,12 +152,13 @@ callback_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistor
     invoke-virtual {v0}, Lapp/vkcat/next/ui/ChatHolder;->getRow()Landroid/widget/LinearLayout;
     move-result-object v0
     const-string v1, "chat-bubble"
-    invoke-virtual {v0, v1}, Landroid/view/View;->findViewWithTag(Ljava/lang/Object;)Landroid/view/View;
+    invoke-virtual {v0, v1}, Landroid/widget/LinearLayout;->findViewWithTag(Ljava/lang/Object;)Landroid/view/View;
     move-result-object v0
     if-eqz v0, :done
+    check-cast v0, Landroid/widget/LinearLayout;
 
     const-string v1, "chat-message-body"
-    invoke-virtual {v0, v1}, Landroid/view/View;->findViewWithTag(Ljava/lang/Object;)Landroid/view/View;
+    invoke-virtual {v0, v1}, Landroid/widget/LinearLayout;->findViewWithTag(Ljava/lang/Object;)Landroid/view/View;
     move-result-object v0
     if-eqz v0, :done
     check-cast v0, Landroid/widget/TextView;
