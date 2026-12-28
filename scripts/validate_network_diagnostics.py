@@ -17,6 +17,16 @@ method = re.search(
 if not method or "NetworkDiagnosticsScreen;->render(Landroid/app/Activity;Landroid/widget/LinearLayout;)V" not in method.group(0):
     raise SystemExit("Network route is not connected to NetworkDiagnosticsScreen.render")
 
+patcher = Path("scripts/patch_network_diagnostics.py").read_text(encoding="utf-8")
+for required in (
+    r"networkScreen\\$lambda\\$88",
+    "Lapp/vkcat/next/ui/MainActivity;Landroid/widget/LinearLayout;",
+    "NetworkDiagnosticsScreen;->render(Landroid/app/Activity;Landroid/widget/LinearLayout;)V",
+    "Expected one network screen renderer to patch",
+):
+    if required not in patcher:
+        raise SystemExit(f"Network route patcher is missing a safety check or exact hook: {required}")
+
 manifest = root / "AndroidManifest.xml"
 if not manifest.is_file() or "android.permission.ACCESS_NETWORK_STATE" not in manifest.read_text(encoding="utf-8"):
     raise SystemExit("ACCESS_NETWORK_STATE permission is missing from the decoded app manifest")
@@ -31,6 +41,8 @@ for required in (
     "NET_CAPABILITY_VALIDATED",
     "TRANSPORT_VPN",
     "NET_CAPABILITY_NOT_METERED",
+    "Сеть поддерживает интернет",
+    "Доступ подтверждён Android",
     "Обновить статус",
     "только на устройстве",
 ):
