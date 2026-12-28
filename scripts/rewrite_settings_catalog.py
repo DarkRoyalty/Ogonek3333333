@@ -14,6 +14,9 @@ def smali_quote(value):
     return chr(34) + value.encode('unicode_escape').decode('ascii').replace(chr(34), chr(92) + chr(34)) + chr(34)
 
 groups = [
+    ("YAGODKA NEXT", [
+        ("Voice Studio", "Запись голоса, очистка шума и профессиональная обработка аудио", "MIC", "voice_studio"),
+    ]),
     ("Оформление", [
         ("Тема и цвета", "Material You, светлая, тёмная и системная тема, акценты", "COLORS", "edit_colors"),
         ("Значок, имя и заставка", "Вид YAGODKA NEXT на рабочем столе и при запуске", "PHOTO", "vk_application"),
@@ -28,7 +31,6 @@ groups = [
     ("Сообщения", [
         ("Чаты", "Вид, список диалогов, отправка и папки", "CHAT", "edit_chats"),
         ("Оформление чатов", "Фон, пузыри, время и хвосты сообщений", "COLORS", "appearance"),
-        ("Голосовые и кружки", "Запись, обработка, скорость и камера кружков", "MIC", "recording"),
         ("Telegram-стикеры", "Импорт наборов и синхронизация", "SMILE", "edit_chats"),
         ("Архив сообщений", "Локальные копии удалённых сообщений и версий", "CACHE", "history"),
         ("Секретные чаты", "Скрытые диалоги, PIN-код и биометрия", "LOCK", "privacy"),
@@ -80,7 +82,7 @@ for group, rows in groups:
                 [
                     "    new-instance v14, Lapp/vkcat/next/yagodka/voice/VoiceStudioSettingsAction;",
                     "    invoke-direct {v14, v0}, Lapp/vkcat/next/yagodka/voice/VoiceStudioSettingsAction;-><init>(Landroid/content/Context;)V",
-                ] if title == "Голосовые и кружки" else
+                ] if title == "Voice Studio" else
                 [
                     "    new-instance v14, Lapp/vkcat/next/ui/YagodkaSettingsRouteAction;",
                     f'    const-string v15, "{route}"',
