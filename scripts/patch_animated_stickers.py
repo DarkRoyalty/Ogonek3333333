@@ -45,7 +45,7 @@ patch(
     """    if-eqz p0, :cond_6
 
     .line 110
-    invoke-virtual {{p6}}, Landroid/widget/ImageView;->getDrawable()Landroid/graphics/drawable/Drawable;
+    invoke-virtual {p6}, Landroid/widget/ImageView;->getDrawable()Landroid/graphics/drawable/Drawable;
 """,
     f"""    if-eqz p0, :cond_6
 
@@ -88,11 +88,11 @@ patch(
     remote,
     """    if-eqz v3, :cond_4
 
-    invoke-virtual {{v2}}, Lapp/vkcat/next/network/RemoteImages$Binding;->getView()Landroid/widget/ImageView;
+    invoke-virtual {v2}, Lapp/vkcat/next/network/RemoteImages$Binding;->getView()Landroid/widget/ImageView;
 
     move-result-object v2
 
-    invoke-virtual {{v2, p2}}, Landroid/widget/ImageView;->setImageBitmap(Landroid/graphics/Bitmap;)V
+    invoke-virtual {v2, p2}, Landroid/widget/ImageView;->setImageBitmap(Landroid/graphics/Bitmap;)V
 
     goto :goto_0
 """,
