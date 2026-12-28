@@ -9,9 +9,9 @@ This document defines the first snapshot format before any encoder/decoder is wi
 | Magic | 4 bytes | ASCII `YDSN` |
 | Codec version | unsigned 16-bit | Initial value 1; unknown versions rejected |
 | Flags | unsigned 16-bit | Reserved bits must be zero |
-| Message section length | unsigned 32-bit | 1..256 KiB total envelope |
+| Message section length | unsigned 32-bit | 1..65,536 bytes |
 | Message section | bytes | Strictly bounded binary fields |
-| Attachment count | unsigned 8-bit | 0..64 |
+| Attachment count | unsigned 8-bit | 0..10 in v1 |
 | Attachments | repeated length-prefixed records | Each record bounded by remaining envelope |
 | CRC32 | 4 bytes | Covers all preceding envelope bytes |
 
