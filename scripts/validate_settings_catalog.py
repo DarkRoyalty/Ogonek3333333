@@ -28,6 +28,7 @@ if rows[0][3] != "voice_studio":
 known_routes = {
     "diagnostics", "cache", "vk_help", "chats", "vk_settings",
     "vk_account", "accounts", "vk_appearance", "vk_about",
+    "network", "integrations", "appearance",
 }
 for title, subtitle, icon, route in rows[1:]:
     if route not in known_routes:
@@ -59,7 +60,9 @@ required_route_map = {
     "Кэш": "cache",
     "Мессенджер": "chats",
     "Настройки": "vk_settings",
-    "Конфиг": "vk_account",
+    "Конфиг": "integrations",
+    "Связь": "network",
+    "Внешний вид": "appearance",
     "Реклама": "vk_help",
     "Информация": "vk_about",
 }
