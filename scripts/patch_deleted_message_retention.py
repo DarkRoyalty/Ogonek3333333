@@ -52,10 +52,14 @@ insert=r"""
     aput-object v1, v0, v10
     const-string v1, "DELETE FROM deleted_messages WHERE captured_at < ?"
     invoke-virtual {v6, v1, v0}, Landroid/database/sqlite/SQLiteDatabase;->execSQL(Ljava/lang/String;[Ljava/lang/Object;)V
+    const-string v1, "DELETE FROM deleted_message_marks WHERE deleted_at < ?"
+    invoke-virtual {v6, v1, v0}, Landroid/database/sqlite/SQLiteDatabase;->execSQL(Ljava/lang/String;[Ljava/lang/Object;)V
     goto :deleted_snapshots_policy_done
 
     :clear_deleted_snapshots
     const-string v0, "DELETE FROM deleted_messages"
+    invoke-virtual {v6, v0}, Landroid/database/sqlite/SQLiteDatabase;->execSQL(Ljava/lang/String;)V
+    const-string v0, "DELETE FROM deleted_message_marks"
     invoke-virtual {v6, v0}, Landroid/database/sqlite/SQLiteDatabase;->execSQL(Ljava/lang/String;)V
 
     :deleted_snapshots_policy_done
