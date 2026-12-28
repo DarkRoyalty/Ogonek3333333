@@ -8,7 +8,16 @@ body = (ui / "UserProfilePageKt.smali").read_text(encoding="utf-8")
 glyph = (ui / "ProfileActionGlyph.smali").read_text(encoding="utf-8")
 photos = (ui / "ProfileOverflowPhotosAction.smali").read_text(encoding="utf-8")
 
+start = page.index(".method private final overflow()V")
+end = page.index(".end method", start) + len(".end method")
+overflow = page[start:end]
+
 checks = {
+    "overflow uses a safe local-register count": ".locals 10" in overflow,
+    "overflow avoids out-of-range v16/v17 registers": "v16" not in overflow and "v17" not in overflow,
+    "profile action arguments are packed into a valid range": "invoke-static/range {v0 .. v7}" in overflow,
+    "optional notification callback is initialized when absent": "move-object v6, v8" in overflow,
+    "optional search callback is initialized when absent": "move-object v7, v8" in overflow,
     "profile overflow reuses notification callback": "getNotifications()Lkotlin/jvm/functions/Function0;" in page,
     "profile overflow reuses profile search callback": "getSearch()Lkotlin/jvm/functions/Function0;" in page,
     "profile overflow reuses profile photo callback": "getProfilePhotos()Lkotlin/jvm/functions/Function1;" in page,
