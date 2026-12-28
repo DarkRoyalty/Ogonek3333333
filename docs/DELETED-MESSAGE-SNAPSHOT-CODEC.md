@@ -52,7 +52,7 @@ For version 1:
 
 ## Attachment allow-list
 
-The reconstructed `VkAttachment` constructor has 29 parameters in this exact order:
+The reconstructed `VkAttachment` constructor has 30 parameters in this exact order:
 
 1. `type:String` (required)
 2. `title:String` (required)
@@ -85,7 +85,6 @@ The reconstructed `VkAttachment` constructor has 29 parameters in this exact ord
 29. `location:VkLocation?`
 30. `poll:WallPoll?`
 
-(The Kotlin constructor has 30 parameters; the earlier 29-parameter note was incorrect.)
 
 For v1 the conservative allow-list is narrowed to:
 - photo: `type/title/preview/url/reference/photoAspect`; all other fields must be default/null;
