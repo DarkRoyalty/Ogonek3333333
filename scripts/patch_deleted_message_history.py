@@ -525,7 +525,7 @@ if "YAGODKA_DELETED_HISTORY_ROW_REFRESH" not in page:
     move-result-object v1
     invoke-virtual {v1}, Lapp/vkcat/next/domain/history/HistorySettings;->getSaveDeleted()Z
     move-result v1
-    if-eqz v1, :yagodka_history_reset
+    if-eqz v1, :yagodka_history_clear_media
     invoke-virtual {v7}, Lapp/vkcat/next/domain/history/HistoryCacheState;->getReady()Z
     move-result v1
     if-eqz v1, :yagodka_history_reset
@@ -556,6 +556,10 @@ if "YAGODKA_DELETED_HISTORY_ROW_REFRESH" not in page:
     const/4 v1, 0x1
     iput-boolean v1, p0, Lapp/vkcat/next/ui/LiveConversationPage;->historyCaptureEnabled:Z
     goto :yagodka_history_done
+
+    :yagodka_history_clear_media
+    invoke-static {v0, p0}, Lapp/vkcat/next/deleted/DeletedAttachmentMediaCache;->clearAccount(Ljava/lang/Object;Ljava/lang/Object;)V
+    goto :yagodka_history_reset
 
     :yagodka_history_reset
     const/4 v1, 0x0
