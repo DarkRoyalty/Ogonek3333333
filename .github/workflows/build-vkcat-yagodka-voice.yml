@@ -108,7 +108,7 @@ jobs:
             echo "Voice Studio DEX generated."
           } > work/report/voice-studio-dex.txt
 
-      - name: Decode and minimally patch VK CAT
+      - name: Decode, patch profile, and verify ChatStickerPanel
         run: |
           set -euo pipefail
           java -jar tools/apktool.jar d -f "base/YAGODKA-NEXT-base.apk" -o work/decoded
