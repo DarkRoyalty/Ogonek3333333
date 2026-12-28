@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Offline reference codec for YAGODKA deleted-message snapshots.
+"""Legacy YDSN v2 reference codec and historical fixture generator.
 
-This is a format reference and fixture generator, not the APK runtime codec.
-The APK patch pipeline must eventually implement the same wire format in smali.
+The APK runtime codec is DeletedMessageSnapshotCodec.java (YDSN v3, with v2
+backward decoding). This Python module intentionally remains a v2-only reference;
+it is not a parity oracle for v3 stickers, UGC stickers, or voice-note records.
 """
 from __future__ import annotations
 
@@ -489,7 +490,7 @@ def _decode_security_fixtures() -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--self-test", action="store_true", help="run local reference-codec fixtures")
-    parser.add_argument("--describe", action="store_true", help="print the supported v2 envelope summary")
+    parser.add_argument("--describe", action="store_true", help="print the legacy v2 envelope summary")
     args = parser.parse_args()
     if args.self_test:
         _self_test()
