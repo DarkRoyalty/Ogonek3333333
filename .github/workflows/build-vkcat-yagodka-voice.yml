@@ -112,21 +112,21 @@ jobs:
         run: |
           set -euo pipefail
           java -jar tools/apktool.jar d -f "base/YAGODKA-NEXT-base.apk" -o work/decoded
-          # Patch apktool's authoritative version metadata; decoded XML may use a namespace alias.
+          # Patch apktool's versionInfo using a line-based edit (no XML namespace assumptions).
           python - <<'PY'
           from pathlib import Path
           import re
           metadata = Path("work/decoded/apktool.yml")
-          source = metadata.read_text(encoding="utf-8")
-          match = re.search(r"(?ms)^versionInfo:\s*\n(.*?)(?=^\S|\Z)", source)
-          if not match:
-              raise SystemExit("Could not locate versionInfo block in apktool.yml")
-          block = match.group(1)
-          updated, count = re.subn(r"(?m)^  versionCode:.*$", "  versionCode: '12'", block)
-          if count != 1:
-              raise SystemExit(f"Expected one versionCode in apktool.yml versionInfo, found {count}")
-          source = source[:match.start(1)] + updated + source[match.end(1):]
-          metadata.write_text(source, encoding="utf-8")
+          lines = metadata.read_text(encoding="utf-8").splitlines()
+          start = next((i for i, line in enumerate(lines) if line.strip() == "versionInfo:"), None)
+          if start is None:
+              raise SystemExit("apktool.yml has no versionInfo block")
+          end = next((i for i in range(start + 1, len(lines)) if lines[i] and not lines[i][0].isspace()), len(lines))
+          matches = [i for i in range(start + 1, end) if re.match(r"^\s+versionCode:", lines[i])]
+          if len(matches) != 1:
+              raise SystemExit(f"Expected one versionCode in versionInfo, found {len(matches)}")
+          lines[matches[0]] = "  versionCode: '12'"
+          metadata.write_text("\n".join(lines) + "\n", encoding="utf-8")
           print("Patched apktool.yml versionCode to 12.")
           PY
           mkdir -p work/decoded/assets/licenses
