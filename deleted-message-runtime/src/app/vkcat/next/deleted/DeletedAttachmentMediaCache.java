@@ -15,6 +15,7 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class DeletedAttachmentMediaCache {
     private static final long MAX_ATTACHMENT = 5L * 1024L * 1024L;
     private static final long MAX_MESSAGE = 10L * 1024L * 1024L;
+    private static final long MAX_ACCOUNT = 128L * 1024L * 1024L;
     private static final int CONNECT_TIMEOUT_MS = 8000;
     private static final int READ_TIMEOUT_MS = 10000;
     private static final Map<String,File> URL_FILES = new ConcurrentHashMap<String,File>();
@@ -22,6 +23,8 @@ public final class DeletedAttachmentMediaCache {
     private static final Set<String> DISABLED_ACCOUNTS = Collections.newSetFromMap(new ConcurrentHashMap<String,Boolean>());
     private static final Map<String,AtomicLong> MESSAGE_BYTES = new ConcurrentHashMap<String,AtomicLong>();
     private static final Set<String> MESSAGE_SCANNED = Collections.newSetFromMap(new ConcurrentHashMap<String,Boolean>());
+    private static final Map<String,AtomicLong> ACCOUNT_BYTES = new ConcurrentHashMap<String,AtomicLong>();
+    private static final Set<String> ACCOUNT_SCANNED = Collections.newSetFromMap(new ConcurrentHashMap<String,Boolean>());
     private static volatile String activeAccount;
     private static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(2,new ThreadFactory() {
         private int index;
@@ -108,11 +111,25 @@ public final class DeletedAttachmentMediaCache {
             }
             used.set(existing);
         }
+        AtomicLong accountCurrent=ACCOUNT_BYTES.get(account);
+        if(accountCurrent==null) {
+            AtomicLong fresh=new AtomicLong();
+            AtomicLong prior=ACCOUNT_BYTES.putIfAbsent(account,fresh);
+            accountCurrent=prior==null?fresh:prior;
+        }
+        final AtomicLong accountUsed=accountCurrent;
+        if(ACCOUNT_SCANNED.add(account)) {
+            long existing=0;
+            File[] files=root.listFiles();
+            if(files!=null) for(File file:files) if(file.isFile()) existing+=file.length();
+            accountUsed.set(existing);
+        }
         if(target.isFile() && target.length()>0) return;
         if(!IN_FLIGHT.add(id)) return;
         EXECUTOR.execute(new Runnable() {
             @Override public void run() {
                 long reservedBytes=0;
+                long reservedAccountBytes=0;
                 try {
                     if(DISABLED_ACCOUNTS.contains(account)) return;
                     byte[] bytes=download(rawUrl,type);
@@ -122,7 +139,14 @@ public final class DeletedAttachmentMediaCache {
                         used.addAndGet(-bytes.length);
                         return;
                     }
+                    long accountTotal=accountUsed.addAndGet(bytes.length);
+                    if(accountTotal>MAX_ACCOUNT) {
+                        accountUsed.addAndGet(-bytes.length);
+                        used.addAndGet(-bytes.length);
+                        return;
+                    }
                     reservedBytes=bytes.length;
+                    reservedAccountBytes=bytes.length;
                     if(DISABLED_ACCOUNTS.contains(account)) return;
                     File temp=new File(target.getParentFile(),target.getName()+".tmp");
                     FileOutputStream out=new FileOutputStream(temp);
@@ -133,7 +157,10 @@ public final class DeletedAttachmentMediaCache {
                     else target.setLastModified(System.currentTimeMillis());
                 } catch(Throwable ignored) {
                 } finally {
-                    if(reservedBytes>0 && !target.isFile()) used.addAndGet(-reservedBytes);
+                    if(reservedBytes>0 && !target.isFile()) {
+                        used.addAndGet(-reservedBytes);
+                        accountUsed.addAndGet(-reservedAccountBytes);
+                    }
                     IN_FLIGHT.remove(id);
                 }
             }
@@ -237,6 +264,8 @@ public final class DeletedAttachmentMediaCache {
                     for(String key:new ArrayList<String>(MESSAGE_SCANNED)) {
                         if(key.startsWith(accountKey+":")) MESSAGE_SCANNED.remove(key);
                     }
+                    ACCOUNT_BYTES.remove(accountKey);
+                    ACCOUNT_SCANNED.remove(accountKey);
                 }
             });
         } catch(Throwable ignored) { }
@@ -263,6 +292,8 @@ public final class DeletedAttachmentMediaCache {
                     for(String key:new ArrayList<String>(MESSAGE_SCANNED)) {
                         if(key.startsWith(account+":")) MESSAGE_SCANNED.remove(key);
                     }
+                    ACCOUNT_BYTES.remove(account);
+                    ACCOUNT_SCANNED.remove(account);
                 }
             });
         } catch(Throwable ignored) { }
