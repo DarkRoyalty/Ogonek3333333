@@ -44,8 +44,8 @@ internal class PcmAudioProcessor(
         }.getOrNull()
     } else null
     private val dpdfnetFrameBuffer = DpdfNetFrameBuffer(RNNOISE_FRAME_SAMPLES * 2)
+    private var dpdfnetPipelineActive = dpdfnet != null
     private var rnnoise = if (
-        dpdfnet == null &&
         config.profile != VoiceRecordingProfile.ORIGINAL &&
         settings.neuralNoiseReductionEnabled
     ) {
@@ -195,37 +195,45 @@ internal class PcmAudioProcessor(
         if (config.profile == VoiceRecordingProfile.ORIGINAL) return listOf(samples.copyOf())
         applyApm(samples)
 
-        val enhancedFrames = dpdfnet?.let { engine ->
-            runCatching {
-                val hop = engine.frameShiftInSamples
-                check(hop > 0 && samples.size % hop == 0) {
-                    "Unsupported DPDFNet frame shift: $hop"
-                }
-                val ready = mutableListOf<ShortArray>()
-                var offset = 0
-                while (offset < samples.size) {
-                    val input = FloatArray(hop) { index ->
-                        samples[offset + index] / 32768f
+        val enhancedFrames = when {
+            dpdfnet != null -> {
+                val engine = checkNotNull(dpdfnet)
+                runCatching {
+                    val hop = engine.frameShiftInSamples
+                    check(hop > 0 && samples.size % hop == 0) {
+                        "Unsupported DPDFNet frame shift: $hop"
                     }
-                    val result = engine.run(input, SAMPLE_RATE.toInt())
-                    check(result.sampleRate == SAMPLE_RATE.toInt()) {
-                        "DPDFNet returned an unexpected sample rate: ${result.sampleRate}"
+                    val ready = mutableListOf<ShortArray>()
+                    var offset = 0
+                    while (offset < samples.size) {
+                        val input = FloatArray(hop) { index ->
+                            samples[offset + index] / 32768f
+                        }
+                        val result = engine.run(input, SAMPLE_RATE.toInt())
+                        check(result.sampleRate == SAMPLE_RATE.toInt()) {
+                            "DPDFNet returned an unexpected sample rate: ${result.sampleRate}"
+                        }
+                        ready += dpdfnetFrameBuffer.append(result.samples)
+                        offset += hop
                     }
-                    ready += dpdfnetFrameBuffer.append(result.samples)
-                    offset += hop
+                    ready
+                }.getOrElse {
+                    dpdfnet = null
+                    runCatching { engine.release() }
+                    applyRnnoise(samples)
+                    dpdfnetFrameBuffer.append(FloatArray(samples.size) { samples[it] / 32768f })
                 }
-                ready
-            }.getOrElse {
-                val failedEngine = dpdfnet
-                dpdfnet = null
-                runCatching { failedEngine?.release() }
-                val buffered = dpdfnetFrameBuffer.finish()
-                applyRnnoise(samples)
-                buffered + listOf(samples.copyOf())
             }
-        } ?: run {
-            applyRnnoise(samples)
-            listOf(samples.copyOf())
+            dpdfnetPipelineActive -> {
+                // Keep the 10 ms output alignment buffer after a runtime model
+                // failure so RNNoise can take over without dropping or duplicating PCM.
+                applyRnnoise(samples)
+                dpdfnetFrameBuffer.append(FloatArray(samples.size) { samples[it] / 32768f })
+            }
+            else -> {
+                applyRnnoise(samples)
+                listOf(samples.copyOf())
+            }
         }
 
         return enhancedFrames.map { frame ->
@@ -242,12 +250,16 @@ internal class PcmAudioProcessor(
 
     /** Drains DPDFNet's look-ahead tail before Opus encoder padding is written. */
     fun finish(): List<ShortArray> {
-        val engine = dpdfnet ?: return emptyList()
-        val ready = runCatching {
-            val tail = engine.flush()
-            check(tail.sampleRate == SAMPLE_RATE.toInt())
-            dpdfnetFrameBuffer.append(tail.samples)
-        }.getOrDefault(emptyList())
+        val engine = dpdfnet
+        val ready = if (engine != null) {
+            runCatching {
+                val tail = engine.flush()
+                check(tail.sampleRate == SAMPLE_RATE.toInt())
+                dpdfnetFrameBuffer.append(tail.samples)
+            }.getOrDefault(emptyList())
+        } else emptyList()
+        dpdfnet = null
+        dpdfnetPipelineActive = false
         return (ready + dpdfnetFrameBuffer.finish()).map { frame ->
             applyPostProcessing(frame)
             frame
