@@ -90,7 +90,7 @@ ui_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistoryUi;
 
     :history
     new-instance v3, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;
-    invoke-direct {v3, p1, p2}, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;-><init>(Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;)V
+    invoke-direct {v3, p1, p2, v0}, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;-><init>(Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;Lapp/vkcat/next/domain/history/ReceivedMessageKey;)V
     invoke-virtual {p0, v0, v3}, Lapp/vkcat/next/network/LiveReceivedHistory;->loadDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;Lkotlin/jvm/functions/Function1;)Z
 
     sget-object v2, Lapp/vkcat/next/domain/history/MessageHistoryAccess;->Companion:Lapp/vkcat/next/domain/history/MessageHistoryAccess$Companion;
@@ -108,84 +108,72 @@ ui_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistoryUi;
 .end method
 
 .method public static captureBeforeDelete(Lapp/vkcat/next/network/LiveReceivedHistory;Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;)V
-    .locals 16
+    .locals 10
     if-eqz p0, :capture_done
     if-eqz p1, :capture_done
     if-eqz p2, :capture_done
+
     invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getDeleted()Z
-    move-result v9
-    if-nez v9, :capture_done
+    move-result v0
+    if-nez v0, :capture_done
     invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getUnavailable()Z
-    move-result v9
-    if-nez v9, :capture_done
+    move-result v0
+    if-nez v0, :capture_done
     invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getTextPresent()Z
-    move-result v9
-    if-eqz v9, :capture_done
+    move-result v0
+    if-eqz v0, :capture_done
     invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getTextComplete()Z
-    move-result v9
-    if-eqz v9, :capture_done
+    move-result v0
+    if-eqz v0, :capture_done
     invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getDirectionKnown()Z
-    move-result v9
-    if-eqz v9, :capture_done
+    move-result v0
+    if-eqz v0, :capture_done
     invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getFromHistoryPage()Z
-    move-result v9
-    if-eqz v9, :capture_done
+    move-result v0
+    if-eqz v0, :capture_done
+
     invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getAttachments()Ljava/util/List;
-    move-result-object v9
-    if-eqz v9, :capture_done
-    invoke-interface {v9}, Ljava/util/List;->isEmpty()Z
-    move-result v10
-    if-eqz v10, :capture_done
-    invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getText()Ljava/lang/String;
-    move-result-object v10
-    if-eqz v10, :capture_done
-    sget-object v11, Ljava/nio/charset/StandardCharsets;->UTF_8:Ljava/nio/charset/Charset;
-    invoke-virtual {v10, v11}, Ljava/lang/String;->getBytes(Ljava/nio/charset/Charset;)[B
-    move-result-object v10
-    if-eqz v10, :capture_done
-    array-length v12, v10
-    if-lez v12, :capture_done
-    const v13, 0x3fffb
-    if-gt v12, v13, :capture_done
-    add-int/lit8 v13, v12, 0x5
-    new-array v2, v13, [B
-    const/16 v14, 0x59
-    int-to-byte v14, v14
-    const/4 v15, 0x0
-    aput-byte v14, v2, v15
-    const/16 v14, 0x47
-    int-to-byte v14, v14
-    const/4 v15, 0x1
-    aput-byte v14, v2, v15
-    const/16 v14, 0x54
-    int-to-byte v14, v14
-    const/4 v15, 0x2
-    aput-byte v14, v2, v15
-    const/16 v14, 0x58
-    int-to-byte v14, v14
-    const/4 v15, 0x3
-    aput-byte v14, v2, v15
-    const/4 v14, 0x1
-    int-to-byte v14, v14
-    const/4 v15, 0x4
-    aput-byte v14, v2, v15
-    const/4 v14, 0x0
-    const/4 v15, 0x5
-    invoke-static {v10, v14, v2, v15, v12}, Ljava/lang/System;->arraycopy(Ljava/lang/Object;ILjava/lang/Object;II)V
-    invoke-static {p2}, Lapp/vkcat/next/network/LiveReceivedHistoryKt;->receivedMessageKey(Lapp/vkcat/next/domain/service/VkMessage;)Lapp/vkcat/next/domain/history/ReceivedMessageKey;
     move-result-object v1
     if-eqz v1, :capture_done
+    invoke-interface {v1}, Ljava/util/List;->size()I
+    move-result v2
+    const/16 v3, 0xa
+    if-gt v2, v3, :capture_done
+
+    invoke-static {p2}, Lapp/vkcat/next/network/LiveReceivedHistoryKt;->receivedMessageKey(Lapp/vkcat/next/domain/service/VkMessage;)Lapp/vkcat/next/domain/history/ReceivedMessageKey;
+    move-result-object v4
+    if-eqz v4, :capture_done
+
+    invoke-static {p2, v4}, Lapp/vkcat/next/deleted/DeletedMessageSnapshotCodec;->encode(Ljava/lang/Object;Ljava/lang/Object;)[B
+    move-result-object v5
+    if-eqz v5, :capture_done
+    array-length v6, v5
+    if-lez v6, :capture_done
+    const v7, 0x40000
+    if-gt v6, v7, :capture_done
+
     invoke-virtual {p1}, Landroidx/recyclerview/widget/RecyclerView$ViewHolder;->getBindingAdapterPosition()I
-    move-result v5
-    if-ltz v5, :capture_done
+    move-result v7
+    if-ltz v7, :capture_done
     invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getDateSeconds()J
-    move-result-wide v3
+    move-result-wide v8
     invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
     move-result-wide v6
-    const/4 v8, 0x0
     move-object v0, p0
+    move-object v1, v4
+    move-object v2, v5
+    move-wide v3, v8
+    move v5, v7
+    move-wide v6, v6
+    move v8, v2
+    invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getAttachments()Ljava/util/List;
+    move-result-object v9
+    invoke-interface {v9}, Ljava/util/List;->size()I
+    move-result v9
+    move v8, v9
     invoke-virtual/range {v0 .. v8}, Lapp/vkcat/next/network/LiveReceivedHistory;->captureDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)Z
     move-result v9
+
     :capture_done
     return-void
 .end method
@@ -326,147 +314,117 @@ readCallback = r""".class public final Lapp/vkcat/next/ui/DeletedSnapshotTextCal
 
 .field private final holder:Lapp/vkcat/next/ui/ChatHolder;
 .field private final message:Lapp/vkcat/next/domain/service/VkMessage;
+.field private final key:Lapp/vkcat/next/domain/history/ReceivedMessageKey;
 
-.method public constructor <init>(Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;)V
+.method public constructor <init>(Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;Lapp/vkcat/next/domain/history/ReceivedMessageKey;)V
     .locals 0
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
     iput-object p1, p0, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;->holder:Lapp/vkcat/next/ui/ChatHolder;
     iput-object p2, p0, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;->message:Lapp/vkcat/next/domain/service/VkMessage;
+    iput-object p3, p0, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;->key:Lapp/vkcat/next/domain/history/ReceivedMessageKey;
     return-void
 .end method
 
 .method public invoke(Ljava/lang/Object;)Ljava/lang/Object;
-    .locals 7
+    .locals 10
     if-eqz p1, :snapshot_done
     check-cast p1, [B
     array-length v0, p1
-    const/4 v6, 0x5
-    if-le v0, v6, :snapshot_done
-    const v6, 0x40000
-    if-gt v0, v6, :snapshot_done
-    const/4 v6, 0x0
-    aget-byte v6, p1, v6
-    const/16 v0, 0x59
-    if-ne v6, v0, :snapshot_done
-    const/4 v6, 0x1
-    aget-byte v6, p1, v6
-    const/16 v0, 0x47
-    if-ne v6, v0, :snapshot_done
-    const/4 v6, 0x2
-    aget-byte v6, p1, v6
-    const/16 v0, 0x54
-    if-ne v6, v0, :snapshot_done
-    const/4 v6, 0x3
-    aget-byte v6, p1, v6
-    const/16 v0, 0x58
-    if-ne v6, v0, :snapshot_done
-    const/4 v6, 0x4
-    aget-byte v6, p1, v6
-    const/4 v0, 0x1
-    if-ne v6, v0, :snapshot_done
+    const/4 v1, 0x5
+    if-le v0, v1, :snapshot_done
+    const v1, 0x40000
+    if-gt v0, v1, :snapshot_done
 
-    iget-object v1, p0, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;->holder:Lapp/vkcat/next/ui/ChatHolder;
-    invoke-virtual {v1}, Lapp/vkcat/next/ui/ChatHolder;->getBoundMessage()Lapp/vkcat/next/domain/service/VkMessage;
-    move-result-object v2
-    iget-object v3, p0, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;->message:Lapp/vkcat/next/domain/service/VkMessage;
-    invoke-static {v2, v3}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
+    iget-object v2, p0, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;->holder:Lapp/vkcat/next/ui/ChatHolder;
+    invoke-virtual {v2}, Lapp/vkcat/next/ui/ChatHolder;->getBoundMessage()Lapp/vkcat/next/domain/service/VkMessage;
+    move-result-object v3
+    iget-object v4, p0, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;->message:Lapp/vkcat/next/domain/service/VkMessage;
+    invoke-static {v3, v4}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
     move-result v0
     if-eqz v0, :snapshot_done
-    invoke-virtual {v3}, Lapp/vkcat/next/domain/service/VkMessage;->getDeleted()Z
+    invoke-virtual {v4}, Lapp/vkcat/next/domain/service/VkMessage;->getDeleted()Z
     move-result v0
     if-eqz v0, :snapshot_done
-    invoke-virtual {v3}, Lapp/vkcat/next/domain/service/VkMessage;->getUnavailable()Z
+    invoke-virtual {v4}, Lapp/vkcat/next/domain/service/VkMessage;->getUnavailable()Z
     move-result v0
     if-nez v0, :snapshot_done
 
-    sget-object v4, Ljava/nio/charset/StandardCharsets;->UTF_8:Ljava/nio/charset/Charset;
-    new-instance v5, Ljava/lang/String;
-    array-length v6, p1
-    add-int/lit8 v6, v6, -0x5
-    const/4 v0, 0x5
-    invoke-direct {v5, p1, v0, v6, v4}, Ljava/lang/String;-><init>([BIILjava/nio/charset/Charset;)V
+    # Full YDSN v2 snapshots replace the immutable timeline model at its original row.
+    const/4 v0, 0x0
+    aget-byte v0, p1, v0
+    const/16 v1, 0x59
+    if-ne v0, v1, :legacy_text
+    const/4 v0, 0x1
+    aget-byte v0, p1, v0
+    const/16 v1, 0x44
+    if-ne v0, v1, :legacy_text
+    const/4 v0, 0x2
+    aget-byte v0, p1, v0
+    const/16 v1, 0x53
+    if-ne v0, v1, :legacy_text
+    const/4 v0, 0x3
+    aget-byte v0, p1, v0
+    const/16 v1, 0x4e
+    if-ne v0, v1, :legacy_text
 
-    invoke-virtual {v1}, Lapp/vkcat/next/ui/ChatHolder;->getRow()Landroid/widget/LinearLayout;
-    move-result-object v1
-    const-string v2, "chat-bubble"
-    invoke-virtual {v1, v2}, Landroid/widget/LinearLayout;->findViewWithTag(Ljava/lang/Object;)Landroid/view/View;
-    move-result-object v1
-    if-eqz v1, :snapshot_done
-    check-cast v1, Landroid/widget/LinearLayout;
-    const-string v2, "chat-message-body"
-    invoke-virtual {v1, v2}, Landroid/widget/LinearLayout;->findViewWithTag(Ljava/lang/Object;)Landroid/view/View;
-    move-result-object v1
-    if-eqz v1, :snapshot_done
-    check-cast v1, Landroid/widget/TextView;
-    invoke-virtual {v1, v5}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+    iget-object v5, p0, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;->key:Lapp/vkcat/next/domain/history/ReceivedMessageKey;
+    invoke-static {p1, v5}, Lapp/vkcat/next/deleted/DeletedMessageSnapshotCodec;->decode([BLjava/lang/Object;)Ljava/lang/Object;
+    move-result-object v6
+    if-eqz v6, :snapshot_done
+    invoke-virtual {v2}, Landroidx/recyclerview/widget/RecyclerView$ViewHolder;->getBindingAdapter()Landroidx/recyclerview/widget/RecyclerView$Adapter;
+    move-result-object v7
+    if-eqz v7, :snapshot_done
+    check-cast v7, Lapp/vkcat/next/ui/LiveConversationPage$adapter$1;
+    check-cast v6, Lapp/vkcat/next/domain/service/VkMessage;
+    invoke-static {v7, v2, v6}, Lapp/vkcat/next/ui/DeletedMessageHistoryUi;->replaceTimelineMessage(Lapp/vkcat/next/ui/LiveConversationPage$adapter$1;Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;)V
+    goto :snapshot_done
+
+    :legacy_text
+    # Backward compatibility for already stored YGTX v1 text snapshots.
+    const/4 v0, 0x0
+    aget-byte v0, p1, v0
+    const/16 v1, 0x59
+    if-ne v0, v1, :snapshot_done
+    const/4 v0, 0x1
+    aget-byte v0, p1, v0
+    const/16 v1, 0x47
+    if-ne v0, v1, :snapshot_done
+    const/4 v0, 0x2
+    aget-byte v0, p1, v0
+    const/16 v1, 0x54
+    if-ne v0, v1, :snapshot_done
+    const/4 v0, 0x3
+    aget-byte v0, p1, v0
+    const/16 v1, 0x58
+    if-ne v0, v1, :snapshot_done
+    const/4 v0, 0x4
+    aget-byte v0, p1, v0
+    const/4 v1, 0x1
+    if-ne v0, v1, :snapshot_done
+    sget-object v5, Ljava/nio/charset/StandardCharsets;->UTF_8:Ljava/nio/charset/Charset;
+    new-instance v6, Ljava/lang/String;
+    array-length v7, p1
+    add-int/lit8 v7, v7, -0x5
+    const/4 v8, 0x5
+    invoke-direct {v6, p1, v8, v7, v5}, Ljava/lang/String;-><init>([BIILjava/nio/charset/Charset;)V
+    invoke-virtual {v2}, Lapp/vkcat/next/ui/ChatHolder;->getRow()Landroid/widget/LinearLayout;
+    move-result-object v2
+    const-string v3, "chat-bubble"
+    invoke-virtual {v2, v3}, Landroid/widget/LinearLayout;->findViewWithTag(Ljava/lang/Object;)Landroid/view/View;
+    move-result-object v2
+    if-eqz v2, :snapshot_done
+    check-cast v2, Landroid/widget/LinearLayout;
+    const-string v3, "chat-message-body"
+    invoke-virtual {v2, v3}, Landroid/widget/LinearLayout;->findViewWithTag(Ljava/lang/Object;)Landroid/view/View;
+    move-result-object v2
+    if-eqz v2, :snapshot_done
+    check-cast v2, Landroid/widget/TextView;
+    invoke-virtual {v2, v6}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
 
     :snapshot_done
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object v0
 .end method"""
-(UI / "DeletedSnapshotTextCallback.smali").write_text(readCallback, encoding="utf-8")
-
-history_source = HISTORY_KT.read_text(encoding="utf-8")
-if "YAGODKA_INCLUDE_OUTGOING_HISTORY" not in history_source:
-    outgoing_guard = """    invoke-virtual {p0}, Lapp/vkcat/next/domain/service/VkMessage;->getOutgoing()Z
-    move-result v0
-    if-eqz v0, :cond_0
-
-    goto :goto_0
-
-    .line 193
-    :cond_0"""
-    incoming_and_outgoing = """    # YAGODKA_INCLUDE_OUTGOING_HISTORY
-    .line 193
-    :cond_0"""
-    if history_source.count(outgoing_guard) != 1:
-        raise SystemExit("Expected one received-history outgoing-direction filter.")
-    history_source = history_source.replace(outgoing_guard, incoming_and_outgoing, 1)
-    HISTORY_KT.write_text(history_source, encoding="utf-8")
-
-page = PAGE.read_text(encoding="utf-8")
-field_anchor = ".field private final live:Lapp/vkcat/next/network/LiveMessagesController;"
-
-restore_page_method = r"""
-# yagodka_deleted_timeline_replace_v1
-.method public final replaceDeletedTimelineMessage(ILapp/vkcat/next/domain/service/VkMessage;Lapp/vkcat/next/domain/service/VkMessage;)Z
-    .locals 7
-    if-eqz p2, :replace_reject
-    if-eqz p3, :replace_reject
-    if-ltz p1, :replace_reject
-    iget-object v0, p0, Lapp/vkcat/next/ui/LiveConversationPage;->timeline:Ljava/util/List;
-    if-eqz v0, :replace_reject
-    invoke-interface {v0}, Ljava/util/List;->size()I
-    move-result v1
-    if-ge p1, v1, :replace_reject
-    invoke-virtual {p0, p1}, Lapp/vkcat/next/ui/LiveConversationPage;->serverAt(I)Lapp/vkcat/next/domain/service/VkMessage;
-    move-result-object v1
-    if-eqz v1, :replace_reject
-    invoke-static {v1, p2}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
-    move-result v2
-    if-eqz v2, :replace_reject
-    invoke-interface {v0, p1}, Ljava/util/List;->get(I)Ljava/lang/Object;
-    move-result-object v1
-    check-cast v1, Lapp/vkcat/next/ui/ChatTimelineItem$Server;
-    invoke-virtual {v1}, Lapp/vkcat/next/ui/ChatTimelineItem$Server;->getLocalKey()Ljava/lang/Integer;
-    move-result-object v2
-    new-instance v3, Lapp/vkcat/next/ui/ChatTimelineItem$Server;
-    invoke-direct {v3, p3, v2}, Lapp/vkcat/next/ui/ChatTimelineItem$Server;-><init>(Lapp/vkcat/next/domain/service/VkMessage;Ljava/lang/Integer;)V
-    new-instance v4, Ljava/util/ArrayList;
-    invoke-direct {v4, v0}, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V
-    invoke-interface {v4, p1, v3}, Ljava/util/List;->set(ILjava/lang/Object;)Ljava/lang/Object;
-    iput-object v4, p0, Lapp/vkcat/next/ui/LiveConversationPage;->timeline:Ljava/util/List;
-    iget-object v5, p0, Lapp/vkcat/next/ui/LiveConversationPage;->adapter:Lapp/vkcat/next/ui/LiveConversationPage$adapter$1;
-    if-eqz v5, :replace_success
-    invoke-virtual {v5, p1}, Lapp/vkcat/next/ui/LiveConversationPage$adapter$1;->notifyItemChanged(I)V
-    :replace_success
-    const/4 v0, 0x1
-    return v0
-    :replace_reject
-    const/4 v0, 0x0
-    return v0
-.end method
-"""
 if "yagodka_deleted_timeline_replace_v1" not in page:
     page = page.rstrip() + "\n\n" + restore_page_method + "\n"
 
