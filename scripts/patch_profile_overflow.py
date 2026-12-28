@@ -156,7 +156,7 @@ if "profile_glyph_bell" not in glyph:
         raise SystemExit("ProfileActionGlyph label anchor missing")
     glyph = glyph.replace(labels_anchor, labels + labels_anchor, 1)
     helpers = """.method private static drawBell(Landroid/graphics/Canvas;Landroid/graphics/Paint;)V
-    .locals 4
+    .locals 6
     new-instance v0, Landroid/graphics/Path;
     invoke-direct {v0}, Landroid/graphics/Path;-><init>()V
     const/high16 v1, 0x40a00000
@@ -185,11 +185,13 @@ if "profile_glyph_bell" not in glyph:
     invoke-virtual {v0, v1, v2}, Landroid/graphics/Path;->lineTo(FF)V
     invoke-virtual {v0}, Landroid/graphics/Path;->close()V
     invoke-virtual {p0, v0, p1}, Landroid/graphics/Canvas;->drawPath(Landroid/graphics/Path;Landroid/graphics/Paint;)V
-    const/high16 v0, 0x40a00000
-    const/high16 v1, 0x41900000
-    const/high16 v2, 0x41980000
-    const/high16 v3, 0x41900000
-    invoke-virtual {p0, v0, v1, v2, v3, p1}, Landroid/graphics/Canvas;->drawLine(FFFFLandroid/graphics/Paint;)V
+    move-object v0, p0
+    const/high16 v1, 0x40a00000
+    const/high16 v2, 0x41900000
+    const/high16 v3, 0x41980000
+    const/high16 v4, 0x41900000
+    move-object v5, p1
+    invoke-virtual/range {v0 .. v5}, Landroid/graphics/Canvas;->drawLine(FFFFLandroid/graphics/Paint;)V
     const/high16 v0, 0x41400000
     const/high16 v1, 0x41a00000
     const/high16 v2, 0x3fc00000
@@ -220,16 +222,18 @@ if "profile_glyph_bell" not in glyph:
 .end method
 
 .method private static drawSearch(Landroid/graphics/Canvas;Landroid/graphics/Paint;)V
-    .locals 4
+    .locals 6
     const/high16 v0, 0x41200000
     const/high16 v1, 0x41200000
     const/high16 v2, 0x40a00000
     invoke-virtual {p0, v0, v1, v2, p1}, Landroid/graphics/Canvas;->drawCircle(FFFLandroid/graphics/Paint;)V
-    const/high16 v0, 0x41600000
+    move-object v0, p0
     const/high16 v1, 0x41600000
-    const/high16 v2, 0x41a00000
+    const/high16 v2, 0x41600000
     const/high16 v3, 0x41a00000
-    invoke-virtual {p0, v0, v1, v2, v3, p1}, Landroid/graphics/Canvas;->drawLine(FFFFLandroid/graphics/Paint;)V
+    const/high16 v4, 0x41a00000
+    move-object v5, p1
+    invoke-virtual/range {v0 .. v5}, Landroid/graphics/Canvas;->drawLine(FFFFLandroid/graphics/Paint;)V
     return-void
 .end method
 
