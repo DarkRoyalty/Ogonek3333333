@@ -44,6 +44,7 @@ expected_descriptions = {
     "Сменить регион": "Язык приложения (Android 13+); язык и регион устройства — в настройках системы",
     "Настройки": "Уведомления, профиль и параметры приложения",
     "Мессенджер": "Открыть список диалогов и переписку",
+    "Конфиг": "Разрешить открытие мини-приложений внутри YAGODKA NEXT",
     "Информация": "Разрешения и сведения об установленном приложении",
     "Версия приложения": "Текущая версия и копирование номера сборки",
 }
@@ -101,6 +102,9 @@ if "integrations" in {row[3] for row in rows[1:]}:
     preferences_text = preferences_source.read_text(encoding="utf-8")
     if 'getSharedPreferences("android-integration"' not in preferences_text or 'putBoolean("mini-apps"' not in preferences_text:
         raise SystemExit("Mini-app integration setting is not persisted in local preferences")
+    integration_text = integration_source.read_text(encoding="utf-8")
+    if "Открывать внутри YAGODKA NEXT" not in integration_text or "preferenceSwitch" not in integration_text:
+        raise SystemExit("Config catalog row does not describe the real mini-app toggle")
 required_route_map = {
     "Диагностика": "diagnostics",
     "Кэш": "cache",
