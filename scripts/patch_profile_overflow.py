@@ -26,7 +26,7 @@ start = page.index(".method private final overflow()V")
 end = page.index(".end method", start) + len(".end method")
 method = page[start:end]
 if "ProfileOverflowPhotosAction" not in method:
-    method = method.replace("    .locals 7", "    .locals 10", 1)
+    method = method.replace("    .locals 7", "    .locals 11", 1)
     old = (
         "    invoke-static {v4, v0, v1, v5, v3}, "
         "Lapp/vkcat/next/ui/UserProfilePageKt;->profileActionsBody("
@@ -55,6 +55,7 @@ if "ProfileOverflowPhotosAction" not in method:
     invoke-direct {v8, p0, v9}, Lapp/vkcat/next/ui/UserProfilePage$$ExternalSyntheticLambda8;-><init>(Lapp/vkcat/next/ui/UserProfilePage;Lkotlin/jvm/functions/Function0;)V
     move-object v7, v8
     :profile_overflow_no_search
+    move-object v10, v2
     iget-object v8, p0, Lapp/vkcat/next/ui/UserProfilePage;->boundId:Ljava/lang/Long;
     iget-object v9, p0, Lapp/vkcat/next/ui/UserProfilePage;->actions:Lapp/vkcat/next/ui/ProfilePageActions;
     invoke-virtual {v9}, Lapp/vkcat/next/ui/ProfilePageActions;->getProfilePhotos()Lkotlin/jvm/functions/Function1;
@@ -78,6 +79,12 @@ if "ProfileOverflowPhotosAction" not in method:
     if old not in method:
         raise SystemExit("Could not locate profileActionsBody call in overflow()")
     method = method.replace(old, new, 1)
+    invoke_line = "invoke-static/range {v0 .. v7}, Lapp/vkcat/next/ui/UserProfilePageKt;->profileActionsBody(Lapp/vkcat/next/ui/UiKit;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)Landroid/widget/LinearLayout;"
+    method = method.replace(
+        invoke_line + "\\n    move-result-object v0",
+        invoke_line + "\\n    move-result-object v0\\n    move-object v2, v10",
+        1,
+    )
     page = page[:start] + method + page[end:]
 
 # 2) Extend the existing compact action sheet. Optional actions appear only when
