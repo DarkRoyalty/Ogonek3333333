@@ -144,6 +144,11 @@ jobs:
           for ABI in arm64-v8a armeabi-v7a; do
             test -n "$(find "work/native/lib/$ABI" -maxdepth 1 -type f -name '*.so' -print -quit)"
           done
+          mkdir -p work/deleted-message-classes
+          javac --release 8 -encoding UTF-8 -d work/deleted-message-classes \
+            deleted-message-runtime/src/app/vkcat/next/deleted/DeletedMessageSnapshotCodec.java
+          jar cf work/deleted-message-runtime.jar -C work/deleted-message-classes .
+          test -s work/deleted-message-runtime.jar
           mkdir -p work/deps
           test -s "$OPUS_JAR"
           test -s "$CORE_AAR"
@@ -156,7 +161,7 @@ jobs:
           test -s work/deps/voice-studio-classpath.jar
           java -cp "$RUNNER_TEMP/r8lib.jar" com.android.tools.r8.D8 --min-api 26 --lib "$ANDROID_HOME/platforms/android-35/android.jar" \
             --classpath work/deps/voice-studio-classpath.jar \
-            --output work/dex work/module/classes.jar work/module/rnnoise-kmp.jar work/module/sherpa-onnx.jar "$OPUS_JAR"
+            --output work/dex work/module/classes.jar work/module/rnnoise-kmp.jar work/module/sherpa-onnx.jar "$OPUS_JAR" work/deleted-message-runtime.jar
           test -s work/dex/classes.dex
           cp work/dex/classes.dex work/classes5.dex
           {
