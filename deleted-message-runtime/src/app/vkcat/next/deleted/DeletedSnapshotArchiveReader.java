@@ -133,6 +133,8 @@ public final class DeletedSnapshotArchiveReader {
 
     private static void merge(Object page,Object live,List<Row> rows,long peer) throws Exception {
         if (rows.isEmpty()) return;
+        Object context = field(page,"host").get(page);
+        if (context == null) return;
         Field timelineField = field(page,"timeline");
         @SuppressWarnings("unchecked")
         List<Object> old = (List<Object>)timelineField.get(page);
