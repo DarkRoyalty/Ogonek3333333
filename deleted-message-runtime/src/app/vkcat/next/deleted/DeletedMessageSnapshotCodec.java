@@ -159,7 +159,7 @@ public final class DeletedMessageSnapshotCodec {
         String type=(String)value(a,"getType");
         String title=(String)value(a,"getTitle");
         if (title==null || !( "photo".equals(type) || "doc".equals(type)
-                || "sticker".equals(type) || "audio_message".equals(type))) return null;
+                || "sticker".equals(type) || "ugc_sticker".equals(type) || "audio_message".equals(type))) return null;
         String preview=(String)value(a,"getPreview");
         String url=(String)value(a,"getUrl");
         String reference=(String)value(a,"getReference");
@@ -170,12 +170,13 @@ public final class DeletedMessageSnapshotCodec {
         Long stickerProductId=(Long)value(a,"getStickerProductId");
         Object stickerContext=value(a,"getStickerImageContext");
         Object voice=value(a,"getVoice");
+        Object ugc=value(a,"getUgcSticker");
         int duration=number(a,"getDuration").intValue();
         boolean round=bool(a,"getRound");
 
-        if (value(a,"getUgcSticker")!=null || value(a,"getVideoSource")!=null
+        if (value(a,"getVideoSource")!=null
                 || value(a,"getSharedPost")!=null || value(a,"getVideoPlayerUrl")!=null
-                || bool(a,"getVideoRestricted") || bool(a,"getIsClip") || value(a,"getClipAspect")!=null
+                || bool(a,"getVideoRestricted") || boolAny(a,"isClip","getIsClip") || value(a,"getClipAspect")!=null
                 || value(a,"getVideoAspect")!=null || value(a,"getAudioArtist")!=null
                 || bool(a,"getAudioUrlOmitted") || bool(a,"getChatAudioLookupAllowed")
                 || value(a,"getChatAudioOrigin")!=null || value(a,"getAudioDetails")!=null
@@ -194,8 +195,12 @@ public final class DeletedMessageSnapshotCodec {
                     || stickerProductId!=null || voice!=null || voiceAlt!=null
                     || duration!=0 || round) return null;
         } else if ("sticker".equals(type)) {
-            if (stickerId==null || bytes!=null || ext!=null || aspect!=null || voice!=null
+            if (stickerId==null || bytes!=null || ext!=null || aspect!=null || voice!=null || ugc!=null
                     || voiceAlt!=null || duration!=0 || round || (preview==null && url==null)) return null;
+        } else if ("ugc_sticker".equals(type)) {
+            if (ugc==null || bytes!=null || ext!=null || aspect!=null || voice!=null || stickerId!=null
+                    || stickerContext!=null || stickerProductId!=null || voiceAlt!=null || duration!=0
+                    || round || (preview==null && url==null) || !safeUgcSticker(ugc)) return null;
         } else {
             if (voice==null || bytes!=null || ext!=null || aspect!=null || stickerId!=null
                     || stickerContext!=null || stickerProductId!=null || preview!=null
@@ -221,6 +226,8 @@ public final class DeletedMessageSnapshotCodec {
         d.writeBoolean(voice!=null);
         if(voice!=null) writeVoiceMetadata(d,voice);
         writeNullableString(d,voiceAlt,MAX_STRING);
+        d.writeBoolean(ugc!=null);
+        if(ugc!=null) writeUgcSticker(d,ugc);
         d.flush();
         return b.toByteArray();
     }
@@ -234,7 +241,7 @@ public final class DeletedMessageSnapshotCodec {
         String ext=readNullableString(d,256);
         Float aspect=readBool(d)?Float.valueOf(d.readFloat()):null;
         int duration=0; boolean round=false; Long stickerId=null, stickerProductId=null;
-        Object stickerContext=null, voice=null; String voiceAlt=null;
+        Object stickerContext=null, voice=null, ugc=null; String voiceAlt=null;
         if(version>=3) {
             duration=d.readInt(); round=readBool(d);
             stickerId=readNullableLong(d); stickerProductId=readNullableLong(d);
@@ -246,9 +253,10 @@ public final class DeletedMessageSnapshotCodec {
             }
             if(readBool(d)) voice=readVoiceMetadata(d);
             voiceAlt=readNullableString(d,MAX_STRING);
+            if(readBool(d)) ugc=readUgcSticker(d);
         }
         if(d.available()!=0 || title==null || !( "photo".equals(type) || "doc".equals(type)
-                || (version>=3 && ("sticker".equals(type) || "audio_message".equals(type))))
+                || (version>=3 && ("sticker".equals(type) || "ugc_sticker".equals(type) || "audio_message".equals(type))))
                 || !safeUrl(preview) || !safeUrl(url) || !safeUrl(voiceAlt)
                 || !safeReference(reference)) return null;
         if("photo".equals(type) ? (bytes!=null || ext!=null || aspect!=null && aspect<=0
@@ -258,14 +266,58 @@ public final class DeletedMessageSnapshotCodec {
                     || stickerContext!=null || stickerProductId!=null || voice!=null || voiceAlt!=null
                     || duration!=0 || round)
                 : "sticker".equals(type) ? (stickerId==null || bytes!=null || ext!=null || aspect!=null
-                    || voice!=null || voiceAlt!=null || duration!=0 || round || (preview==null && url==null))
-                : (voice==null || bytes!=null || ext!=null || aspect!=null || stickerId!=null
+                    || voice!=null || ugc!=null || voiceAlt!=null || duration!=0 || round || (preview==null && url==null))
+                : "ugc_sticker".equals(type) ? (ugc==null || bytes!=null || ext!=null || aspect!=null
+                    || voice!=null || stickerId!=null || stickerContext!=null || stickerProductId!=null
+                    || voiceAlt!=null || duration!=0 || round || (preview==null && url==null) || !safeUgcSticker(ugc))
+                : (voice==null || ugc!=null || bytes!=null || ext!=null || aspect!=null || stickerId!=null
                     || stickerContext!=null || stickerProductId!=null || preview!=null || duration<0
                     || duration>86400 || (url==null && voiceAlt==null))) return null;
         Object[] args=new Object[]{type,title,preview,url,reference,duration,round,voice,stickerId,
-                stickerContext,stickerProductId,null,null,null,null,null,false,false,null,bytes,ext,
+                stickerContext,stickerProductId,ugc,null,null,null,null,false,false,null,bytes,ext,
                 aspect,null,voiceAlt,false,false,null,null,null,null};
         return construct("app.vkcat.next.domain.service.VkAttachment",30,args);
+    }
+
+    private static boolean safeUgcSticker(Object ugc) throws Exception {
+        Object availability=value(ugc,"getAvailability");
+        if(availability==null) return false;
+        String state=availability.toString();
+        // Never reconstruct age-gated sticker payloads in a teen account.
+        if("AGE_18".equals(state)) return false;
+        if(!Arrays.asList("AVAILABLE","DELETED","CLAIMED","BANNED","UNKNOWN").contains(state)) return false;
+        Object identity=value(ugc,"getIdentity");
+        if(identity==null) return true;
+        long owner=number(identity,"getOwnerId"), id=number(identity,"getId"), pack=number(identity,"getPackId");
+        return owner!=0 && owner!=Long.MIN_VALUE && id>0 && pack>0;
+    }
+
+    private static void writeUgcSticker(DataOutputStream d,Object ugc) throws Exception {
+        Object identity=value(ugc,"getIdentity");
+        d.writeBoolean(identity!=null);
+        if(identity!=null) {
+            d.writeLong(number(identity,"getOwnerId"));
+            d.writeLong(number(identity,"getId"));
+            d.writeLong(number(identity,"getPackId"));
+        }
+        writeString(d,value(ugc,"getAvailability").toString(),32);
+    }
+
+    private static Object readUgcSticker(DataInputStream d) throws Exception {
+        Object identity=null;
+        if(readBool(d)) {
+            long owner=d.readLong(), id=d.readLong(), pack=d.readLong();
+            if(owner==0 || owner==Long.MIN_VALUE || id<=0 || pack<=0) throw new IOException("invalid UGC sticker identity");
+            identity=construct("app.vkcat.next.domain.service.VkUgcStickerIdentity",3,
+                    new Object[]{Long.valueOf(owner),Long.valueOf(id),Long.valueOf(pack)});
+        }
+        String state=readString(d,32);
+        if(!Arrays.asList("AVAILABLE","DELETED","CLAIMED","BANNED","UNKNOWN").contains(state))
+            throw new IOException("unsupported or age-gated UGC sticker state");
+        Class<?> enumClass=Class.forName("app.vkcat.next.domain.service.VkUgcStickerAvailability");
+        @SuppressWarnings({"unchecked","rawtypes"})
+        Object availability=Enum.valueOf((Class)enumClass,state);
+        return construct("app.vkcat.next.domain.service.VkUgcSticker",2,new Object[]{identity,availability});
     }
 
     private static void writeVoiceMetadata(DataOutputStream d,Object voice) throws Exception {
