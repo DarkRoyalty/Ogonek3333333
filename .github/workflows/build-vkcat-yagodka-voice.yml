@@ -212,6 +212,9 @@ jobs:
           python scripts/patch_diagnostics_report_version.py work/decoded
           python scripts/rewrite_settings_catalog.py work/decoded
           python scripts/validate_settings_catalog.py
+          # Connect the existing received-history store to deleted rows in live conversations.
+          python scripts/patch_deleted_message_history.py work/decoded
+          python scripts/validate_deleted_message_history.py work/decoded
           python - <<'PY'
           from pathlib import Path
           root = Path('work/decoded')
