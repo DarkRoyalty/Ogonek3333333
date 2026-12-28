@@ -264,7 +264,7 @@ public final class VkAppPreferencesKt {
         LinearLayout linearLayoutPreferenceGroup = SettingsKitKt.preferenceGroup(mainActivity.getKit$app_release(), page, "Частые вопросы");
         boolean z = true;
         int i = 2;
-        for (Pair pair : CollectionsKt.listOf((Object[]) new Pair[]{TuplesKt.to("Как сменить аккаунт?", "Откройте «Настройки ВКонтакте» → «Аккаунты». Выберите сохранённый профиль или добавьте новый."), TuplesKt.to("Куда придёт код входа?", "Посмотрите подсказку над полем для кода. Способ подтверждения выбирает VK. Никому не передавайте пароль и код."), TuplesKt.to("Почему нет уведомлений?", "Откройте раздел «Уведомления». Проверьте переключатель сообщений, режим «Не беспокоить» и разрешения Android."), TuplesKt.to("Где сменить тему и значок?", "В разделе «Оформление» доступны светлая и тёмная темы. Для изменения цветов и значка откройте «Настройки VKCat» → «Оформление».")})) {
+        for (Pair pair : CollectionsKt.listOf((Object[]) new Pair[]{TuplesKt.to("Как сменить аккаунт?", "Откройте «Настройки приложения» → «Аккаунты». Выберите сохранённый профиль или добавьте новый."), TuplesKt.to("Куда придёт код входа?", "Посмотрите подсказку над полем для кода. Способ подтверждения выбирает VK. Никому не передавайте пароль и код."), TuplesKt.to("Почему нет уведомлений?", "Откройте раздел «Уведомления». Проверьте переключатель сообщений, режим «Не беспокоить» и разрешения Android."), TuplesKt.to("Где сменить тему и значок?", "Откройте «Внешний вид» в настройках YAGODKA NEXT, чтобы изменить тему, цвета и значок.")})) {
             String str = (String) pair.component1();
             final String str2 = (String) pair.component2();
             final TextView textViewText = mainActivity.getKit$app_release().text(str2, 15.0f, z);
