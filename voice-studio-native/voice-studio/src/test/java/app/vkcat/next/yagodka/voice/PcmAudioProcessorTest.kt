@@ -154,6 +154,33 @@ class PcmAudioProcessorTest {
             rms(clean.copyOfRange(burstStart, burstEnd)) * 0.92)
     }
 
+    @Test
+    fun softGatePreservesQuietWordTailAfterLoudSpeech() {
+        val samples = ShortArray(24_000) { index ->
+            val t = index / 48_000.0
+            val amplitude = if (t < 0.30) 4_000.0 else 90.0
+            (amplitude * sin(2.0 * PI * 180.0 * t)).toInt().toShort()
+        }
+        val originalTail = samples.copyOfRange(14_400, 24_000)
+        val dsp = VoiceDspSettings(
+            neuralNoiseReductionEnabled = false,
+            multibandNoiseReductionEnabled = false,
+            highPassEnabled = false,
+            windReductionEnabled = false,
+            plosiveProtectionEnabled = false,
+            deEsserEnabled = false,
+            compressorEnabled = false,
+            compressorRatio = 1f,
+            compressorMakeupDb = 0f,
+            noiseGateEnabled = true,
+            noiseGateThresholdDb = -54f,
+            limiterEnabled = false,
+        )
+        PcmAudioProcessor(VoiceRecordingConfig(dsp = dsp)).processInPlace(samples)
+        val processedTail = samples.copyOfRange(14_400, 24_000)
+        assertTrue("Quiet word tail should not be hard-muted", rms(processedTail) > rms(originalTail) * 0.72)
+    }
+
     private fun processor(wind: Boolean, plosive: Boolean) = PcmAudioProcessor(
         VoiceRecordingConfig(
             profile = VoiceRecordingProfile.STUDIO,
