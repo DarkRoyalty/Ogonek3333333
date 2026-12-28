@@ -73,7 +73,18 @@ if "showFavorites()V" not in p:
 
     # In Favorites mode, flatten the catalog and retain only locally favorited stickers.
     marker4 = """    :goto_e
-    check-cast v6, Lapp/vkcat/next/domain/stickers/ChatStickerPack;"""
+    iget-wide v10, p0, Lapp/vkcat/next/ui/ChatStickerPanel;->selectedPack:J
+    const-wide/16 v12, -0x1
+    cmp-long v10, v10, v12
+    if-nez v10, :favorites_regular_pack
+    iget-object v6, p0, Lapp/vkcat/next/ui/ChatStickerPanel;->kit:Lapp/vkcat/next/ui/UiKit;
+    invoke-virtual {v6}, Lapp/vkcat/next/ui/UiKit;->getContext()Landroid/content/Context;
+    move-result-object v6
+    invoke-static {v6, v3}, Lapp/vkcat/next/storage/StickerFavoritesStore;->filter(Landroid/content/Context;Ljava/util/List;)Ljava/util/List;
+    move-result-object v5
+    goto :goto_f
+    :favorites_regular_pack
+    check-cast v14, Lapp/vkcat/next/domain/stickers/ChatStickerPack;"""
     replacement4 = """    :goto_e
     iget-wide v6, p0, Lapp/vkcat/next/ui/ChatStickerPanel;->selectedPack:J
     const-wide/16 v8, -0x1
