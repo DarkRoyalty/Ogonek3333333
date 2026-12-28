@@ -28,7 +28,7 @@ if rows[0][3] != "voice_studio":
 known_routes = {
     "diagnostics", "cache", "vk_help", "chats", "vk_settings",
     "vk_account", "accounts", "vk_appearance", "vk_about",
-    "network", "integrations", "appearance",
+    "network", "appearance",
 }
 for title, subtitle, icon, route in rows[1:]:
     if route not in known_routes:
@@ -46,21 +46,32 @@ declared_routes = set(re.findall(r'const-string(?:/jumbo)?\s+\w+,\s+"([^"]+)"', 
 missing_routes = sorted({route for _, _, _, route in rows[1:]} - declared_routes)
 if missing_routes:
     raise SystemExit("Settings rows point to routes not declared by MainActivity: " + ", ".join(missing_routes))
-# A string literal elsewhere in MainActivity is not enough: each route must
-# participate in the actual route-dispatch comparisons.
-dispatch_routes = set(re.findall(
-    r'const-string\s+(\w+),\s+"([^"]+)"\s+invoke-static\s+\{[^}]*\},\s+Lkotlin/jvm/internal/Intrinsics;->areEqual\(Ljava/lang/Object;Ljava/lang/Object;\)Z',
-    main_activity
-))
-missing_dispatch = sorted({route for _, _, _, route in rows[1:]} - dispatch_routes)
-if missing_dispatch:
-    raise SystemExit("Settings destinations are not handled by MainActivity route dispatch: " + ", ".join(missing_dispatch))
+# Verify the changed destinations against the actual screen-rendering branches,
+# not the back-button handler (which also contains route-name comparisons).
+render_start = main_activity.find(".line 610")
+render_end = main_activity.find(".line 667", render_start)
+if render_start < 0 or render_end < 0:
+    raise SystemExit("MainActivity screen-rendering dispatch block could not be located")
+render_block = main_activity[render_start:render_end]
+render_targets = {
+    "network": r'const-string\s+\w+,\s+"network"[\s\S]{0,500}?SettingsScreensKt;->networkScreen\(',
+    "appearance": r'const-string\s+\w+,\s+"appearance"[\s\S]{0,500}?SettingsScreensKt;->appearanceScreen\(',
+    "cache": r'const-string\s+\w+,\s+"cache"[\s\S]{0,500}?SettingsScreensKt;->cacheScreen\(',
+    "diagnostics": r'const-string\s+\w+,\s+"diagnostics"[\s\S]{0,500}?SettingsScreensKt;->diagnosticsScreen\(',
+}
+for route, pattern in render_targets.items():
+    if route in {row[3] for row in rows[1:]} and not re.search(pattern, render_block):
+        raise SystemExit(f"Settings destination is not connected to its real screen: {route}")
+if "vk_account" in {row[3] for row in rows[1:]}:
+    account_branch = main_activity.find('const-string v2, "vk_account"', render_start, render_end)
+    if account_branch < 0 or "VkAccountPage;-><init>" not in main_activity[account_branch:render_end]:
+        raise SystemExit("Config row does not reach the existing VK account settings page")
 required_route_map = {
     "Диагностика": "diagnostics",
     "Кэш": "cache",
     "Мессенджер": "chats",
     "Настройки": "vk_settings",
-    "Конфиг": "integrations",
+    "Конфиг": "vk_account",
     "Связь": "network",
     "Внешний вид": "appearance",
     "Реклама": "vk_help",
