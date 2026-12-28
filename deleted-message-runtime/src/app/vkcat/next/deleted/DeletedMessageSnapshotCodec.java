@@ -49,6 +49,7 @@ public final class DeletedMessageSnapshotCodec {
                     || value(message, "getActionType") != null) return null;
 
             String text = (String)value(message, "getText");
+            if (text == null && textPresent) return null;
             if (text == null) text = "";
             byte[] textBytes = text.getBytes(StandardCharsets.UTF_8);
             if (textBytes.length > MAX_TEXT) return null;
