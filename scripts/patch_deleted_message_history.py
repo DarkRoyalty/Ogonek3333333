@@ -262,7 +262,7 @@ field_anchor = ".field private final live:Lapp/vkcat/next/network/LiveMessagesCo
 restore_page_method = r"""
 # yagodka_deleted_timeline_replace_v1
 .method public final replaceDeletedTimelineMessage(ILapp/vkcat/next/domain/service/VkMessage;)Z
-    .locals 5
+    .locals 6
     if-eqz p2, :replace_reject
     if-ltz p1, :replace_reject
     iget-object v0, p0, Lapp/vkcat/next/ui/LiveConversationPage;->timeline:Ljava/util/List;
@@ -279,10 +279,13 @@ restore_page_method = r"""
     move-result-object v2
     new-instance v3, Lapp/vkcat/next/ui/ChatTimelineItem$Server;
     invoke-direct {v3, p2, v2}, Lapp/vkcat/next/ui/ChatTimelineItem$Server;-><init>(Lapp/vkcat/next/domain/service/VkMessage;Ljava/lang/Integer;)V
-    invoke-interface {v0, p1, v3}, Ljava/util/List;->set(ILjava/lang/Object;)Ljava/lang/Object;
-    iget-object v4, p0, Lapp/vkcat/next/ui/LiveConversationPage;->adapter:Lapp/vkcat/next/ui/LiveConversationPage$adapter$1;
-    if-eqz v4, :replace_success
-    invoke-virtual {v4, p1}, Lapp/vkcat/next/ui/LiveConversationPage$adapter$1;->notifyItemChanged(I)V
+    new-instance v4, Ljava/util/ArrayList;
+    invoke-direct {v4, v0}, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V
+    invoke-interface {v4, p1, v3}, Ljava/util/List;->set(ILjava/lang/Object;)Ljava/lang/Object;
+    iput-object v4, p0, Lapp/vkcat/next/ui/LiveConversationPage;->timeline:Ljava/util/List;
+    iget-object v5, p0, Lapp/vkcat/next/ui/LiveConversationPage;->adapter:Lapp/vkcat/next/ui/LiveConversationPage$adapter$1;
+    if-eqz v5, :replace_success
+    invoke-virtual {v5, p1}, Lapp/vkcat/next/ui/LiveConversationPage$adapter$1;->notifyItemChanged(I)V
     :replace_success
     const/4 v0, 0x1
     return v0
