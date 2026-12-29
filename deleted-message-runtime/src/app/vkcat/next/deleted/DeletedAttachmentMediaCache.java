@@ -26,6 +26,7 @@ public final class DeletedAttachmentMediaCache {
     private static final Map<String,AtomicLong> ACCOUNT_BYTES = new ConcurrentHashMap<String,AtomicLong>();
     private static final Map<String,AtomicLong> ACCOUNT_GENERATIONS = new ConcurrentHashMap<String,AtomicLong>();
     private static final Set<String> ACCOUNT_SCANNED = Collections.newSetFromMap(new ConcurrentHashMap<String,Boolean>());
+    private static final Object SCAN_LOCK = new Object();
     private static volatile String activeAccount;
     private static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(2,new ThreadFactory() {
         private int index;
@@ -109,13 +110,15 @@ public final class DeletedAttachmentMediaCache {
             current=prior==null?fresh:prior;
         }
         final AtomicLong used=current;
-        if(MESSAGE_SCANNED.add(messageKey)) {
-            long existing=0;
-            File[] files=root.listFiles();
-            if(files!=null) for(File file:files) {
-                if(file.isFile() && file.getName().startsWith(messagePrefix+"-")) existing+=file.length();
+        synchronized(SCAN_LOCK) {
+            if(MESSAGE_SCANNED.add(messageKey)) {
+                long existing=0;
+                File[] files=root.listFiles();
+                if(files!=null) for(File file:files) {
+                    if(file.isFile() && file.getName().startsWith(messagePrefix+"-")) existing+=file.length();
+                }
+                used.set(existing);
             }
-            used.set(existing);
         }
         AtomicLong accountCurrent=ACCOUNT_BYTES.get(account);
         if(accountCurrent==null) {
@@ -124,11 +127,13 @@ public final class DeletedAttachmentMediaCache {
             accountCurrent=prior==null?fresh:prior;
         }
         final AtomicLong accountUsed=accountCurrent;
-        if(ACCOUNT_SCANNED.add(account)) {
-            long existing=0;
-            File[] files=root.listFiles();
-            if(files!=null) for(File file:files) if(file.isFile()) existing+=file.length();
-            accountUsed.set(existing);
+        synchronized(SCAN_LOCK) {
+            if(ACCOUNT_SCANNED.add(account)) {
+                long existing=0;
+                File[] files=root.listFiles();
+                if(files!=null) for(File file:files) if(file.isFile()) existing+=file.length();
+                accountUsed.set(existing);
+            }
         }
         if(target.isFile() && target.length()>0) return;
         if(!IN_FLIGHT.add(id)) return;
@@ -438,30 +443,25 @@ public final class DeletedAttachmentMediaCache {
     private static void prune(File root,int retentionDays,String account) {
         if(retentionDays<1) retentionDays=30;
         long cutoff=System.currentTimeMillis()-Math.min(retentionDays,365)*86400000L;
-        File[] files=root.listFiles();
-        if(files==null) return;
-        boolean pruned=false;
-        long abandonedTempCutoff=System.currentTimeMillis()-3600000L;
-        for(File file:files) {
-            if(file.isFile() && ((file.getName().endsWith(".tmp") && file.lastModified()<abandonedTempCutoff)
-                    || file.lastModified()<cutoff)) pruned|=file.delete();
-        }
-        if(pruned) {
-            String prefix=account+":";
-            for(String key:new ArrayList<String>(MESSAGE_BYTES.keySet())) {
-                if(key.startsWith(prefix)) MESSAGE_BYTES.remove(key);
+        synchronized(SCAN_LOCK) {
+            File[] files=root.listFiles();
+            if(files==null) return;
+            boolean pruned=false;
+            long abandonedTempCutoff=System.currentTimeMillis()-3600000L;
+            for(File file:files) {
+                if(file.isFile() && ((file.getName().endsWith(".tmp") && file.lastModified()<abandonedTempCutoff)
+                        || file.lastModified()<cutoff)) pruned|=file.delete();
             }
-            for(String key:new ArrayList<String>(MESSAGE_SCANNED)) {
-                if(key.startsWith(prefix)) MESSAGE_SCANNED.remove(key);
+            if(pruned) {
+                String urlPrefix=account+"\\n";
+                for(Map.Entry<String,File> entry:new ArrayList<Map.Entry<String,File>>(URL_FILES.entrySet())) {
+                    if(entry.getKey().startsWith(urlPrefix)
+                            && (entry.getValue()==null || !entry.getValue().isFile()))
+                        URL_FILES.remove(entry.getKey(),entry.getValue());
+                }
+                // Keep quota counters conservative: in-flight downloads may hold reservations.
+                // A later account clear resets them without racing those reservations.
             }
-            String urlPrefix=account+"\\n";
-            for(Map.Entry<String,File> entry:new ArrayList<Map.Entry<String,File>>(URL_FILES.entrySet())) {
-                if(entry.getKey().startsWith(urlPrefix)
-                        && (entry.getValue()==null || !entry.getValue().isFile()))
-                    URL_FILES.remove(entry.getKey(),entry.getValue());
-            }
-            ACCOUNT_BYTES.remove(account);
-            ACCOUNT_SCANNED.remove(account);
         }
     }
 
