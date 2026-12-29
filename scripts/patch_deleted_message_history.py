@@ -344,8 +344,23 @@ readCallback = r""".class public final Lapp/vkcat/next/ui/DeletedSnapshotTextCal
     if-gt v0, v1, :snapshot_done
 
     iget-object v2, p0, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;->holder:Lapp/vkcat/next/ui/ChatHolder;
-    invoke-virtual {v2}, Lapp/vkcat/next/ui/ChatHolder;->getBoundMessage()Lapp/vkcat/next/domain/service/VkMessage;
+    # Resolve the current adapter row again: async snapshot callbacks must not update a recycled holder.
+    invoke-virtual {v2}, Landroidx/recyclerview/widget/RecyclerView$ViewHolder;->getBindingAdapterPosition()I
+    move-result v0
+    if-ltz v0, :snapshot_done
+    invoke-virtual {v2}, Landroidx/recyclerview/widget/RecyclerView$ViewHolder;->getBindingAdapter()Landroidx/recyclerview/widget/RecyclerView$Adapter;
+    move-result-object v7
+    if-eqz v7, :snapshot_done
+    check-cast v7, Lapp/vkcat/next/ui/LiveConversationPage$adapter$1;
+    iget-object v1, v7, Lapp/vkcat/next/ui/LiveConversationPage$adapter$1;->this$0:Lapp/vkcat/next/ui/LiveConversationPage;
+    invoke-virtual {v1, v0}, Lapp/vkcat/next/ui/LiveConversationPage;->serverAt(I)Lapp/vkcat/next/domain/service/VkMessage;
     move-result-object v3
+    if-eqz v3, :snapshot_done
+    invoke-virtual {v2}, Lapp/vkcat/next/ui/ChatHolder;->getBoundMessage()Lapp/vkcat/next/domain/service/VkMessage;
+    move-result-object v8
+    invoke-static {v3, v8}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
+    move-result v0
+    if-eqz v0, :snapshot_done
     iget-object v4, p0, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;->message:Lapp/vkcat/next/domain/service/VkMessage;
     invoke-static {v3, v4}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
     move-result v0
