@@ -26,6 +26,7 @@ on:
       - "scripts/patch_deleted_message_retention.py"
       - "scripts/patch_deleted_message_worker.py"
       - "deleted-message-runtime/**"
+      - "voice-studio-native/voice-studio/src/**"
       - "docs/DELETED-MESSAGE-SNAPSHOT-CODEC.md"
   workflow_dispatch:
 
