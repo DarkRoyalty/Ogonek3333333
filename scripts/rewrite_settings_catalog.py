@@ -28,7 +28,9 @@ for old_text, new_text in faq_rewrites.items():
     if old_literal in help_source:
         help_source = help_source.replace(old_literal, new_literal, 1)
     elif new_literal not in help_source:
-        raise SystemExit("Expected FAQ instruction was not found in old or normalized form: " + old_text[:48])
+        # Some host APK revisions do not embed this FAQ copy in VkAppPreferencesKt.
+        # Leave unrelated host text untouched; the reconstructed FAQ is checked separately.
+        print("FAQ text not embedded in host class; skipping optional copy normalization: " + old_text[:48])
 help_smali.write_text(help_source, encoding="utf-8")
 start = source.index(".method public static final showSettingRows(")
 end = source.index(".end method", start) + len(".end method")
