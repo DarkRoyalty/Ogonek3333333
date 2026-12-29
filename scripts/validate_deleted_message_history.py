@@ -89,6 +89,8 @@ bind_end = bridge_text.find(".end method", bind_start)
 bind_method = bridge_text[bind_start:bind_end]
 if "move-result-object v4" not in bind_method or "invoke-virtual {p0, v4, v3}, Lapp/vkcat/next/network/LiveReceivedHistory;->loadDeletedSnapshot" not in bind_method:
     raise SystemExit("Deleted-message bind must keep ReceivedMessageKey in a reference-only register.")
+if bind_method.find(":history") > bind_method.find("move-result-object v4", bind_method.find(":history")):
+    raise SystemExit("Deleted-message bind must reload the object key after badge view construction.")
 if "move-result-object v0\\n    if-eqz v0, :return" in bind_method:
     raise SystemExit("Deleted-message bind still stores ReceivedMessageKey in the Boolean predicate register v0.")
 
