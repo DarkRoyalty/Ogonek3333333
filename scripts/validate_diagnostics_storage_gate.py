@@ -63,7 +63,7 @@ required = (
     f"invoke-static {{{route_reg}, {scratch_reg}}}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z",
     f"move-result {scratch_reg}",
     f"if-eqz {scratch_reg}, :yagodka_diagnostics_storage_gate_done",
-    f"const/4 {result_reg}, 0x0",
+    f"const/16 {result_reg}, 0x0",
     ":yagodka_diagnostics_storage_gate_done",
     f"move/16 {route_reg}, {saved_route_reg}",
     f"move/16 {scratch_reg}, {saved_scratch_reg}",
