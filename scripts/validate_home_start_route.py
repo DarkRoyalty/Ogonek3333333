@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify fresh launch opens the existing VK Home/News route."""
+"""Verify fresh launch opens the original VK client Chats route."""
 from pathlib import Path
 import re
 import sys
@@ -16,11 +16,10 @@ method = re.search(
 if not method:
     raise SystemExit("MainActivity.onCreate(Bundle) is missing")
 body = method.group(1)
-if ':cond_2\n    const-string v0, "home"' not in body:
-    raise SystemExit("Fresh-launch route does not default to the VK Home/News screen")
-if ':cond_2\n    const-string v0, "chats"' in body:
-    raise SystemExit("Fresh-launch route still defaults to chats")
-# The route is a native destination in MainActivity; do not create a diagnostics substitute.
-if '"home"' not in body or "welcome" not in source:
-    raise SystemExit("Existing home route or welcome navigation is missing")
-print("Fresh-launch destination verified: VK Home/News; restored saved routes remain untouched.")
+if ':cond_2\n    const-string v0, "chats"' not in body:
+    raise SystemExit("Fresh-launch route does not default to the original VK Chats screen")
+if ':cond_2\n    const-string v0, "home"' in body:
+    raise SystemExit("Fresh-launch route still defaults to the unverified Home route")
+if '"chats"' not in body or "welcome" not in source:
+    raise SystemExit("Existing client chats route or welcome navigation is missing")
+print("Fresh-launch destination verified: original VK Chats route; saved routes remain untouched.")
