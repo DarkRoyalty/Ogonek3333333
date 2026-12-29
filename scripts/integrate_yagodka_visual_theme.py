@@ -12,7 +12,6 @@ import re
 import xml.etree.ElementTree as ET
 
 root = Path(sys.argv[1])
-NEW_APPLICATION_ID = "com.vknofeelings.app"
 android_uri = "http://schemas.android.com/apk/res/android"
 values = root / "res" / "values"
 colors_path = values / "colors.xml"
@@ -72,7 +71,8 @@ for name, value in updates.items():
     node.text = value
 styles_tree.write(styles_path, encoding="utf-8", xml_declaration=True)
 
-# Apply YAGODKA identity while retaining VK CAT activity/class names and behavior.
+# Apply YAGODKA branding while retaining the base package ID, VK CAT
+# activity/class names, installed-app identity and behavior.
 strings_files = sorted((root / "res").glob("values*/strings.xml"))
 for strings_path in strings_files:
     strings_tree = ET.parse(strings_path)
@@ -111,8 +111,8 @@ icon_dir.mkdir(parents=True, exist_ok=True)
 manifest_path = root / "AndroidManifest.xml"
 manifest_tree = ET.parse(manifest_path)
 manifest_root = manifest_tree.getroot()
-# New Android application ID; keep VK CAT internal Kotlin namespace unchanged.
-manifest_root.set("package", NEW_APPLICATION_ID)
+# Do not change manifest_root["package"]: the base application ID is required
+# for an in-place update and is verified again after APK rebuild.
 manifest_root.set("{" + android_uri + "}versionName", "YAGODKA NEXT 2.0")
 application = manifest_root.find("application")
 if application is None:
