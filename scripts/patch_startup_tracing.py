@@ -26,10 +26,10 @@ def log(msg, a="v7", b="v6"):
 
 replace_once(repo,
     '.method private static final load$lambda$5(Lapp/vkcat/next/storage/LocalRepository;Lkotlin/jvm/functions/Function1;)Lkotlin/Unit;\n    .locals 8\n\n    const/4 v0, 0x1',
-    '.method private static final load$lambda$5(Lapp/vkcat/next/storage/LocalRepository;Lkotlin/jvm/functions/Function1;)Lkotlin/Unit;\n    .locals 8\n\n' + log("storage_worker_begin") + '\n    const/4 v0, 0x1',
+    '.method private static final load$lambda$5(Lapp/vkcat/next/storage/LocalRepository;Lkotlin/jvm/functions/Function1;)Lkotlin/Unit;\n    .locals 8\n\n' + log("storage_worker_begin") + '    const/4 v0, 0x1',
     "storage worker begin")
 replace_once(repo,
-    '    invoke-virtual {v1}, Lapp/vkcat/next/domain/FileSnapshotStore;->load()Lapp/vkcat/next/domain/Snapshot;\n    move-result-object v1\n    iput-object v1, p0, Lapp/vkcat/next/storage/LocalRepository;->state:Lapp/vkcat/next/domain/Snapshot;',
+    '    iget-object v1, p0, Lapp/vkcat/next/storage/LocalRepository;->store:Lapp/vkcat/next/domain/FileSnapshotStore;\n    invoke-virtual {v1}, Lapp/vkcat/next/domain/FileSnapshotStore;->load()Lapp/vkcat/next/domain/Snapshot;\n    move-result-object v1\n    iput-object v1, p0, Lapp/vkcat/next/storage/LocalRepository;->state:Lapp/vkcat/next/domain/Snapshot;',
     '    invoke-virtual {v1}, Lapp/vkcat/next/domain/FileSnapshotStore;->load()Lapp/vkcat/next/domain/Snapshot;\n    move-result-object v1\n    iput-object v1, p0, Lapp/vkcat/next/storage/LocalRepository;->state:Lapp/vkcat/next/domain/Snapshot;\n' + log("snapshot_read_complete"),
     "snapshot read complete")
 replace_once(repo,
