@@ -36,9 +36,9 @@ ui_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistoryUi;
     if-eqz v0, :return
 
     invoke-static {p2}, Lapp/vkcat/next/network/LiveReceivedHistoryKt;->receivedMessageKey(Lapp/vkcat/next/domain/service/VkMessage;)Lapp/vkcat/next/domain/history/ReceivedMessageKey;
-    move-result-object v0
-    if-eqz v0, :return
-    invoke-static {p0, v0}, Lapp/vkcat/next/deleted/DeletedSnapshotArchiveReader;->markDeleted(Ljava/lang/Object;Ljava/lang/Object;)V
+    move-result-object v4
+    if-eqz v4, :return
+    invoke-static {p0, v4}, Lapp/vkcat/next/deleted/DeletedSnapshotArchiveReader;->markDeleted(Ljava/lang/Object;Ljava/lang/Object;)V
 
     invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getUnavailable()Z
     move-result v0
@@ -94,8 +94,8 @@ ui_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistoryUi;
 
     :history
     new-instance v3, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;
-    invoke-direct {v3, p0, p1, p2, v0}, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;-><init>(Lapp/vkcat/next/network/LiveReceivedHistory;Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;Lapp/vkcat/next/domain/history/ReceivedMessageKey;)V
-    invoke-virtual {p0, v0, v3}, Lapp/vkcat/next/network/LiveReceivedHistory;->loadDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;Lkotlin/jvm/functions/Function1;)Z
+    invoke-direct {v3, p0, p1, p2, v4}, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;-><init>(Lapp/vkcat/next/network/LiveReceivedHistory;Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;Lapp/vkcat/next/domain/history/ReceivedMessageKey;)V
+    invoke-virtual {p0, v4, v3}, Lapp/vkcat/next/network/LiveReceivedHistory;->loadDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;Lkotlin/jvm/functions/Function1;)Z
 
     sget-object v2, Lapp/vkcat/next/domain/history/MessageHistoryAccess;->Companion:Lapp/vkcat/next/domain/history/MessageHistoryAccess$Companion;
     const/4 v3, 0x1
@@ -170,7 +170,7 @@ ui_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistoryUi;
     move-result-object v11
     invoke-virtual {v11}, Landroid/view/View;->getContext()Landroid/content/Context;
     move-result-object v11
-    invoke-static {p0, v4, p2, v11}, Lapp/vkcat/next/deleted/DeletedAttachmentMediaCache;->register(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V
+    invoke-static {p0, v1, p2, v11}, Lapp/vkcat/next/deleted/DeletedAttachmentMediaCache;->register(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V
 
     :capture_done
     return-void
