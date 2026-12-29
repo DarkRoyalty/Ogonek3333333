@@ -55,7 +55,7 @@ checks = {
     "queued load API": ".method public final loadDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;Lkotlin/jvm/functions/Function1;)Z",
     "worker read path": "->loadDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;)[B",
     "main dispatcher delivery": "->dispatch:Lkotlin/jvm/functions/Function1;",
-    "generation-safe callback": "->deliverDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Lkotlin/jvm/functions/Function1;[B)V",
+    "generation-safe callback": ".method public final deliverDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Lkotlin/jvm/functions/Function1;[B)V",
     "readback setting recheck": "getSaveDeleted()Z",
     "readback current state": "currentState:Lapp/vkcat/next/domain/history/HistoryCacheState;",
 }
