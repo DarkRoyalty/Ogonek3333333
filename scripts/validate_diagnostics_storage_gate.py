@@ -97,8 +97,20 @@ checked_label = body.find(":yagodka_diagnostics_route_checked", gate_call.end())
 if checked_label < 0:
     raise SystemExit("Diagnostics route join label is missing")
 after_join = body[checked_label + len(":yagodka_diagnostics_route_checked"):]
-if not re.match(r"\s*if-(?:eqz|nez) " + re.escape(result_reg) + r",", after_join):
-    raise SystemExit("Original startup conditional branch is not preserved after the diagnostics join")
+# Preserve the compiler-emitted branch exactly as it appears after the original
+# move-result. Do not assume Kotlin used the result register directly: R8 may
+# copy it to another register or emit line/debug directives before the branch.
+branch = re.search(
+    r"(?m)^[ \\t]*(if-(?:eqz|nez|ltz|gez|gtz|lez|eq|ne|lt|ge|gt|le) [^\\n]+)$",
+    after_join[:2000],
+)
+if not branch:
+    raise SystemExit("Original startup conditional branch is missing after the diagnostics join")
+branch_target = re.search(r",\\s*(:[A-Za-z0-9_.$-]+)\\s*$", branch.group(1))
+if not branch_target:
+    raise SystemExit("Original startup conditional branch has no local target")
+if not re.search(r"(?m)^" + re.escape(branch_target.group(1)) + r"$", body):
+    raise SystemExit(f"Original startup branch target is missing: {branch_target.group(1)}")
 
 if "yagodka_diagnostics_storage_gate_v2" in smali:
     raise SystemExit("Legacy v2 register-allocation gate must not remain in the decoded APK")
