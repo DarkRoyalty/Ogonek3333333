@@ -288,7 +288,7 @@ public final class DeletedMessageSnapshotCodec {
         if(!Arrays.asList("AVAILABLE","DELETED","CLAIMED","BANNED","UNKNOWN").contains(state)) return false;
         Object identity=value(ugc,"getIdentity");
         if(identity==null) return true;
-        long owner=number(identity,"getOwnerId"), id=number(identity,"getId"), pack=number(identity,"getPackId");
+        long owner=number(identity,"getOwnerId").longValue(), id=number(identity,"getId").longValue(), pack=number(identity,"getPackId").longValue();
         return owner!=0 && owner!=Long.MIN_VALUE && id>0 && pack>0;
     }
 
@@ -296,9 +296,9 @@ public final class DeletedMessageSnapshotCodec {
         Object identity=value(ugc,"getIdentity");
         d.writeBoolean(identity!=null);
         if(identity!=null) {
-            d.writeLong(number(identity,"getOwnerId"));
-            d.writeLong(number(identity,"getId"));
-            d.writeLong(number(identity,"getPackId"));
+            d.writeLong(number(identity,"getOwnerId").longValue());
+            d.writeLong(number(identity,"getId").longValue());
+            d.writeLong(number(identity,"getPackId").longValue());
         }
         writeString(d,value(ugc,"getAvailability").toString(),32);
     }
