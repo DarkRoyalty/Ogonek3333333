@@ -83,6 +83,21 @@ state_guard = """    invoke-virtual {p0}, Lapp/vkcat/next/network/LiveReceivedHi
 if state_guard not in bridge_text:
     raise SystemExit("Deleted-message bridge must safely reject null cache state/settings.")
 
+# DEX verifier safety: Boolean predicates and object keys must never share a live register.
+bind_start = bridge_text.find(".method public static bind(")
+bind_end = bridge_text.find(".end method", bind_start)
+bind_method = bridge_text[bind_start:bind_end]
+if "move-result-object v4" not in bind_method or "invoke-virtual {p0, v4, v3}, Lapp/vkcat/next/network/LiveReceivedHistory;->loadDeletedSnapshot" not in bind_method:
+    raise SystemExit("Deleted-message bind must keep ReceivedMessageKey in a reference-only register.")
+if "move-result-object v0\\n    if-eqz v0, :return" in bind_method:
+    raise SystemExit("Deleted-message bind still stores ReceivedMessageKey in the Boolean predicate register v0.")
+
+capture_start = bridge_text.find(".method public static captureBeforeDelete(")
+capture_end = bridge_text.find(".end method", capture_start)
+capture_method = bridge_text[capture_start:capture_end]
+if "invoke-static {p0, v1, p2, v11}, Lapp/vkcat/next/deleted/DeletedAttachmentMediaCache;->register" not in capture_method:
+    raise SystemExit("Deleted snapshot media registration must use the preserved object key, not Long high-half v4.")
+
 if "DeletedSnapshotArchiveReader;->restore(Ljava/lang/Object;Ljava/lang/Object;J)V" not in page_text:
     raise SystemExit("Conversation refresh does not reinsert archived tombstones.")
 if "replaceDeletedTimelineMessage(" not in page_text:
