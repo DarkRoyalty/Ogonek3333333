@@ -19,6 +19,9 @@ ui_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistoryUi;
 .super Ljava/lang/Object;
 .source "DeletedMessageHistoryUi.kt"
 
+# Adapter binds only ChatTimelineItem$Server rows; Upload rows never enter this bridge.
+
+
 .method public static bind(Lapp/vkcat/next/network/LiveReceivedHistory;Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;)V
     .locals 8
 
