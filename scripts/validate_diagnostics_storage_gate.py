@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the diagnostics gate uses unused locals without shifting parameters."""
+"""Validate the diagnostics fast path without caller-register allocation."""
 from pathlib import Path
 import re
 import sys
@@ -18,80 +18,84 @@ if len(methods) != 1:
     raise SystemExit(f"Expected one render$app_release()V method, found {len(methods)}")
 body = methods[0].group("body")
 
-call_re = re.compile(
-    r"(?m)^    invoke-static \{[^}]+\}, "
-    r"Lapp/vkcat/next/ui/StartupPresentationKt;->awaitingStartup\([^\n]+$"
+helper_re = re.compile(
+    r"(?ms)^\.method private isYagodkaDiagnosticsRoute\(\)Z\n"
+    r"(?P<helper>.*?)^\.end method"
 )
-calls = list(call_re.finditer(body))
-if len(calls) != 1:
-    raise SystemExit(f"Expected one awaitingStartup call, found {len(calls)}")
-after_call = body[calls[0].end():]
-result_match = re.search(r"(?m)^[ \t]*move-result[ \t]+([vp]\d+)[ \t]*(?:#.*)?$", after_call[:2000])
-if not result_match:
-    raise SystemExit("awaitingStartup boolean result is missing within the next 2000 characters")
-result_reg = result_match.group(1)
-locals_match = re.search(r"(?m)^    \.locals (\d+)\s*$", body)
-if not locals_match:
-    raise SystemExit("render$app_release() has no .locals declaration")
-locals_count = int(locals_match.group(1))
+helpers = list(helper_re.finditer(smali))
+if len(helpers) != 1:
+    raise SystemExit(f"Expected one diagnostics route helper, found {len(helpers)}")
+helper = helpers[0].group("helper")
+helper_required = (
+    "    .locals 2",
+    "iget-object v0, p0, Lapp/vkcat/next/ui/MainActivity;->route:Ljava/lang/String;",
+    'const-string v1, "diagnostics"',
+    "invoke-static {v0, v1}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z",
+    "move-result v0",
+    "return v0",
+)
+for token in helper_required:
+    if token not in helper:
+        raise SystemExit(f"Diagnostics route helper is incomplete: {token}")
 
-gate_match = re.search(
-    r"(?ms)^    # yagodka_diagnostics_storage_gate_v2\n(?P<gate>.*?)^:yagodka_diagnostics_storage_gate_done\s*$",
+if body.count("# yagodka_diagnostics_storage_gate_v3") != 1:
+    raise SystemExit("Diagnostics storage-gate v3 marker is missing or duplicated")
+
+gate_call = re.search(
+    r"(?m)^    invoke-direct/range \{p0 \.\. p0\}, "
+    r"Lapp/vkcat/next/ui/MainActivity;->isYagodkaDiagnosticsRoute\(\)Z$",
     body,
 )
-if not gate_match:
-    raise SystemExit("Diagnostics storage-gate v2 block is missing")
-gate = gate_match.group("gate")
-route_match = re.search(
-    r"(?m)^    iget-object (v\d+), p0, Lapp/vkcat/next/ui/MainActivity;->route:Ljava/lang/String;$",
-    gate,
+if not gate_call:
+    raise SystemExit("Register-safe diagnostics helper invocation is missing")
+after_helper = body[gate_call.end():]
+result_match = re.match(r"\n    move-result (v\d+)\n", after_helper)
+if not result_match:
+    raise SystemExit("Diagnostics helper result must be moved immediately after its invocation")
+result_reg = result_match.group(1)
+control = after_helper[result_match.end():]
+expected_control = (
+    f"    if-eqz {result_reg}, :yagodka_diagnostics_not_route\n"
+    f"    const/16 {result_reg}, 0x0\n"
+    "    goto :yagodka_diagnostics_route_checked\n"
+    ":yagodka_diagnostics_not_route\n"
 )
-scratch_match = re.search(r'(?m)^    const-string (v\d+), "diagnostics"$', gate)
-if not route_match or not scratch_match:
-    raise SystemExit("Diagnostics gate route/scratch register setup is incomplete")
-route_reg, scratch_reg = route_match.group(1), scratch_match.group(1)
-route_index, scratch_index = int(route_reg[1:]), int(scratch_reg[1:])
-if scratch_index != route_index + 1:
-    raise SystemExit("Diagnostics gate registers are not a contiguous pair for invoke-static/range")
-if route_index < 0 or scratch_index >= min(locals_count, 256):
-    raise SystemExit("Diagnostics gate register pair is outside existing local registers")
-if result_reg in (route_reg, scratch_reg):
-    raise SystemExit("Diagnostics gate clobbers the awaitingStartup result register")
+if not control.startswith(expected_control):
+    raise SystemExit("Diagnostics route branch does not safely preserve the original startup result")
 
-required = (
-    f"invoke-static/range {{{route_reg} .. {scratch_reg}}}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z",
-    f"move-result {scratch_reg}",
-    f"if-eqz {scratch_reg}, :yagodka_diagnostics_storage_gate_done",
-    f"const/16 {result_reg}, 0x0",
+not_route_pos = body.find(":yagodka_diagnostics_not_route", gate_call.end())
+original_call = re.search(
+    r"(?m)^    invoke-static(?:/range)? \{[^}]+\}, "
+    r"Lapp/vkcat/next/ui/StartupPresentationKt;->awaitingStartup\([^\n]+$",
+    body[not_route_pos:],
 )
-for token in required:
-    if token not in gate:
-        raise SystemExit(f"Diagnostics storage-gate bypass is incomplete: {token}")
+if not_route_pos < 0 or not original_call:
+    raise SystemExit("Original awaitingStartup invocation is missing from the non-diagnostics path")
+original_after = body[not_route_pos + original_call.end():]
+original_result = re.match(r"\n    move-result (v\d+)\n", original_after)
+if not original_result or original_result.group(1) != result_reg:
+    raise SystemExit("Original awaitingStartup result register changed on the non-diagnostics path")
 
-# The chosen pair must not occur anywhere in the original method once the
-# injected block is removed. This guarantees the gate cannot overwrite a
-# value used elsewhere, including on a later branch or loop iteration.
-original_body = body[:gate_match.start()] + body[gate_match.end():]
-for register in (route_reg, scratch_reg):
-    if re.search(r"\b" + re.escape(register) + r"\b", original_body):
-        raise SystemExit(f"Diagnostics gate register {register} was not unused in the original method")
+checked_label = body.find(":yagodka_diagnostics_route_checked", gate_call.end())
+if checked_label < 0:
+    raise SystemExit("Diagnostics route join label is missing")
+after_join = body[checked_label + len(":yagodka_diagnostics_route_checked"):]
+if not re.match(r"\s*if-(?:eqz|nez) " + re.escape(result_reg) + r",", after_join):
+    raise SystemExit("Original startup conditional branch is not preserved after the diagnostics join")
 
-after_gate = body[gate_match.end():]
-if not re.match(
-    r"\s*if-eqz " + re.escape(result_reg) + r",",
-    after_gate,
-):
-    raise SystemExit("Diagnostics gate must preserve the original startup branch after its label")
+if "yagodka_diagnostics_storage_gate_v2" in smali:
+    raise SystemExit("Legacy v2 register-allocation gate must not remain in the decoded APK")
 
 workflow = Path(".github/workflows/build-vkcat-yagodka-voice.yml").read_text(encoding="utf-8")
-for path in (
+for script in (
     "scripts/patch_diagnostics_storage_gate.py",
     "scripts/validate_diagnostics_storage_gate.py",
 ):
-    if f'"{path}"' not in workflow.split("workflow_dispatch:", 1)[0]:
-        raise SystemExit(f"{path} is missing from workflow path filters")
+    if f'"{script}"' not in workflow.split("workflow_dispatch:", 1)[0]:
+        raise SystemExit(f"{script} is missing from workflow path filters")
 if "python scripts/patch_diagnostics_storage_gate.py work/decoded" not in workflow:
     raise SystemExit("Diagnostics storage-gate patcher is not wired into the APK pipeline")
 if "python scripts/validate_diagnostics_storage_gate.py work/decoded" not in workflow:
     raise SystemExit("Diagnostics storage-gate validator is not wired into the APK pipeline")
-print("Diagnostics storage-gate uses a globally unused contiguous register pair and does not change .locals.")
+
+print("Diagnostics gate verified: helper uses its own locals; caller .locals and original non-diagnostics path are preserved.")
