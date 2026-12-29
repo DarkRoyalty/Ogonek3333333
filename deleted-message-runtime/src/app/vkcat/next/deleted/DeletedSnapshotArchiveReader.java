@@ -30,9 +30,16 @@ public final class DeletedSnapshotArchiveReader {
         if (account == null) return;
         final long expectedGeneration = generation(live);
         final long expectedClear = clearGeneration(live);
-        final long peer = number(key,"getPeerId");
-        final long messageId = number(key,"getMessageId");
-        final int kind = ordinal(value(key,"getKind"));
+        final long peer;
+        final long messageId;
+        final int kind;
+        try {
+            peer = number(key,"getPeerId");
+            messageId = number(key,"getMessageId");
+            kind = ordinal(value(key,"getKind"));
+        } catch (Throwable ignored) {
+            return;
+        }
         if (peer == 0 || messageId <= 0 || kind < 0 || kind > 1) return;
         final String marker = account + ":" + peer + ":" + messageId + ":" + kind;
         if (!MARK_PENDING.add(marker)) return;
