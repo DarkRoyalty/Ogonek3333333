@@ -104,6 +104,8 @@ jobs:
           test -s "$MODEL"
           MODEL_SIZE="$(stat -c '%s' "$MODEL")"
           test "$MODEL_SIZE" -gt 8000000
+          EXPECTED_MODEL_SHA256="0b399f8a58dc4d70d8cd97541f5c39869406145193b957d00a03b66070944928"
+          printf '%s  %s\\n' "$EXPECTED_MODEL_SHA256" "$MODEL" | sha256sum --check -
           sha256sum "$MODEL" | tee "$RUNNER_TEMP/dpdfnet-model.sha256"
 
       - name: Compile native Voice Studio DEX inputs
