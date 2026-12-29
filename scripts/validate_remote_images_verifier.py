@@ -15,21 +15,19 @@ if start < 0 or end < 0:
     raise SystemExit("RemoteImages.loadImage$lambda$3() missing")
 m = s[start:end]
 checks = [
-    ("dedicated locals register", ".locals 9"),
-    ("fix marker", "# yagodka_remote_images_verifier_register_v2"),
-    ("dedicated null reference", "const/4 v9, 0x0"),
+    ("unchanged locals count", ".locals 9"),
+    ("fix marker", "# yagodka_remote_images_verifier_register_v3"),
+    ("dedicated null reference", "const/4 v6, 0x0"),
     ("bitmap result register", "move-result-object v6"),
     ("dedicated bitmap compare", "if-eq v6, p0, :cond_5"),
-    ("drawable setter", "setImageDrawable(Landroid/graphics/drawable/Drawable;)V"),
+    ("drawable setter", "invoke-virtual {v7, v6}, Landroid/widget/ImageView;->setImageDrawable"),
 ]
 missing = [name for name, needle in checks if needle not in m]
 if missing:
     raise SystemExit("RemoteImages verifier checks missing: " + ", ".join(missing))
 if "invoke-virtual {v7, v0}, Landroid/widget/ImageView;->setImageDrawable" in m:
-    raise SystemExit("Drawable setter still uses the shared boolean register v0")
-if "invoke-virtual {v7, v6}, Landroid/widget/ImageView;->setImageDrawable" not in m:
-    raise SystemExit("Drawable setter does not use dedicated v9 register")
-prologue = "    move-object v7, p6\n"
+    raise SystemExit("Drawable setter still uses shared register v0")
+prologue = "    move-object v7, p6\\n"
 if prologue not in m or "p6" in m.split(prologue, 1)[1]:
-    raise SystemExit("ImageView calls still use shifted high parameter p6 instead of staged v7")
+    raise SystemExit("ImageView calls still use p6 instead of staged v7")
 print("RemoteImages verifier-safe register validation passed.")
