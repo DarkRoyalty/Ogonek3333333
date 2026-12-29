@@ -33,14 +33,29 @@ result_reg = result_match.group(1)
 insertion = calls[0].end() + result_match.end()
 if insertion < len(body) and body[insertion] == "\n":
     insertion += 1
-window = body[insertion:insertion + 700]
+window = body[insertion:insertion + 900]
 
 locals_match = re.search(r"(?m)^    \.locals (\d+)\s*$", body)
 if not locals_match:
     raise SystemExit("render$app_release() has no .locals declaration")
 locals_count = int(locals_match.group(1))
-route_reg = f"v{locals_count - 2}"
-scratch_reg = f"v{locals_count - 1}"
+saved_route_reg = f"v{locals_count - 2}"
+saved_scratch_reg = f"v{locals_count - 1}"
+
+save_matches = re.findall(r"(?m)^    move/16 (v\d+), (v\d+)\s*$", window)
+if len(save_matches) < 2:
+    raise SystemExit("Diagnostics gate does not save its temporary registers")
+route_reg = save_matches[0][1]
+scratch_reg = save_matches[1][1]
+low_indices = [int(route_reg[1:]), int(scratch_reg[1:])]
+if (
+    route_reg == scratch_reg
+    or any(index > 15 or index >= locals_count - 2 for index in low_indices)
+    or result_reg in (route_reg, scratch_reg)
+):
+    raise SystemExit("Diagnostics gate uses an invalid or live low register")
+if save_matches[0] != (saved_route_reg, route_reg) or save_matches[1] != (saved_scratch_reg, scratch_reg):
+    raise SystemExit("Diagnostics gate does not preserve the selected registers correctly")
 
 required = (
     f"iget-object {route_reg}, p0, Lapp/vkcat/next/ui/MainActivity;->route:Ljava/lang/String;",
@@ -50,6 +65,8 @@ required = (
     f"if-eqz {scratch_reg}, :yagodka_diagnostics_storage_gate_done",
     f"const/4 {result_reg}, 0x0",
     ":yagodka_diagnostics_storage_gate_done",
+    f"move/16 {route_reg}, {saved_route_reg}",
+    f"move/16 {scratch_reg}, {saved_scratch_reg}",
 )
 for token in required:
     if token not in window:
@@ -63,8 +80,13 @@ label_match = re.search(r"(?m)^:yagodka_diagnostics_storage_gate_done\s*$", wind
 if not override_match or not label_match or label_match.start() < override_match.start():
     raise SystemExit("Diagnostics bypass label must follow the startup result override")
 after_marker = window[label_match.end():]
-if not re.match(r"\s*if-eqz " + re.escape(result_reg) + r",", after_marker):
-    raise SystemExit("Original startup gate does not consume the patched boolean result")
+restore_pattern = (
+    r"\s*move/16 " + re.escape(route_reg) + r", " + re.escape(saved_route_reg)
+    + r"\s*move/16 " + re.escape(scratch_reg) + r", " + re.escape(saved_scratch_reg)
+    + r"\s*if-eqz " + re.escape(result_reg) + r","
+)
+if not re.match(restore_pattern, after_marker):
+    raise SystemExit("Diagnostics gate does not restore registers before the original startup branch")
 
 workflow = Path(".github/workflows/build-vkcat-yagodka-voice.yml").read_text(encoding="utf-8")
 for path in (
@@ -77,4 +99,4 @@ if "python scripts/patch_diagnostics_storage_gate.py work/decoded" not in workfl
     raise SystemExit("Diagnostics storage-gate patcher is not wired into the APK pipeline")
 if "python scripts/validate_diagnostics_storage_gate.py work/decoded" not in workflow:
     raise SystemExit("Diagnostics storage-gate validator is not wired into the APK pipeline")
-print("Diagnostics route bypasses the startup spinner when storage is unavailable; storage data and auth are unchanged.")
+print("Diagnostics storage-gate uses valid low registers and restores them before the original startup branch.")
