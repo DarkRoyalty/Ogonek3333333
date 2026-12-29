@@ -87,12 +87,21 @@ if state_guard not in bridge_text:
 bind_start = bridge_text.find(".method public static bind(")
 bind_end = bridge_text.find(".end method", bind_start)
 bind_method = bridge_text[bind_start:bind_end]
-if "move-result-object v4" not in bind_method or "invoke-virtual {p0, v4, v3}, Lapp/vkcat/next/network/LiveReceivedHistory;->loadDeletedSnapshot" not in bind_method:
-    raise SystemExit("Deleted-message bind must keep ReceivedMessageKey in a reference-only register.")
-if bind_method.find(":history") > bind_method.find("move-result-object v4", bind_method.find(":history")):
-    raise SystemExit("Deleted-message bind must reload the object key after badge view construction.")
-if "move-result-object v0\\n    if-eqz v0, :return" in bind_method:
-    raise SystemExit("Deleted-message bind still stores ReceivedMessageKey in the Boolean predicate register v0.")
+history_label = bind_method.find(":history")
+key_reload = bind_method.find("move-result-object v4", history_label)
+load_snapshot_call = bind_method.find(
+    "invoke-virtual {p0, v4, v3}, Lapp/vkcat/next/network/LiveReceivedHistory;->loadDeletedSnapshot",
+    history_label,
+)
+history_call = "invoke-virtual {p0, v4, v3}, Lapp/vkcat/next/network/LiveReceivedHistory;->history(Lapp/vkcat/next/domain/history/ReceivedMessageKey;Lkotlin/jvm/functions/Function1;)Z"
+if history_label < 0 or key_reload < history_label or load_snapshot_call < key_reload:
+    raise SystemExit("Deleted-message bind must reload and preserve ReceivedMessageKey in v4 after badge construction.")
+if history_call not in bind_method:
+    raise SystemExit("Deleted-message history lookup must pass the ReceivedMessageKey object in v4.")
+if "invoke-virtual {p0, v0, v3}, Lapp/vkcat/next/network/LiveReceivedHistory;->history" in bind_method:
+    raise SystemExit("Deleted-message history lookup still passes the Boolean unavailable predicate as its key.")
+if "invoke-virtual {p0, v4, v3}, Lapp/vkcat/next/network/LiveReceivedHistory;->loadDeletedSnapshot" not in bind_method:
+    raise SystemExit("Deleted-message snapshot lookup must keep ReceivedMessageKey in a reference-only register.")
 
 capture_start = bridge_text.find(".method public static captureBeforeDelete(")
 capture_end = bridge_text.find(".end method", capture_start)
