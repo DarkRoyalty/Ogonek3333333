@@ -50,8 +50,9 @@ if ".catch Ljava/lang/Exception; {:try_start_snapshot_decode .. :try_end_snapsho
     raise SystemExit("Snapshot decode failure is not caught for safe recovery")
 if "Snapshot too large" in body:
     raise SystemExit("Oversized snapshot still throws instead of preserving and recovering")
-if body.index(":catch_snapshot_decode") > body.index(":goto_1"):
-    raise SystemExit("Decode recovery handler must be placed before the common successful return")
+common_return = body.find("\n    :goto_1\n")
+if common_return < 0 or body.index(":catch_snapshot_decode") > common_return:
+    raise SystemExit("Decode recovery handler must be placed before the common successful return label")
 workflow = Path(".github/workflows/build-vkcat-yagodka-voice.yml").read_text(encoding="utf-8")
 if "python scripts/patch_snapshot_recovery.py work/decoded" not in workflow:
     raise SystemExit("Snapshot recovery patcher is not wired into the APK pipeline")
