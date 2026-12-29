@@ -434,8 +434,17 @@ jobs:
           test "$BASE_PACKAGE" = "$FINAL_PACKAGE" || { echo "::error::Final APK package name differs from the base app; update installation identity would change."; exit 1; }
           echo "Verified stable package name: $FINAL_PACKAGE"
           grep -m1 "^package:" work/report/final-badging.txt
-          grep -q "versionCode='11'" work/report/base-badging.txt || { echo "::error::Expected base APK versionCode 11."; exit 1; }
-          grep -q "versionCode='13'" work/report/final-badging.txt || { echo "::error::Expected final versionCode 13 for upgrade over base versionCode 11."; exit 1; }
+          BASE_VERSION_CODE="$(sed -n "s/^package:.*versionCode='\\([0-9][0-9]*\\)'.*/\\1/p" work/report/base-badging.txt | head -n 1)"
+          FINAL_VERSION_CODE="$(sed -n "s/^package:.*versionCode='\\([0-9][0-9]*\\)'.*/\\1/p" work/report/final-badging.txt | head -n 1)"
+          test -n "$BASE_VERSION_CODE" || { echo "::error::Could not read base APK versionCode."; exit 1; }
+          test -n "$FINAL_VERSION_CODE" || { echo "::error::Could not read final APK versionCode."; exit 1; }
+          echo "Base APK versionCode: $BASE_VERSION_CODE"
+          echo "Final APK versionCode: $FINAL_VERSION_CODE"
+          test "$FINAL_VERSION_CODE" = "13" || { echo "::error::Expected YAGODKA NEXT versionCode 13."; exit 1; }
+          if (( FINAL_VERSION_CODE <= BASE_VERSION_CODE )); then
+            echo "::error::Final APK versionCode must be greater than the actual base APK versionCode."
+            exit 1
+          fi
           grep -q "versionName='YAGODKA NEXT 2.0'" work/report/final-badging.txt || { echo "::error::Expected versionName YAGODKA NEXT 2.0."; exit 1; }
           echo "VERIFY: ZIP integrity"
           unzip -t work/YAGODKA-NEXT-test-signed.apk > work/report/zip-integrity.txt
