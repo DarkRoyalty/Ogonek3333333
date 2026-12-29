@@ -49,7 +49,7 @@ result_index = int(result_reg[1:]) if result_reg.startswith("v") else None
 # Use a pair of registers that is completely unused by the original method.
 # This avoids changing .locals (which would shift p-register aliases) and lets
 # invoke-static/range address registers above v15 without the 4-bit list limit.
-used_registers = {int(value) for value in re.findall(r"\\bv(\\d+)\\b", body)}
+used_registers = {int(value) for value in re.findall(r"\bv(\d+)\b", body)}
 available_pairs = [
     (i, i + 1) for i in range(min(old_locals - 1, 255))
     if i not in used_registers and i + 1 not in used_registers
@@ -64,7 +64,7 @@ route_index, scratch_index = available_pairs[0]
 route_reg, scratch_reg = f"v{route_index}", f"v{scratch_index}"
 
 injection = (
-    "    # yagodka_diagnostics_storage_gate_v2\\n"
+    "    # yagodka_diagnostics_storage_gate_v2\n"
     f"    iget-object {route_reg}, p0, Lapp/vkcat/next/ui/MainActivity;->route:Ljava/lang/String;\\n"
     f'    const-string {scratch_reg}, "diagnostics"\\n'
     f"    invoke-static/range {{{route_reg} .. {scratch_reg}}}, "
