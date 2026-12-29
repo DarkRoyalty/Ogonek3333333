@@ -204,14 +204,18 @@ public final class DeletedAttachmentMediaCache {
             String mime=connection.getContentType();
             if(!allowedMime(type,mime)) return null;
             InputStream input=connection.getInputStream();
-            ByteArrayOutputStream output=new ByteArrayOutputStream();
-            byte[] buffer=new byte[8192];
-            int read;
-            while((read=input.read(buffer))!=-1) {
-                if(output.size()+read>MAX_ATTACHMENT) return null;
-                output.write(buffer,0,read);
+            try {
+                ByteArrayOutputStream output=new ByteArrayOutputStream();
+                byte[] buffer=new byte[8192];
+                int read;
+                while((read=input.read(buffer))!=-1) {
+                    if(output.size()+read>MAX_ATTACHMENT) return null;
+                    output.write(buffer,0,read);
+                }
+                return output.toByteArray();
+            } finally {
+                try { input.close(); } catch(Throwable ignored) { }
             }
-            return output.toByteArray();
         } catch(Throwable ignored) {
             return null;
         } finally {
@@ -228,9 +232,17 @@ public final class DeletedAttachmentMediaCache {
         if("audio_message".equals(type))
             return mime.startsWith("audio/") || mime.equals("application/octet-stream");
         if("doc".equals(type))
-            return !mime.equals("text/html") && !mime.equals("application/xhtml+xml")
-                    && !mime.contains("executable") && !mime.equals("application/x-msdownload")
-                    && !mime.equals("application/java-archive") && !mime.equals("application/x-sh");
+            return mime.equals("application/octet-stream") || mime.equals("application/pdf")
+                    || mime.equals("text/plain") || mime.equals("text/rtf")
+                    || mime.equals("application/rtf") || mime.equals("application/zip")
+                    || mime.equals("application/x-zip-compressed")
+                    || mime.equals("application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+                    || mime.equals("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                    || mime.equals("application/vnd.openxmlformats-officedocument.presentationml.presentation")
+                    || mime.equals("application/msword") || mime.equals("application/vnd.ms-excel")
+                    || mime.equals("application/vnd.ms-powerpoint")
+                    || mime.equals("image/jpeg") || mime.equals("image/png")
+                    || mime.equals("image/webp") || mime.equals("image/gif");
         return false;
     }
 
@@ -355,7 +367,9 @@ public final class DeletedAttachmentMediaCache {
             if(!folder.isDirectory() && !folder.mkdirs()) return null;
             String ext=extension;
             if(ext==null || ext.length()==0) {
-                ext=title==null?"":title.substring(title.lastIndexOf('.')+1).toLowerCase(Locale.ROOT);
+                int dot=title==null?-1:title.lastIndexOf('.');
+                ext=dot>=0 && dot<title.length()-1
+                        ? title.substring(dot+1).toLowerCase(Locale.ROOT) : "bin";
             }
             if(ext==null || !ext.toLowerCase(Locale.ROOT).matches("[a-z0-9]{1,10}")) ext="bin";
             if("html".equalsIgnoreCase(ext) || "htm".equalsIgnoreCase(ext)) return null;
