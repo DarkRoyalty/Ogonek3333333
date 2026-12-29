@@ -34,7 +34,7 @@ if len(calls) != 1:
     raise SystemExit(f"Expected one awaitingStartup call in render$app_release(), found {len(calls)}")
 
 after_call = body[calls[0].end():]
-result_match = re.match(r"\s*move-result (v\d+)\s*\n", after_call)
+result_match = re.match(r"\n[ \t]*move-result (v\d+)[ \t]*\n", after_call)
 if not result_match:
     raise SystemExit("Could not locate the boolean result register of awaitingStartup")
 result_reg = result_match.group(1)
