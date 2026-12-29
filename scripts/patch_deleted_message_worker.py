@@ -127,10 +127,10 @@ cache_methods = cache_methods.replace(
     """    invoke-virtual/range {p2 .. p9}, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;->saveDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)V""",
     """    move-object v1, p2
     move-object v2, p3
-    move-wide v3, p4
+    move-wide/from16 v3, p4
     move v5, p6
-    move-wide v6, p7
-    move v8, p9
+    move-wide/from16 v6, p7
+    move/from16 v8, p9
     invoke-virtual/range {v0 .. v8}, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;->saveDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)V
     iget-object v0, p0, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->currentState:Lapp/vkcat/next/domain/history/HistoryCacheState;
     if-eqz v0, :write_retention_done
@@ -205,12 +205,12 @@ live_method = r"""
     .locals 9
     invoke-direct {p0}, Lapp/vkcat/next/network/LiveReceivedHistory;->mainOnly()V
     iget-object v0, p0, Lapp/vkcat/next/network/LiveReceivedHistory;->cache:Lapp/vkcat/next/domain/history/ReceivedHistoryCache;
-    move-object v1, p1
-    move-object v2, p2
-    move-wide v3, p3
-    move v5, p5
-    move-wide v6, p6
-    move v8, p8
+    move-object/from16 v1, p1
+    move-object/from16 v2, p2
+    move-wide/from16 v3, p3
+    move/from16 v5, p5
+    move-wide/from16 v6, p6
+    move/from16 v8, p8
     invoke-virtual/range {v0 .. v8}, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->captureDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)Z
     move-result v0
     return v0
@@ -315,8 +315,8 @@ live_load_method = r"""
     .locals 3
     invoke-direct {p0}, Lapp/vkcat/next/network/LiveReceivedHistory;->mainOnly()V
     iget-object v0, p0, Lapp/vkcat/next/network/LiveReceivedHistory;->cache:Lapp/vkcat/next/domain/history/ReceivedHistoryCache;
-    move-object v1, p1
-    move-object v2, p2
+    move-object/from16 v1, p1
+    move-object/from16 v2, p2
     invoke-virtual {v0, v1, v2}, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->loadDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;Lkotlin/jvm/functions/Function1;)Z
     move-result v0
     return v0
