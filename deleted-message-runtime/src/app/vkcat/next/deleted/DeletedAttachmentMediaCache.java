@@ -54,7 +54,7 @@ public final class DeletedAttachmentMediaCache {
 
     public static void register(Object live,Object key,Object message,Object context) {
         try {
-            if(live==null || key==null || message==null || context==null) return;
+            if(live==null || key==null || message==null || context==null || !enabled(live)) return;
             String account=account(live);
             if(account==null || account.length()==0 || DISABLED_ACCOUNTS.contains(account)) return;
             File root=new File((File)invoke(context,"getNoBackupFilesDir"),"yagodka_deleted_media/"+sha256(account));
