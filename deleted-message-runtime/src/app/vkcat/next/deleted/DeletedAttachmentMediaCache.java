@@ -474,6 +474,16 @@ public final class DeletedAttachmentMediaCache {
         } catch(Throwable ignored) { return 30; }
     }
 
+    private static boolean enabled(Object live) {
+        try {
+            Object state=value(live,"getState");
+            Object settings=value(state,"getSettings");
+            return settings!=null && Boolean.TRUE.equals(value(settings,"getSaveDeleted"));
+        } catch(Throwable ignored) {
+            return false;
+        }
+    }
+
     private static String account(Object live) throws Exception {
         Object cache=field(live,"cache").get(live);
         Object target=field(cache,"target").get(cache);
