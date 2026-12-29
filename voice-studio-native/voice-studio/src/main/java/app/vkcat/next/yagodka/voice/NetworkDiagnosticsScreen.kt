@@ -245,7 +245,7 @@ object NetworkDiagnosticsScreen {
 
     internal fun classifyInternet(hasInternet: Boolean, validated: Boolean): Pair<String, String> =
         (if (hasInternet) "Сеть поддерживает интернет" else "Интернет недоступен") to
-            (if (validated) "Доступ подтверждён Android" else "Доступ не подтверждён")
+            (if (validated) "Доступ подтверждён Android" else "Доступ не подтверждён Android")
 
     private fun unavailable() = Status(
         "Статус недоступен", "Не определён", "Не проверено",
