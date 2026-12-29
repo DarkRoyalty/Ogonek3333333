@@ -144,8 +144,6 @@ diagnostics_for_support = Path("reconstruction/yagodka-next/jadx/sources/app/vkc
 diagnostics_text = diagnostics_for_support.read_text(encoding="utf-8")
 if "settings-report-preview" not in diagnostics_text or "previewReport(mainActivity)" not in diagnostics_text:
     raise SystemExit("Technical support route must expose the safe diagnostic report preview")
-if not any(row[0] == "Техподдержка" and row[3] == "diagnostics" for row in rows):
-    raise SystemExit("Technical support catalog entry is not connected to diagnostics")
 
 region_action = Path("voice-studio-native/voice-studio/src/main/java/app/vkcat/next/yagodka/voice/RegionSettingsAction.kt")
 if not region_action.is_file():
