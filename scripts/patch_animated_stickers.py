@@ -44,7 +44,7 @@ patch(
     """    if-eqz p0, :cond_6
 
     .line 110
-    invoke-virtual {p6}, Landroid/widget/ImageView;->getDrawable()Landroid/graphics/drawable/Drawable;
+    invoke-virtual {v7}, Landroid/widget/ImageView;->getDrawable()Landroid/graphics/drawable/Drawable;
 """,
     f"""    if-eqz p0, :cond_6
 
