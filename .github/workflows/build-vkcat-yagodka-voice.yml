@@ -15,6 +15,8 @@ on:
       - "scripts/patch_profile_overflow.py"
       - "scripts/validate_profile_overflow.py"
       - "scripts/patch_chat_stickerpanel_verify.py"
+      - "scripts/patch_remote_images_verifier.py"
+      - "scripts/validate_remote_images_verifier.py"
       - "scripts/validate_chat_stickerpanel_verify.py"
       - "scripts/patch_animated_stickers.py"
       - "scripts/validate_animated_stickers.py"
@@ -220,6 +222,8 @@ jobs:
           echo "Applying verifier-safe ChatStickerPanel selected-pack register fix"
           python scripts/patch_chat_stickerpanel_verify.py work/decoded
           python scripts/validate_chat_stickerpanel_verify.py work/decoded
+          python scripts/patch_remote_images_verifier.py work/decoded
+          python scripts/validate_remote_images_verifier.py work/decoded
           python scripts/patch_animated_stickers.py work/decoded
           python scripts/validate_animated_stickers.py work/decoded
           python scripts/integrate_voice_studio.py work/decoded
