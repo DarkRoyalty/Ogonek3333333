@@ -260,6 +260,8 @@ jobs:
           python scripts/validate_snapshot_load_resilience.py work/decoded
           python scripts/patch_startup_presentation.py work/decoded
           python scripts/validate_startup_presentation.py work/decoded
+          python scripts/patch_startup_tracing.py work/decoded
+          python scripts/validate_startup_tracing.py work/decoded
           python scripts/patch_diagnostics_storage_gate.py work/decoded
           python scripts/validate_diagnostics_storage_gate.py work/decoded
           python scripts/rewrite_settings_catalog.py work/decoded

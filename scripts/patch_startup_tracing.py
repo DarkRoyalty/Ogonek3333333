@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Add bounded startup tracing to the decoded APK without changing app behavior."""
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1])
+def one(pattern, filename):
+    hits = list(root.glob("smali*/" + pattern))
+    if len(hits) != 1:
+        raise SystemExit(f"Expected one {filename}, found {len(hits)}")
+    return hits[0]
+
+def replace_once(path, old, new, label):
+    source = path.read_text(encoding="utf-8")
+    count = source.count(old)
+    if count != 1:
+        raise SystemExit(f"{path.name}: expected one anchor for {label}, found {count}")
+    path.write_text(source.replace(old, new, 1), encoding="utf-8")
+
+repo = one("app/vkcat/next/storage/LocalRepository.smali", "LocalRepository.smali")
+activity = one("app/vkcat/next/ui/MainActivity.smali", "MainActivity.smali")
+
+tag = '    const-string v7, "YAGODKA_STARTUP"\n'
+def log(msg, a="v7", b="v6"):
+    return f'    const-string {a}, "YAGODKA_STARTUP"\n    const-string {b}, "{msg}"\n    invoke-static {{{a}, {b}}}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I\n'
+
+replace_once(repo,
+    '.method private static final load$lambda$5(Lapp/vkcat/next/storage/LocalRepository;Lkotlin/jvm/functions/Function1;)Lkotlin/Unit;\n    .locals 8\n\n    const/4 v0, 0x1',
+    '.method private static final load$lambda$5(Lapp/vkcat/next/storage/LocalRepository;Lkotlin/jvm/functions/Function1;)Lkotlin/Unit;\n    .locals 8\n\n' + log("storage_worker_begin") + '\n    const/4 v0, 0x1',
+    "storage worker begin")
+replace_once(repo,
+    '    invoke-virtual {v1}, Lapp/vkcat/next/domain/FileSnapshotStore;->load()Lapp/vkcat/next/domain/Snapshot;\n    move-result-object v1\n    iput-object v1, p0, Lapp/vkcat/next/storage/LocalRepository;->state:Lapp/vkcat/next/domain/Snapshot;',
+    '    invoke-virtual {v1}, Lapp/vkcat/next/domain/FileSnapshotStore;->load()Lapp/vkcat/next/domain/Snapshot;\n    move-result-object v1\n    iput-object v1, p0, Lapp/vkcat/next/storage/LocalRepository;->state:Lapp/vkcat/next/domain/Snapshot;\n' + log("snapshot_read_complete"),
+    "snapshot read complete")
+replace_once(repo,
+    '    :catchall_0\n    move-exception v1\n\n    .line 31',
+    '    :catchall_0\n    move-exception v1\n\n' + log("storage_worker_exception") + '\n    .line 31',
+    "storage worker exception")
+replace_once(repo,
+    '    iget-object p0, p0, Lapp/vkcat/next/storage/LocalRepository;->main:Landroid/os/Handler;\n    new-instance v0, Lapp/vkcat/next/storage/LocalRepository$$ExternalSyntheticLambda0;',
+    '    iget-object p0, p0, Lapp/vkcat/next/storage/LocalRepository;->main:Landroid/os/Handler;\n' + log("storage_callback_queued", "v6", "v7") + '    new-instance v0, Lapp/vkcat/next/storage/LocalRepository$$ExternalSyntheticLambda0;',
+    "storage callback queued")
+
+replace_once(activity,
+    '.method private static final onCreate$lambda$25(Lapp/vkcat/next/ui/MainActivity;Landroid/os/Bundle;Lkotlin/Result;)Lkotlin/Unit;\n    .locals 3\n\n    .line 201',
+    '.method private static final onCreate$lambda$25(Lapp/vkcat/next/ui/MainActivity;Landroid/os/Bundle;Lkotlin/Result;)Lkotlin/Unit;\n    .locals 3\n\n' + log("storage_callback_entered", "v1", "v2") + '\n    .line 201',
+    "storage callback entered")
+replace_once(activity,
+    '    iput-boolean v1, p0, Lapp/vkcat/next/ui/MainActivity;->storageReady:Z\n\n    if-nez p1, :cond_3',
+    '    iput-boolean v1, p0, Lapp/vkcat/next/ui/MainActivity;->storageReady:Z\n' + log("storage_ready_true", "v1", "v2") + '\n    if-nez p1, :cond_3',
+    "storage ready")
+replace_once(activity,
+    '    invoke-virtual {p1, v1}, Lapp/vkcat/next/storage/LocalVisualFiles;->cleanup(Ljava/util/Set;)V\n\n    .line 206',
+    '    invoke-virtual {p1, v1}, Lapp/vkcat/next/storage/LocalVisualFiles;->cleanup(Ljava/util/Set;)V\n' + log("visual_cleanup_complete", "v1", "v2") + '\n    .line 206',
+    "visual cleanup complete")
+replace_once(activity,
+    '    invoke-virtual {p1}, Lapp/vkcat/next/ui/NativeLoginNavigation;->beginStartup()Z\n    move-result p1',
+    '    invoke-virtual {p1}, Lapp/vkcat/next/ui/NativeLoginNavigation;->beginStartup()Z\n    move-result p1\n' + log("login_navigation_beginStartup_returned", "v1", "v2"),
+    "login navigation returned")
+replace_once(activity,
+    '    :cond_5\n    :goto_2\n    invoke-virtual {p0}, Lapp/vkcat/next/ui/MainActivity;->render$app_release()V',
+    '    :cond_5\n    :goto_2\n' + log("before_first_content_render", "v1", "v2") + '    invoke-virtual {p0}, Lapp/vkcat/next/ui/MainActivity;->render$app_release()V\n' + log("first_content_render_returned", "v1", "v2"),
+    "first content render")
+replace_once(activity,
+    '    const-string p1, "storageError"\n    invoke-virtual {p0, p1}, Lapp/vkcat/next/ui/MainActivity;->setRoute$app_release(Ljava/lang/String;)V',
+    '    const-string p1, "storageError"\n' + log("storage_callback_failure_route", "v1", "v2") + '    invoke-virtual {p0, p1}, Lapp/vkcat/next/ui/MainActivity;->setRoute$app_release(Ljava/lang/String;)V',
+    "storage error route")
+print("Startup tracing inserted: worker read, callback queue/entry, storage readiness, visual cleanup, login bootstrap, and first render.")
