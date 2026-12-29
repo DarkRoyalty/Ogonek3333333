@@ -12,6 +12,8 @@ on:
       - "scripts/validate_chat_voice_studio.py"
       - "scripts/integrate_yagodka_visual_theme.py"
       - "scripts/patch_yagodka_visible_branding.py"
+      - "scripts/patch_home_start_route.py"
+      - "scripts/validate_home_start_route.py"
       - "scripts/patch_profile_overflow.py"
       - "scripts/validate_profile_overflow.py"
       - "scripts/patch_chat_stickerpanel_verify.py"
@@ -219,6 +221,8 @@ jobs:
             mkdir -p work/decoded/assets
             cp -a work/module/assets/. work/decoded/assets/
           fi
+          python scripts/patch_home_start_route.py work/decoded
+          python scripts/validate_home_start_route.py work/decoded
           python scripts/patch_profile_overflow.py work/decoded
           python scripts/validate_profile_overflow.py work/decoded
           echo "Applying verifier-safe ChatStickerPanel selected-pack register fix"
