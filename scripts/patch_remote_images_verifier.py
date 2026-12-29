@@ -43,8 +43,8 @@ method = replace_once(method, "    move-object p1, v0", "    move-object p1, v9"
 method = replace_once(method, "    move-result-object v0\n\n    :cond_4", "    move-result-object v9\n\n    :cond_4", "bitmap drawable result")
 method = replace_once(method, "    if-eq v0, p0, :cond_5", "    if-eq v9, p0, :cond_5", "bitmap identity comparison")
 method = replace_once(method,
-    "    invoke-virtual {p6, v0}, Landroid/widget/ImageView;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V",
-    "    invoke-virtual {p6, v9}, Landroid/widget/ImageView;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V",
+    "    invoke-virtual {v7, v0}, Landroid/widget/ImageView;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V",
+    "    invoke-virtual {v7, v9}, Landroid/widget/ImageView;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V",
     "drawable publication")
 source = source[:start] + method + source[end:]
 path.write_text(source, encoding="utf-8")
