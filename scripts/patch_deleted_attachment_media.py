@@ -23,6 +23,7 @@ if marker not in source:
         raise SystemExit("Could not locate end of RemoteImages.loadImage$lambda$3.")
     end+=len(".end method")
     method=source[start:end]
+    method=method.replace("    .locals 1", "    .locals 4", 1)
     anchor="""    move-result-object p0
 
     check-cast p0, Landroid/graphics/Bitmap;
@@ -37,7 +38,11 @@ if marker not in source:
     goto :yagodka_cached_bitmap_ready
 
     :yagodka_try_local_media
-    invoke-static {p1, p6, p4, p7}, Lapp/vkcat/next/deleted/DeletedAttachmentMediaCache;->bindCachedImage(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;)Z
+    move-object/from16 v0, p1
+    move-object/from16 v1, p6
+    move-object/from16 v2, p4
+    move-object/from16 v3, p7
+    invoke-static {v0, v1, v2, v3}, Lapp/vkcat/next/deleted/DeletedAttachmentMediaCache;->bindCachedImage(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;)Z
     move-result v0
     if-eqz v0, :cond_6
     sget-object p0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
