@@ -38,7 +38,7 @@ if not result_match:
     raise SystemExit("Could not locate the boolean result register of awaitingStartup within the next 500 characters")
 result_reg = result_match.group(1)
 insert_at = calls[0].end() + result_match.end()
-if insert_at < len(body) and body[insert_at] == "\\n":
+if insert_at < len(body) and body[insert_at] == "\n":
     insert_at += 1
 
 locals_match = re.search(r"(?m)^    \.locals (\d+)\s*$", body)
