@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Open the VK client on its Home/News screen on a fresh launch."""
+"""Restore the original VK client Chats route as the fresh-launch destination."""
 from pathlib import Path
 import re
 import sys
@@ -19,16 +19,16 @@ if len(methods) != 1:
     raise SystemExit(f"Expected one MainActivity.onCreate(Bundle), found {len(methods)}")
 method = methods[0]
 body = method.group("body")
-old = '    :cond_2\n    const-string v0, "chats"\n'
-new = '    :cond_2\n    const-string v0, "home"\n'
+old = '    :cond_2\n    const-string v0, "home"\n'
+new = '    :cond_2\n    const-string v0, "chats"\n'
 if old in body:
     body = body.replace(old, new, 1)
 elif new in body:
-    print("Fresh-launch route already defaults to home.")
+    print("Fresh-launch route already defaults to chats.")
     raise SystemExit(0)
 else:
     raise SystemExit("Could not locate the exact fresh-launch route fallback; refusing a broad replacement")
 
 updated = source[:method.start("body")] + body + source[method.end("body"):]
 path.write_text(updated, encoding="utf-8")
-print("Fresh launches now open the existing VK Home/News route; saved routes and account/auth state are unchanged.")
+print("Fresh launches now open the original VK client Chats route; saved routes and account/auth state are unchanged.")
