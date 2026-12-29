@@ -4,11 +4,21 @@ from pathlib import Path
 import sys
 
 root = Path(sys.argv[1]).resolve()
-base = root / "smali_classes2/app/vkcat/next"
-cache = base / "domain/history/ReceivedHistoryCache.smali"
-live = base / "network/LiveReceivedHistory.smali"
-if not cache.is_file() or not live.is_file():
-    raise SystemExit("Missing ReceivedHistoryCache or LiveReceivedHistory smali class.")
+# APK DEX placement is not stable across host revisions. Resolve both classes
+# from the decoded DEX tree instead of assuming smali_classes2.
+smali_roots = [p for p in root.iterdir() if p.is_dir() and p.name.startswith("smali")]
+cache_matches = [p for d in smali_roots for p in d.rglob("ReceivedHistoryCache.smali")]
+live_matches = [p for d in smali_roots for p in d.rglob("LiveReceivedHistory.smali")]
+if len(cache_matches) != 1 or len(live_matches) != 1:
+    raise SystemExit(
+        "Expected exactly one ReceivedHistoryCache and LiveReceivedHistory class; "
+        f"found cache={len(cache_matches)}, live={len(live_matches)}"
+    )
+cache = cache_matches[0]
+live = live_matches[0]
+base = cache.parents[2]
+if live.parent != base / "network":
+    raise SystemExit(f"History classes are in unexpected packages/DEX roots: {cache}, {live}")
 
 cache_text = cache.read_text(encoding="utf-8")
 live_text = live.read_text(encoding="utf-8")
@@ -378,7 +388,7 @@ cache_text = inject(cache_text, cache_anchor, cache_methods + cache_load_methods
 live_text = inject(live_text, live_anchor, live_load_method + live_method, "live-history facade")
 cache.write_text(cache_text, encoding="utf-8")
 live.write_text(live_text, encoding="utf-8")
-(base / "domain/history/DeletedSnapshotWrite.smali").write_text(closure, encoding="utf-8")
-(base / "domain/history/DeletedSnapshotLoad.smali").write_text(load_closure, encoding="utf-8")
-(base / "domain/history/DeletedSnapshotDelivery.smali").write_text(delivery_closure, encoding="utf-8")
+(cache.parent / "DeletedSnapshotWrite.smali").write_text(closure, encoding="utf-8")
+(cache.parent / "DeletedSnapshotLoad.smali").write_text(load_closure, encoding="utf-8")
+(cache.parent / "DeletedSnapshotDelivery.smali").write_text(delivery_closure, encoding="utf-8")
 print("Installed deleted-snapshot worker bridge.")
