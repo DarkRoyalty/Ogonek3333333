@@ -55,7 +55,7 @@ for smali_dir in sorted(root.glob("smali*")):
     if smali_dir.is_dir():
         for path in smali_dir.rglob("*.smali"):
             for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-                if ".const-string" in line and brand_pattern.search(line):
+                if re.match(r"^\\s*const-string(?:/jumbo)?\\s+", line) and brand_pattern.search(line):
                     raise SystemExit(f"Legacy visible brand remains: {path}:{number}: {line}")
 for path in sorted((root / "res").glob("values*/strings.xml")):
     tree = ET.parse(path)
