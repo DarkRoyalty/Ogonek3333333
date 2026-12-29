@@ -422,10 +422,18 @@ jobs:
                   raise SystemExit("Final signed APK has compressed DEX/native entries: " + details)
               print(f"Final APK ZIP method gate passed: classes5.dex and {len(native)} native libraries are ZIP_STORED.")
           PY
-          echo "VERIFY: package metadata"
+          echo "VERIFY: package metadata and update identity"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging base/YAGODKA-NEXT-base.apk > work/report/base-badging.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging work/YAGODKA-NEXT-test-signed.apk > work/report/final-badging.txt
+          BASE_PACKAGE="$(sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" work/report/base-badging.txt | head -n 1)"
+          FINAL_PACKAGE="$(sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" work/report/final-badging.txt | head -n 1)"
+          test -n "$BASE_PACKAGE" || { echo "::error::Could not read the base APK package name."; exit 1; }
+          test -n "$FINAL_PACKAGE" || { echo "::error::Could not read the final APK package name."; exit 1; }
+          test "$BASE_PACKAGE" = "$FINAL_PACKAGE" || { echo "::error::Final APK package name differs from the base app; update installation identity would change."; exit 1; }
+          echo "Verified stable package name: $FINAL_PACKAGE"
           grep -m1 "^package:" work/report/final-badging.txt
-          grep -q "versionCode='13'" work/report/final-badging.txt || { echo "::error::Expected versionCode 13 for upgrade over installed versionCode 11."; exit 1; }
+          grep -q "versionCode='11'" work/report/base-badging.txt || { echo "::error::Expected base APK versionCode 11."; exit 1; }
+          grep -q "versionCode='13'" work/report/final-badging.txt || { echo "::error::Expected final versionCode 13 for upgrade over base versionCode 11."; exit 1; }
           grep -q "versionName='YAGODKA NEXT 2.0'" work/report/final-badging.txt || { echo "::error::Expected versionName YAGODKA NEXT 2.0."; exit 1; }
           echo "VERIFY: ZIP integrity"
           unzip -t work/YAGODKA-NEXT-test-signed.apk > work/report/zip-integrity.txt
