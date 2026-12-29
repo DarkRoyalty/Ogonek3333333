@@ -252,7 +252,7 @@ jobs:
           matches = list(root.glob('smali_classes*/app/vkcat/next/ui/SettingsScreensKt.smali'))
           if not matches:
               raise SystemExit('Patched SettingsScreensKt.smali was not found in decoded APK')
-          required = ('Voice Studio', 'Диагностика', 'Информация', 'YagodkaSettingsRouteAction')
+          required = ('Voice Studio', 'Диагностика'.encode('unicode_escape').decode('ascii'), 'Информация'.encode('unicode_escape').decode('ascii'), 'YagodkaSettingsRouteAction')
           valid = []
           diagnostics = []
           for path in matches:
