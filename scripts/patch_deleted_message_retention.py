@@ -37,16 +37,16 @@ insert=r"""
     move-result-object v1
     invoke-virtual {v1}, Lapp/vkcat/next/domain/history/HistoryRetention;->getDays()I
     move-result v1
-    int-to-long v15, v1
-    const-wide/32 v11, 0x5265c00
-    mul-long/2addr v15, v11
+    int-to-long v12, v1
+    const-wide/32 v10, 0x5265c00
+    mul-long/2addr v12, v10
     invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
-    move-result-wide v13
-    sub-long/2addr v13, v15
+    move-result-wide v8
+    sub-long/2addr v8, v12
 
     const/4 v0, 0x1
     new-array v0, v0, [Ljava/lang/Object;
-    invoke-static {v13, v14}, Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;
+    invoke-static {v8, v9}, Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;
     move-result-object v1
     const/4 v10, 0x0
     aput-object v1, v0, v10
