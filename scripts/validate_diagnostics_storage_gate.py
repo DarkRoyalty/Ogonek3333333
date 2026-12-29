@@ -11,7 +11,7 @@ if len(matches) != 1:
 smali = matches[0].read_text(encoding="utf-8")
 
 method_re = re.compile(
-    r"(?ms)^\.method[^\n]*render\\$app_release\\(\\)V\n(?P<body>.*?)^\.end method"
+    r"(?ms)^\.method[^\n]*render\$app_release\(\)V\n(?P<body>.*?)^\.end method"
 )
 methods = list(method_re.finditer(smali))
 if len(methods) != 1:
@@ -19,7 +19,7 @@ if len(methods) != 1:
 body = methods[0].group("body")
 
 helper_re = re.compile(
-    r"(?ms)^\.method private isYagodkaDiagnosticsRoute\\(\\)Z\n"
+    r"(?ms)^\.method private isYagodkaDiagnosticsRoute\(\)Z\n"
     r"(?P<helper>.*?)^\.end method"
 )
 helpers = list(helper_re.finditer(smali))
@@ -48,14 +48,14 @@ if body.count("# yagodka_diagnostics_storage_gate_v3") != 1:
     raise SystemExit("Diagnostics storage-gate v3 marker is missing or duplicated")
 
 gate_call = re.search(
-    r"(?m)^    invoke-direct/range \\{p0 \.\. p0\\}, "
-    r"Lapp/vkcat/next/ui/MainActivity;->isYagodkaDiagnosticsRoute\\(\\)Z$",
+    r"(?m)^    invoke-direct/range \{p0 \.\. p0\}, "
+    r"Lapp/vkcat/next/ui/MainActivity;->isYagodkaDiagnosticsRoute\(\)Z$",
     body,
 )
 if not gate_call:
     raise SystemExit("Register-safe diagnostics helper invocation is missing")
 after_helper = body[gate_call.end():]
-result_match = re.match(r"\n    move-result (v\\d+)\n", after_helper)
+result_match = re.match(r"\n    move-result (v\d+)\n", after_helper)
 if not result_match:
     raise SystemExit("Diagnostics helper result must be moved immediately after its invocation")
 result_reg = result_match.group(1)
@@ -71,15 +71,15 @@ if not control.startswith(expected_control):
 
 not_route_pos = body.find(":yagodka_diagnostics_not_route", gate_call.end())
 original_call = re.search(
-    r"(?m)^    invoke-static(?:/range)? \\{[^}]+\\}, "
-    r"Lapp/vkcat/next/ui/StartupPresentationKt;->awaitingStartup\\([^\n]+$",
+    r"(?m)^    invoke-static(?:/range)? \{[^}]+\}, "
+    r"Lapp/vkcat/next/ui/StartupPresentationKt;->awaitingStartup\([^\n]+$",
     body[not_route_pos:],
 )
 if not_route_pos < 0 or not original_call:
     raise SystemExit("Original awaitingStartup invocation is missing from the non-diagnostics path")
 original_after = body[not_route_pos + original_call.end():]
 original_result = re.search(
-    r"(?m)^[ \\t]*move-result(?:-object|-wide)?[ \\t]+([vp]\\d+)[ \\t]*(?:#.*)?$",
+    r"(?m)^[ \t]*move-result(?:-object|-wide)?[ \t]+([vp]\d+)[ \t]*(?:#.*)?$",
     original_after[:1000],
 )
 if not original_result:
@@ -95,18 +95,18 @@ if checked_label < 0:
     raise SystemExit("Diagnostics route join label is missing")
 after_join = body[checked_label + len(":yagodka_diagnostics_route_checked"):]
 branch = re.search(
-    r"(?m)^[ \\t]*(if-(?:eqz|nez|ltz|gez|gtz|lez|eq|ne|lt|ge|gt|le) [^\n]+)$",
+    r"(?m)^[ \t]*(if-(?:eqz|nez|ltz|gez|gtz|lez|eq|ne|lt|ge|gt|le) [^\n]+)$",
     after_join[:2000],
 )
 if not branch:
     raise SystemExit("Original startup conditional branch is missing after the diagnostics join")
-branch_target = re.search(r",\\s*(:[A-Za-z0-9_.$-]+)[ \\t]*(?:#.*)?$", branch.group(1))
+branch_target = re.search(r",\s*(:[A-Za-z0-9_.$-]+)[ \t]*(?:#.*)?$", branch.group(1))
 if not branch_target:
     raise SystemExit("Original startup conditional branch has no local target")
 target_label = branch_target.group(1)
 # Smali label formatting can include indentation and trailing comments. Match
 # a complete label line within this method, not an exact column-zero string.
-label_pattern = r"(?m)^[ \\t]*" + re.escape(target_label) + r"[ \\t]*(?:#.*)?$"
+label_pattern = r"(?m)^[ \t]*" + re.escape(target_label) + r"[ \t]*(?:#.*)?$"
 if not re.search(label_pattern, body):
     raise SystemExit(f"Original startup branch target is missing from render method: {target_label}")
 
