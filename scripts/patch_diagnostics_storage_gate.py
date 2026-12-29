@@ -62,7 +62,7 @@ injection = (
     "Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z\n"
     f"    move-result {scratch_reg}\n"
     f"    if-eqz {scratch_reg}, {marker}\n"
-    f"    const/4 {result_reg}, 0x0\n"
+    f"    const/16 {result_reg}, 0x0\n"
     f"{marker}\n"
     f"    move/16 {route_reg}, {saved_route_reg}\n"
     f"    move/16 {scratch_reg}, {saved_scratch_reg}\n"
