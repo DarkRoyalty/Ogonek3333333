@@ -15,9 +15,16 @@ if len(cache_matches) != 1 or len(live_matches) != 1:
     )
 cache = cache_matches[0]
 live = live_matches[0]
-base = cache.parents[2]
-if live.parent != base / "network":
-    raise SystemExit(f"History classes are in unexpected packages/DEX roots: {cache}, {live}")
+# The two host classes may legitimately be assigned to different DEX files.
+# Validate their Java package paths, not their smali* directory names.
+cache_package = cache.parts[-6:-3]
+live_package = live.parts[-5:-2]
+if (cache_package != ("app", "vkcat", "next")
+        or live_package != ("app", "vkcat", "next")
+        or cache.parent.name != "history"
+        or cache.parent.parent.name != "domain"
+        or live.parent.name != "network"):
+    raise SystemExit(f"History classes are in unexpected packages: {cache}, {live}")
 closure = cache.parent / "DeletedSnapshotWrite.smali"
 load_closure = cache.parent / "DeletedSnapshotLoad.smali"
 delivery_closure = cache.parent / "DeletedSnapshotDelivery.smali"
