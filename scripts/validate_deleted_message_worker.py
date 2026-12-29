@@ -4,12 +4,23 @@ from pathlib import Path
 import sys
 
 root = Path(sys.argv[1]).resolve()
-base = root / "smali_classes2/app/vkcat/next"
-cache = base / "domain/history/ReceivedHistoryCache.smali"
-live = base / "network/LiveReceivedHistory.smali"
-closure = base / "domain/history/DeletedSnapshotWrite.smali"
-load_closure = base / "domain/history/DeletedSnapshotLoad.smali"
-delivery_closure = base / "domain/history/DeletedSnapshotDelivery.smali"
+# Resolve host classes across all decoded DEX directories.
+smali_roots = [p for p in root.iterdir() if p.is_dir() and p.name.startswith("smali")]
+cache_matches = [p for d in smali_roots for p in d.rglob("ReceivedHistoryCache.smali")]
+live_matches = [p for d in smali_roots for p in d.rglob("LiveReceivedHistory.smali")]
+if len(cache_matches) != 1 or len(live_matches) != 1:
+    raise SystemExit(
+        "Expected exactly one ReceivedHistoryCache and LiveReceivedHistory class; "
+        f"found cache={len(cache_matches)}, live={len(live_matches)}"
+    )
+cache = cache_matches[0]
+live = live_matches[0]
+base = cache.parents[2]
+if live.parent != base / "network":
+    raise SystemExit(f"History classes are in unexpected packages/DEX roots: {cache}, {live}")
+closure = cache.parent / "DeletedSnapshotWrite.smali"
+load_closure = cache.parent / "DeletedSnapshotLoad.smali"
+delivery_closure = cache.parent / "DeletedSnapshotDelivery.smali"
 for path in (cache, live, closure, load_closure, delivery_closure):
     if not path.is_file():
         raise SystemExit(f"Missing deleted-snapshot worker class: {path}")
