@@ -428,6 +428,7 @@ readCallback = r""".class public final Lapp/vkcat/next/ui/DeletedSnapshotTextCal
     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object v0
 .end method"""
+(UI / "DeletedSnapshotTextCallback.smali").write_text(readCallback, encoding="utf-8")
 page = PAGE.read_text(encoding="utf-8")
 
 restore_page_method = r"""
