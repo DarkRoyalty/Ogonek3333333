@@ -19,7 +19,9 @@ for smali_dir in sorted(root.glob("smali*")):
         updated_lines = []
         changed = False
         for line in original.splitlines(keepends=True):
-            if ".const-string" not in line:
+            # Smali uses const-string / const-string/jumbo instructions.
+            # The old `.const-string` check never matched, so DEX labels survived.
+            if not re.match(r"^\s*const-string(?:/jumbo)?\s+", line):
                 updated_lines.append(line)
                 continue
             def replace_literal(match):
