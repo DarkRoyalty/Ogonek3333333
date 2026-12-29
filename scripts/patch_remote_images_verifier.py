@@ -30,6 +30,13 @@ def replace_once(text, old, new, label):
     return text.replace(old, new, 1)
 method = replace_once(method, "    .locals 9", "    .locals 10", "locals declaration")
 method = replace_once(method, "    .locals 10", "    .locals 10\n\n    " + marker, "expanded locals declaration")
+method = replace_once(method, "    move-object v7, p6", "    move-object v7, p6", "ImageView parameter staging")
+prologue = "    move-object v7, p6\n"
+if method.count(prologue) != 1:
+    raise SystemExit("Expected one staged ImageView parameter")
+head, tail = method.split(prologue, 1)
+tail = tail.replace("p6", "v7")
+method = head + prologue + tail
 method = replace_once(method, "    const/4 v0, 0x0", "    const/4 v9, 0x0", "initial null reference")
 method = replace_once(method, "    move-object v2, v0", "    move-object v2, v9", "nullable owner temporary")
 method = replace_once(method, "    move-object p1, v0", "    move-object p1, v9", "nullable drawable temporary")
