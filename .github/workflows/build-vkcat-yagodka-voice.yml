@@ -40,6 +40,7 @@ on:
       - "scripts/validate_deleted_message_store_schema.py"
       - "scripts/validate_deleted_message_store_api.py"
       - "scripts/validate_deleted_message_retention.py"
+      - "scripts/migrate_android_package_identity.py"
       - "deleted-message-runtime/**"
       - "voice-studio-native/voice-studio/src/**"
       - "docs/DELETED-MESSAGE-SNAPSHOT-CODEC.md"
@@ -202,6 +203,7 @@ jobs:
         run: |
           set -euo pipefail
           java -jar tools/apktool.jar d -f "base/YAGODKA-NEXT-base.apk" -o work/decoded
+          python scripts/migrate_android_package_identity.py work/decoded
           # Patch apktool's versionInfo using a line-based edit (no XML namespace assumptions).
           python - <<'PY'
           from pathlib import Path
@@ -431,8 +433,8 @@ jobs:
           FINAL_PACKAGE="$(sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" work/report/final-badging.txt | head -n 1)"
           test -n "$BASE_PACKAGE" || { echo "::error::Could not read the base APK package name."; exit 1; }
           test -n "$FINAL_PACKAGE" || { echo "::error::Could not read the final APK package name."; exit 1; }
-          test "$BASE_PACKAGE" = "$FINAL_PACKAGE" || { echo "::error::Final APK package name differs from the base app; update installation identity would change."; exit 1; }
-          echo "Verified stable package name: $FINAL_PACKAGE"
+          test "$FINAL_PACKAGE" = "com.vknofeelings.app" || { echo "::error::Final APK must use package com.vknofeelings.app."; exit 1; }
+          echo "Verified target Android package name: $FINAL_PACKAGE"
           grep -m1 "^package:" work/report/final-badging.txt
           BASE_VERSION_CODE="$(sed -n "s/^package:.*versionCode='\\([0-9][0-9]*\\)'.*/\\1/p" work/report/base-badging.txt | head -n 1)"
           FINAL_VERSION_CODE="$(sed -n "s/^package:.*versionCode='\\([0-9][0-9]*\\)'.*/\\1/p" work/report/final-badging.txt | head -n 1)"
