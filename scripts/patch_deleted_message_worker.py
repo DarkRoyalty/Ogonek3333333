@@ -82,12 +82,12 @@ cache_methods = r"""
     invoke-static {p2, v4}, Ljava/util/Arrays;->copyOf([BI)[B
     move-result-object v4
     new-instance v0, Lapp/vkcat/next/domain/history/DeletedSnapshotWrite;
-    move-object v1, p0
-    move-object v3, p1
-    move-wide v5, p3
-    move v7, p5
-    move-wide v8, p6
-    move v10, p8
+    move-object/from16 v1, p0
+    move-object/from16 v3, p1
+    move-wide/from16 v5, p3
+    move/from16 v7, p5
+    move-wide/from16 v8, p6
+    move/from16 v10, p8
     invoke-direct/range {v0 .. v10}, Lapp/vkcat/next/domain/history/DeletedSnapshotWrite;-><init>(Lapp/vkcat/next/domain/history/ReceivedHistoryCache;Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)V
     invoke-direct {p0, v0}, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->submit(Lkotlin/jvm/functions/Function0;)Z
     move-result v0
@@ -125,8 +125,8 @@ cache_methods = r"""
 # Correct the invoke range: the disk receiver is v0, followed by p2..p9; use a contiguous local copy.
 cache_methods = cache_methods.replace(
     """    invoke-virtual/range {p2 .. p9}, Lapp/vkcat/next/storage/SqliteReceivedHistoryDisk;->saveDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)V""",
-    """    move-object v1, p2
-    move-object v2, p3
+    """    move-object/from16 v1, p2
+    move-object/from16 v2, p3
     move-wide/from16 v3, p4
     move v5, p6
     move-wide/from16 v6, p7
@@ -249,7 +249,7 @@ cache_load_methods = r"""
     if-eqz v2, :load_reject
     new-instance v0, Lapp/vkcat/next/domain/history/DeletedSnapshotLoad;
     move-object v2, p0
-    move-object v3, p1
+    move-object/from16 v3, p1
     move-object v4, p2
     invoke-direct {v0, v2, v1, v3, v4}, Lapp/vkcat/next/domain/history/DeletedSnapshotLoad;-><init>(Lapp/vkcat/next/domain/history/ReceivedHistoryCache;Lapp/vkcat/next/domain/history/ReceivedHistoryCache$Target;Lapp/vkcat/next/domain/history/ReceivedMessageKey;Lkotlin/jvm/functions/Function1;)V
     invoke-direct {p0, v0}, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->submit(Lkotlin/jvm/functions/Function0;)Z
