@@ -26,9 +26,9 @@ calls = list(call_re.finditer(body))
 if len(calls) != 1:
     raise SystemExit(f"Expected one awaitingStartup call, found {len(calls)}")
 after_call = body[calls[0].end():]
-result_match = re.match(r"\n[ \t]*move-result (v\d+)[ \t]*\n", after_call)
+result_match = re.search(r"(?m)^[ \\t]*move-result[ \\t]+(v\\d+)[ \\t]*$", after_call[:500])
 if not result_match:
-    raise SystemExit("awaitingStartup boolean result is missing")
+    raise SystemExit("awaitingStartup boolean result is missing within the next 500 characters")
 result_reg = result_match.group(1)
 insertion = calls[0].end() + result_match.end()
 window = body[insertion:insertion + 700]
