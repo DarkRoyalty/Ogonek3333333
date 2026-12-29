@@ -78,9 +78,20 @@ original_call = re.search(
 if not_route_pos < 0 or not original_call:
     raise SystemExit("Original awaitingStartup invocation is missing from the non-diagnostics path")
 original_after = body[not_route_pos + original_call.end():]
-original_result = re.match(r"\n    move-result (v\d+)\n", original_after)
-if not original_result or original_result.group(1) != result_reg:
-    raise SystemExit("Original awaitingStartup result register changed on the non-diagnostics path")
+# Smali may include blank lines or comments between invoke and move-result.
+# Match the same result instruction family used by the patcher and report the
+# actual register on failure instead of collapsing all parse failures together.
+original_result = re.search(
+    r"(?m)^[ \\t]*move-result(?:-object|-wide)?[ \\t]+([vp]\\d+)[ \\t]*(?:#.*)?$",
+    original_after[:1000],
+)
+if not original_result:
+    raise SystemExit("Original awaitingStartup call has no move-result within 1000 characters on the non-diagnostics path")
+if original_result.group(1) != result_reg:
+    raise SystemExit(
+        "Original awaitingStartup result register mismatch on non-diagnostics path: "
+        f"gate uses {result_reg}, original call writes {original_result.group(1)}"
+    )
 
 checked_label = body.find(":yagodka_diagnostics_route_checked", gate_call.end())
 if checked_label < 0:
