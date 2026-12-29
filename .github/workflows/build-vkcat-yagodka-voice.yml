@@ -23,6 +23,7 @@ on:
       - ".github/workflows/build-vkcat-yagodka-voice.yml"
       - "scripts/patch_deleted_message_history.py"
       - "scripts/patch_deleted_attachment_media.py"
+      - "scripts/validate_deleted_message_history.py"
       - "scripts/patch_deleted_message_store_schema.py"
       - "scripts/patch_deleted_message_store_api.py"
       - "scripts/patch_deleted_message_retention.py"
