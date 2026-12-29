@@ -46,37 +46,38 @@ if not locals_match:
     raise SystemExit("render$app_release() has no .locals declaration; refusing unsafe register allocation")
 old_locals = int(locals_match.group(1))
 result_index = int(result_reg[1:]) if result_reg.startswith("v") else None
-available = [f"v{i}" for i in range(min(old_locals, 16)) if i != result_index]
-if len(available) < 2:
-    raise SystemExit("Not enough low local registers to safely inject the diagnostics gate")
-route_reg, scratch_reg = available[:2]
-saved_route_reg = f"v{old_locals}"
-saved_scratch_reg = f"v{old_locals + 1}"
+# Use a pair of registers that is completely unused by the original method.
+# This avoids changing .locals (which would shift p-register aliases) and lets
+# invoke-static/range address registers above v15 without the 4-bit list limit.
+used_registers = {int(value) for value in re.findall(r"\\bv(\\d+)\\b", body)}
+available_pairs = [
+    (i, i + 1) for i in range(min(old_locals - 1, 255))
+    if i not in used_registers and i + 1 not in used_registers
+    and i != result_index and i + 1 != result_index
+]
+if not available_pairs:
+    raise SystemExit(
+        "No globally unused consecutive local-register pair is available; "
+        "refusing to alter .locals or risk clobbering live values"
+    )
+route_index, scratch_index = available_pairs[0]
+route_reg, scratch_reg = f"v{route_index}", f"v{scratch_index}"
 
 injection = (
-    f"    move/16 {saved_route_reg}, {route_reg}\n"
-    f"    move/16 {saved_scratch_reg}, {scratch_reg}\n"
-    f"    iget-object {route_reg}, p0, Lapp/vkcat/next/ui/MainActivity;->route:Ljava/lang/String;\n"
-    f'    const-string {scratch_reg}, "diagnostics"\n'
-    f"    invoke-static {{{route_reg}, {scratch_reg}}}, "
-    "Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z\n"
-    f"    move-result {scratch_reg}\n"
-    f"    if-eqz {scratch_reg}, {marker}\n"
-    f"    const/16 {result_reg}, 0x0\n"
-    f"{marker}\n"
-    f"    move/16 {route_reg}, {saved_route_reg}\n"
-    f"    move/16 {scratch_reg}, {saved_scratch_reg}\n"
+    "    # yagodka_diagnostics_storage_gate_v2\\n"
+    f"    iget-object {route_reg}, p0, Lapp/vkcat/next/ui/MainActivity;->route:Ljava/lang/String;\\n"
+    f'    const-string {scratch_reg}, "diagnostics"\\n'
+    f"    invoke-static/range {{{route_reg} .. {scratch_reg}}}, "
+    "Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z\\n"
+    f"    move-result {scratch_reg}\\n"
+    f"    if-eqz {scratch_reg}, {marker}\\n"
+    f"    const/16 {result_reg}, 0x0\\n"
+    f"{marker}\\n"
 )
 new_body = body[:insert_at] + injection + body[insert_at:]
-new_body = re.sub(
-    r"(?m)^(    \.locals )\d+(\s*)$",
-    lambda m: f"{m.group(1)}{old_locals + 2}{m.group(2)}",
-    new_body,
-    count=1,
-)
 updated = source[:method.start("body")] + new_body + source[method.end("body"):]
 path.write_text(updated, encoding="utf-8")
 print(
     "Diagnostics storage gate injected with low-register instructions and "
-    "saved/restored temporaries; auth and stored data are unchanged."
+    "globally unused registers without changing .locals; auth and stored data are unchanged."
 )
