@@ -247,28 +247,38 @@ jobs:
           python scripts/patch_deleted_message_worker.py work/decoded
           python scripts/validate_deleted_message_worker.py work/decoded
           python - <<'PY'
+          import re
           from pathlib import Path
           root = Path('work/decoded')
-          matches = list(root.glob('smali_classes*/app/vkcat/next/ui/SettingsScreensKt.smali'))
-          if not matches:
-              raise SystemExit('Patched SettingsScreensKt.smali was not found in decoded APK')
+          smali_dirs = [p for p in root.iterdir() if p.is_dir() and p.name.startswith('smali')]
+          settings_matches = [p for d in smali_dirs for p in d.rglob('SettingsScreensKt.smali')]
+          helper_matches = [p for d in smali_dirs for p in d.rglob('YagodkaSettingsRouteAction.smali')]
+          if not settings_matches:
+              raise SystemExit('Patched SettingsScreensKt.smali was not found in any decoded DEX directory')
+          descriptor = r'Lapp/vkcat/next/ui/YagodkaSettingsRouteAction;'
           valid = []
           diagnostics = []
-          for path in matches:
+          helper_valid = False
+          helper_path = None
+          for helper in helper_matches:
+              helper_source = helper.read_text(encoding='utf-8')
+              if ('.class public final ' + descriptor in helper_source
+                      and 'navigate$app_release' in helper_source
+                      and 'invoke()Ljava/lang/Object;' in helper_source):
+                  helper_valid = True
+                  helper_path = helper
+                  break
+          for path in settings_matches:
               source = path.read_text(encoding='utf-8')
-              helper = path.parent / 'YagodkaSettingsRouteAction.smali'
-              wired = ('new-instance v14, Lapp/vkcat/next/ui/YagodkaSettingsRouteAction;' in source
-                       and 'YagodkaSettingsRouteAction;-><init>' in source)
-              helper_valid = (helper.is_file()
-                              and '.class public final Lapp/vkcat/next/ui/YagodkaSettingsRouteAction;' in helper.read_text(encoding='utf-8')
-                              and 'navigate$app_release' in helper.read_text(encoding='utf-8'))
-              if wired and helper_valid:
+              wired_new = re.search(r'new-instance\\s+\\w+,\\s*' + descriptor, source) is not None
+              wired_ctor = re.search(r'invoke-direct\\s+\\{[^}]+\\},\\s*' + descriptor + r'-><init>\\(Lapp/vkcat/next/ui/MainActivity;Ljava/lang/String;\\)V', source) is not None
+              if wired_new and wired_ctor and helper_valid:
                   valid.append(path)
               else:
-                  diagnostics.append(f'{path}: route_wired={wired}, helper_valid={helper_valid}')
+                  diagnostics.append(f'{path}: new_instance={wired_new}, constructor={wired_ctor}, helper_valid={helper_valid}')
           if not valid:
-              raise SystemExit('Settings route action integration is incomplete: ' + '; '.join(diagnostics))
-          print('Decoded APK settings route action verified: ' + ', '.join(str(path) for path in valid))
+              raise SystemExit('Settings route action integration is incomplete: ' + '; '.join(diagnostics) + f'; helper={helper_path}')
+          print('Decoded APK settings route action verified: ' + ', '.join(str(path) for path in valid) + f'; helper={helper_path}')
           PY
 
       - name: Rebuild APK and append Voice Studio DEX
