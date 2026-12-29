@@ -7,11 +7,11 @@ The APK patch pipeline now packages `DeletedMessageSnapshotCodec` into the injec
 | Field | Encoding | Rule |
 |---|---|---|
 | Magic | 4 bytes | ASCII `YDSN` |
-| Codec version | unsigned 16-bit | Initial value 2; unknown versions rejected |
+| Codec version | unsigned 16-bit | Versions 2 and 3 accepted; new writes use 3 |
 | Flags | unsigned 16-bit | Reserved bits must be zero |
 | Message section length | unsigned 32-bit | 1..65,536 bytes |
 | Message section | bytes | Strictly bounded binary fields |
-| Attachment count | unsigned 8-bit | 0..10 in v2 |
+| Attachment count | unsigned 8-bit | 0..10 in v2 and v3 |
 | Attachments | repeated length-prefixed records | Each record bounded by remaining envelope |
 | CRC32 | 4 bytes | Covers all preceding envelope bytes |
 
@@ -19,7 +19,7 @@ All integers are big-endian. Strings are UTF-8 with a 32-bit byte length, not Ja
 
 ## YDSN version 2 wire layout
 
-The runtime implementation is `deleted-message-runtime/src/app/vkcat/next/deleted/DeletedMessageSnapshotCodec.java`; the workflow compiles it with Java 8 compatibility and merges it into `classes5.dex` using D8. The offline implementation `scripts/deleted_snapshot_codec_reference.py` remains a format oracle and fixture generator.
+The runtime implementation is `deleted-message-runtime/src/app/vkcat/next/deleted/DeletedMessageSnapshotCodec.java`; the workflow compiles it with Java 8 compatibility and merges it into `classes5.dex` using D8. The offline implementation `scripts/deleted_snapshot_codec_reference.py` remains a legacy v2 encoder/decoder and fixture generator; it is not a v3 parity oracle.
 
 The YDSN v2 envelope (still accepted by the decoder) is:
 
@@ -114,10 +114,9 @@ The APK patcher previously wrote a deliberately narrower `YGTX` v1 payload for t
 - Bytes 0..3: ASCII `YGTX`.
 - Byte 4: version `1`.
 - Remaining bytes: the complete message text encoded as UTF-8.
-- The capture path rejects deleted/unavailable/incomplete messages, messages not marked as loaded history, messages with unknown direction, empty text, text larger than the storage bound, and every message containing one or more attachments.
-- The database row's `attachment_count` is therefore always zero for this interim path.
-- Readback checks the envelope magic/version and current holder-to-message identity. The worker bridge rejects stale account/cache generations before delivering bytes.
-- The callback retains this format as a backward-compatible fallback. It restores only the text view and never reconstructs attachments. New YDSN v3 payloads are decoded into a complete `VkMessage` and replace the immutable timeline item at the same adapter position, subject to the holder identity guard.
+- The old YGTX writer was limited to loaded-history text-only messages and never stored attachments. Current capture writes YDSN v3 for complete eligible text or attachment-only messages, regardless of the `fromHistoryPage` metadata flag.
+- Existing YGTX v1 rows remain read-compatible as a text-only fallback and do not reconstruct attachments.
+- New YDSN v3 payloads are decoded into a complete `VkMessage` and replace the immutable timeline item at the same adapter position, subject to the holder identity guard.
 
 ## YDSN version 3 attachment extensions
 
@@ -145,7 +144,7 @@ Voice notes are accepted only for the exact `audio_message` attachment type, wit
 - This is not a VK server-side delete interceptor. If VK removes a message before YAGODKA ever renders its deleted tombstone, there is no reliable signal distinguishing deletion from pagination, so that message cannot be marked or safely reinserted. YAGODKA has no verified equivalent of VK's internal `MsgDeleteLpTask` pipeline.
 - Messages with incomplete text when text is present, unknown direction, unsupported nested models, or unsafe/unsupported attachments are not captured. The `fromHistoryPage` flag is retained as metadata but is no longer a capture prerequisite.
 - Legacy YGTX v1 and YDSN v2 rows remain readable. The SQLite insert-select migration upgrades a row only when its stored snapshot version is older than v3: older snapshots are upgraded to YDSN v3, while an existing YDSN v3 first capture is preserved on repeated RecyclerView binds. The SQL avoids newer UPSERT syntax for compatibility with older Android SQLite versions.
-- The archive bridge reads SQLite on a background thread, rechecks the account identity before delivery, and merges only explicitly marked tombstones into the current page. Its reflection-based access to private cache/page members, the local media cache hooks, and timeline insertion behavior remain unverified until a later authorized APK build/device check.
+- The archive bridge submits SQLite reads and tombstone writes to the account-scoped `ReceivedHistoryCache` worker queue, rechecks account/cache/clear generations before delivery, and merges only explicitly marked tombstones into the current page. Its reflection-based access to private cache/page members, the local media cache hooks, and timeline insertion behavior remain unverified until a later authorized APK build/device check.
 - This integration is source-level only at this point. No Gradle/APK build, static validator, unit test, or device test has been run, so DEX packaging, reflection signatures, local media restoration, and end-to-end rendering remain unverified.
 
 ## Reconstruction and identity
@@ -169,7 +168,7 @@ Voice notes are accepted only for the exact `audio_message` attachment type, wit
 
 ## Remaining gaps and verification
 
-The runtime YDSN v3 codec, chat capture/readback hooks, account-scoped tombstone archive, local media cache, and photo/document/voice renderer fallbacks are now connected in the APK patch source. The offline Python reference codec and its fixtures still describe v2 and must be brought forward to v3 before they can serve as matching round-trip fixtures.
+The runtime YDSN v3 codec, chat capture/readback hooks, account-scoped tombstone archive, local media cache, and photo/document/voice renderer fallbacks are connected in the APK patch source. The offline Python reference codec remains explicitly v2-only and is not suitable for generating v3 parity fixtures.
 
 The archive can reinsert a row only after YAGODKA has actually observed and marked its deleted tombstone. If the server removes the message before that observation, the client cannot safely distinguish deletion from normal pagination. This is not server-side undeletion and does not suppress VK's deletion pipeline.
 
