@@ -301,6 +301,8 @@ restore_method = r"""
 if ".method public static replaceTimelineMessage(" not in ui_smali:
     ui_smali = ui_smali.replace(".end method\n", ".end method\n\n" + restore_method, 1)
 
+# Persist the timeline restoration helper after adding it to the generated bridge.
+(UI / "DeletedMessageHistoryUi.smali").write_text(ui_smali, encoding="utf-8")
 (UI / "DeletedMessageHistoryUi$Callback.smali").write_text(callback_smali, encoding="utf-8")
 readCallback = r""".class public final Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;
 .super Ljava/lang/Object;
