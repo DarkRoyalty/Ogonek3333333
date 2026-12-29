@@ -30,8 +30,8 @@ if not smali.rstrip().endswith(".end method"):
     raise SystemExit("MainActivity smali must end with a complete top-level method")
 if smali.count(".class ") != 1 or ".end class" in smali:
     raise SystemExit("MainActivity smali has an invalid top-level class terminator")
-if helpers[0].start() < smali.rfind(".end method", 0, helpers[0].start()):
-    raise SystemExit("Diagnostics helper placement is invalid")
+if helpers[0].end() != len(smali.rstrip()):
+    raise SystemExit("Diagnostics helper must be the final complete method in MainActivity smali")
 helper_required = (
     "    .locals 2",
     "iget-object v0, p0, Lapp/vkcat/next/ui/MainActivity;->route:Ljava/lang/String;",
