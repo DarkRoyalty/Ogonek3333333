@@ -40,10 +40,15 @@ public final class DeletedAttachmentMediaCache {
 
     public static void activateAccount(Object live) {
         try {
-            if(live==null || !enabled(live)) return;
+            if(live==null || !enabled(live)) {
+                activeAccount=null;
+                return;
+            }
             String account=account(live);
-            if(account!=null && !DISABLED_ACCOUNTS.contains(account)) activeAccount=account;
-        } catch(Throwable ignored) { }
+            activeAccount=account!=null && !DISABLED_ACCOUNTS.contains(account) ? account : null;
+        } catch(Throwable ignored) {
+            activeAccount=null;
+        }
     }
 
     public static void register(Object live,Object key,Object message,Object context) {
@@ -448,6 +453,12 @@ public final class DeletedAttachmentMediaCache {
             }
             for(String key:new ArrayList<String>(MESSAGE_SCANNED)) {
                 if(key.startsWith(prefix)) MESSAGE_SCANNED.remove(key);
+            }
+            String urlPrefix=account+"\\n";
+            for(Map.Entry<String,File> entry:new ArrayList<Map.Entry<String,File>>(URL_FILES.entrySet())) {
+                if(entry.getKey().startsWith(urlPrefix)
+                        && (entry.getValue()==null || !entry.getValue().isFile()))
+                    URL_FILES.remove(entry.getKey(),entry.getValue());
             }
             ACCOUNT_BYTES.remove(account);
             ACCOUNT_SCANNED.remove(account);
