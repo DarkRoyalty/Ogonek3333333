@@ -46,10 +46,10 @@ start_replacement = """    :cond_2
     # MIC uses Voice Studio's PCM -> DSP -> Opus recorder; video stays native.
     sget-object v0, Lapp/vkcat/next/domain/recording/RecordingKind;->MIC:Lapp/vkcat/next/domain/recording/RecordingKind;
     if-ne p1, v0, :voice_studio_legacy_start
-    move-object v0, p0
+    move-object/from16 v0, p0
     move v3, v7
-    move-object v4, p2
-    move-object v5, p4
+    move-object/from16 v4, p2
+    move-object/from16 v5, p4
     invoke-static/range {v0 .. v5}, Lapp/vkcat/next/yagodka/voice/VoiceStudioRecordingBridge;->start(Ljava/lang/Object;JZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)V
     return-void
 
