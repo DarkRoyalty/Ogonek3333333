@@ -18,10 +18,9 @@ import kotlin.jvm.internal.Intrinsics;
 public final class StartupPresentationKt {
     public static final boolean awaitingStartup(boolean z, boolean z2, VkAuthStatus status) {
         Intrinsics.checkNotNullParameter(status, "status");
-        if (z2) {
-            return false;
-        }
-        return !z || status == VkAuthStatus.RESTORING;
+        // Local data readiness gates the splash. VK session restoration must never
+        // hold the whole application behind an unbounded startup spinner.
+        return !z2 && !z;
     }
 
     public static final View startupScreen(UiKit uiKit) {

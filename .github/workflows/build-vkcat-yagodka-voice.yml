@@ -40,6 +40,8 @@ on:
       - "scripts/validate_snapshot_recovery.py"
       - "scripts/patch_snapshot_load_resilience.py"
       - "scripts/validate_snapshot_load_resilience.py"
+      - "scripts/patch_startup_presentation.py"
+      - "scripts/validate_startup_presentation.py"
       - "scripts/validate_deleted_message_codec.py"
       - "scripts/validate_deleted_message_store_schema.py"
       - "scripts/validate_deleted_message_store_api.py"
@@ -256,6 +258,8 @@ jobs:
           python scripts/validate_snapshot_recovery.py work/decoded
           python scripts/patch_snapshot_load_resilience.py work/decoded
           python scripts/validate_snapshot_load_resilience.py work/decoded
+          python scripts/patch_startup_presentation.py work/decoded
+          python scripts/validate_startup_presentation.py work/decoded
           python scripts/patch_diagnostics_storage_gate.py work/decoded
           python scripts/validate_diagnostics_storage_gate.py work/decoded
           python scripts/rewrite_settings_catalog.py work/decoded
