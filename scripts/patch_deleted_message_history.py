@@ -93,6 +93,10 @@ ui_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistoryUi;
     invoke-virtual {v3, v4, v5}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
 
     :history
+    # The badge-building branch uses v4 for View objects; reload the key after that branch.
+    invoke-static {p2}, Lapp/vkcat/next/network/LiveReceivedHistoryKt;->receivedMessageKey(Lapp/vkcat/next/domain/service/VkMessage;)Lapp/vkcat/next/domain/history/ReceivedMessageKey;
+    move-result-object v4
+    if-eqz v4, :return
     new-instance v3, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;
     invoke-direct {v3, p0, p1, p2, v4}, Lapp/vkcat/next/ui/DeletedSnapshotTextCallback;-><init>(Lapp/vkcat/next/network/LiveReceivedHistory;Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;Lapp/vkcat/next/domain/history/ReceivedMessageKey;)V
     invoke-virtual {p0, v4, v3}, Lapp/vkcat/next/network/LiveReceivedHistory;->loadDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;Lkotlin/jvm/functions/Function1;)Z
