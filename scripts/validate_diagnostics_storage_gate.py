@@ -73,7 +73,7 @@ for token in required:
         raise SystemExit(f"Diagnostics storage-gate bypass is incomplete: {token}")
 
 override_match = re.search(
-    r"(?m)^    const/4 " + re.escape(result_reg) + r", 0x0\s*$",
+    r"(?m)^    const/16 " + re.escape(result_reg) + r", 0x0\s*$",
     window,
 )
 label_match = re.search(r"(?m)^:yagodka_diagnostics_storage_gate_done\s*$", window)
