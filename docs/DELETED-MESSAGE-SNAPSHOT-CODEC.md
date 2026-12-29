@@ -1,6 +1,6 @@
 # Deleted-message snapshot codec contract
 
-The APK patch pipeline now packages `DeletedMessageSnapshotCodec` into the injected DEX and wires it to live chat-row capture/readback. YDSN v3 is the current full-message format; the runtime decoder remains backward-compatible with v2. The previous YGTX v1 text-only format remains read-compatible for snapshots already stored before this migration. No build or runtime verification has been performed for this integration.
+The APK patch pipeline now packages `DeletedMessageSnapshotCodec` into the injected DEX and wires it to live chat-row capture/readback. YDSN v3 is the current full-message format; the runtime decoder remains backward-compatible with v2. The previous YGTX v1 text-only format remains read-compatible for snapshots already stored before this migration. No build or runtime verification has been performed for this integration. The APK workflow's push path filter includes the deleted-message patchers, runtime Java sources, this contract, and the workflow file itself, so changes in this feature area can trigger verification.
 
 ## Envelope
 
