@@ -36,6 +36,8 @@ on:
       - "scripts/patch_deleted_message_worker.py"
       - "scripts/validate_deleted_message_worker.py"
       - "scripts/patch_diagnostics_report_version.py"
+      - "scripts/patch_snapshot_recovery.py"
+      - "scripts/validate_snapshot_recovery.py"
       - "scripts/validate_deleted_message_codec.py"
       - "scripts/validate_deleted_message_store_schema.py"
       - "scripts/validate_deleted_message_store_api.py"
@@ -248,6 +250,8 @@ jobs:
           python scripts/integrate_yagodka_visual_theme.py work/decoded
           python scripts/patch_yagodka_visible_branding.py work/decoded
                               python scripts/patch_diagnostics_report_version.py work/decoded
+          python scripts/patch_snapshot_recovery.py work/decoded
+          python scripts/validate_snapshot_recovery.py work/decoded
           python scripts/patch_diagnostics_storage_gate.py work/decoded
           python scripts/validate_diagnostics_storage_gate.py work/decoded
           python scripts/rewrite_settings_catalog.py work/decoded
