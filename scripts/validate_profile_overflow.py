@@ -12,6 +12,16 @@ start = page.index(".method private final overflow()V")
 end = page.index(".end method", start) + len(".end method")
 overflow = page[start:end]
 
+# Verify the saved Dialog is restored before any subsequent Dialog receiver use.
+save_dialog = overflow.find("move-object v10, v2")
+photos_temp = overflow.find("new-instance v2, Lapp/vkcat/next/ui/ProfileOverflowPhotosAction;")
+body_call = overflow.find("invoke-static/range {v0 .. v7}")
+restore_dialog = overflow.find("move-object v2, v10", body_call)
+set_content = overflow.find("Landroid/app/Dialog;->setContentView")
+show_sheet = overflow.find("->showSheet(Landroid/app/Dialog;)V")
+if not (0 <= save_dialog < photos_temp < body_call < restore_dialog < set_content < show_sheet):
+    raise SystemExit("Profile overflow must restore the original Dialog before setContentView/showSheet")
+
 checks = {
     "overflow preserves the Dialog in a dedicated local register": ".locals 11" in overflow and "move-object v10, v2" in overflow and "move-object v2, v10" in overflow,
     "overflow avoids out-of-range v16/v17 registers": "v16" not in overflow and "v17" not in overflow,
