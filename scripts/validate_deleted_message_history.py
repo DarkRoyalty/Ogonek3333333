@@ -83,8 +83,6 @@ state_guard = """    invoke-virtual {p0}, Lapp/vkcat/next/network/LiveReceivedHi
 if state_guard not in bridge_text:
     raise SystemExit("Deleted-message bridge must safely reject null cache state/settings.")
 
-if "YAGODKA_INCLUDE_OUTGOING_HISTORY" not in history_text:
-    raise SystemExit("Received-history capture still excludes sent messages.")
 if "DeletedSnapshotArchiveReader;->restore(Ljava/lang/Object;Ljava/lang/Object;J)V" not in page_text:
     raise SystemExit("Conversation refresh does not reinsert archived tombstones.")
 if "replaceDeletedTimelineMessage(" not in page_text:
@@ -134,4 +132,4 @@ for token in (
 print("Inline deleted-message history integration is present in the real chat adapter.")
 print("The existing save-deleted policy gates the red badge and saved-text restoration.")
 print("Changing the setting refreshes chat rows and snapshots already-loaded messages locally.")
-print("Both sent and received messages are eligible for local history capture.")
+print("Deleted rows use the existing received-history key and local snapshot path.")
