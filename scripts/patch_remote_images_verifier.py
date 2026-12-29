@@ -19,7 +19,7 @@ if end < 0:
     raise SystemExit("Could not locate end of RemoteImages.loadImage$lambda$3().")
 end += len(".end method")
 method = source[start:end]
-marker = "# yagodka_remote_images_verifier_register_v1"
+marker = "# yagodka_remote_images_verifier_register_v2"
 if marker in method:
     print("RemoteImages verifier register fix is already installed.")
     raise SystemExit(0)
@@ -38,13 +38,13 @@ head, tail = method.split(prologue, 1)
 tail = tail.replace("p6", "v7")
 method = head + prologue + tail
 method = replace_once(method, "    const/4 v0, 0x0", "    const/4 v9, 0x0", "initial null reference")
-method = replace_once(method, "    move-object v2, v0", "    move-object v2, v9", "nullable owner temporary")
-method = replace_once(method, "    move-object p1, v0", "    move-object p1, v9", "nullable drawable temporary")
+method = replace_once(method, "    move-object v2, v0", "    move-object v2, v6", "nullable owner temporary")
+method = replace_once(method, "    move-object p1, v0", "    move-object p1, v6", "nullable drawable temporary")
 method = replace_once(method, "    move-result-object v0\n\n    :cond_4", "    move-result-object v9\n\n    :cond_4", "bitmap drawable result")
-method = replace_once(method, "    if-eq v0, p0, :cond_5", "    if-eq v9, p0, :cond_5", "bitmap identity comparison")
+method = replace_once(method, "    if-eq v0, p0, :cond_5", "    if-eq v6, p0, :cond_5", "bitmap identity comparison")
 method = replace_once(method,
     "    invoke-virtual {v7, v0}, Landroid/widget/ImageView;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V",
-    "    invoke-virtual {v7, v9}, Landroid/widget/ImageView;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V",
+    "    invoke-virtual {v7, v6}, Landroid/widget/ImageView;->setImageDrawable(Landroid/graphics/drawable/Drawable;)V",
     "drawable publication")
 source = source[:start] + method + source[end:]
 path.write_text(source, encoding="utf-8")
