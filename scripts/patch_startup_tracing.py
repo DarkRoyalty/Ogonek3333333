@@ -35,7 +35,7 @@ old_snapshot = """    iget-object v1, p0, Lapp/vkcat/next/storage/LocalRepositor
     move-result-object v1
 
     iput-object v1, p0, Lapp/vkcat/next/storage/LocalRepository;->state:Lapp/vkcat/next/domain/Snapshot;"""
-new_snapshot = old_snapshot + "\\n" + log("snapshot_read_complete")
+new_snapshot = old_snapshot + chr(10) + log("snapshot_read_complete")
 replace_once(repo, old_snapshot, new_snapshot, "snapshot read complete")
 
 replace_once(repo,
