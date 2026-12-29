@@ -18,6 +18,15 @@ on:
       - "scripts/validate_chat_stickerpanel_verify.py"
       - "scripts/patch_animated_stickers.py"
       - "scripts/validate_animated_stickers.py"
+      - ".github/workflows/build-vkcat-yagodka-voice.yml"
+      - "scripts/patch_deleted_message_history.py"
+      - "scripts/patch_deleted_attachment_media.py"
+      - "scripts/patch_deleted_message_store_schema.py"
+      - "scripts/patch_deleted_message_store_api.py"
+      - "scripts/patch_deleted_message_retention.py"
+      - "scripts/patch_deleted_message_worker.py"
+      - "deleted-message-runtime/**"
+      - "docs/DELETED-MESSAGE-SNAPSHOT-CODEC.md"
   workflow_dispatch:
 
 permissions:
