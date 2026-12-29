@@ -82,7 +82,7 @@ original_after = body[not_route_pos + original_call.end():]
 # Match the same result instruction family used by the patcher and report the
 # actual register on failure instead of collapsing all parse failures together.
 original_result = re.search(
-    r"(?m)^[ \\t]*move-result(?:-object|-wide)?[ \\t]+([vp]\\d+)[ \\t]*(?:#.*)?$",
+    r"(?m)^[ \t]*move-result(?:-object|-wide)?[ \t]+([vp]\d+)[ \t]*(?:#.*)?$",
     original_after[:1000],
 )
 if not original_result:
