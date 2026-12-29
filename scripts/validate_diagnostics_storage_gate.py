@@ -54,10 +54,15 @@ required = (
 for token in required:
     if token not in window:
         raise SystemExit(f"Diagnostics storage-gate bypass is incomplete: {token}")
-if window.find("const/4 " + result_reg + ", 0x0") > window.find(":yagodka_diagnostics_storage_gate_done"):
+override_match = re.search(
+    r"(?m)^    const/4 " + re.escape(result_reg) + r", 0x0\\s*$",
+    window,
+)
+label_match = re.search(r"(?m)^:yagodka_diagnostics_storage_gate_done\\s*$", window)
+if not override_match or not label_match or override_match.start() > label_match.start():
     raise SystemExit("Diagnostics bypass label is before the startup result override")
-after_marker = window.split(":yagodka_diagnostics_storage_gate_done", 1)[1]
-if not re.match(r"\s*if-eqz " + re.escape(result_reg) + r",", after_marker):
+after_marker = window[label_match.end():]
+if not re.match(r"\\s*if-eqz " + re.escape(result_reg) + r",", after_marker):
     raise SystemExit("Original startup gate does not consume the patched boolean result")
 
 workflow = Path(".github/workflows/build-vkcat-yagodka-voice.yml").read_text(encoding="utf-8")
