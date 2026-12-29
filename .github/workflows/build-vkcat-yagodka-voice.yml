@@ -42,6 +42,8 @@ on:
       - "scripts/validate_snapshot_load_resilience.py"
       - "scripts/patch_startup_presentation.py"
       - "scripts/validate_startup_presentation.py"
+      - "scripts/patch_startup_tracing.py"
+      - "scripts/validate_startup_tracing.py"
       - "scripts/validate_deleted_message_codec.py"
       - "scripts/validate_deleted_message_store_schema.py"
       - "scripts/validate_deleted_message_store_api.py"
