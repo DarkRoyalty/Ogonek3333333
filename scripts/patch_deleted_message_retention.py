@@ -30,14 +30,14 @@ insert=r"""
     invoke-virtual {v2}, Lapp/vkcat/next/domain/history/ReceivedHistoryBook;->getSettings()Lapp/vkcat/next/domain/history/HistorySettings;
     move-result-object v0
     invoke-virtual {v0}, Lapp/vkcat/next/domain/history/HistorySettings;->getSaveDeleted()Z
-    move-result v1
-    if-eqz v1, :clear_deleted_snapshots
+    move-result v3
+    if-eqz v3, :clear_deleted_snapshots
 
     invoke-virtual {v0}, Lapp/vkcat/next/domain/history/HistorySettings;->getRetention()Lapp/vkcat/next/domain/history/HistoryRetention;
-    move-result-object v1
-    invoke-virtual {v1}, Lapp/vkcat/next/domain/history/HistoryRetention;->getDays()I
-    move-result v1
-    int-to-long v12, v1
+    move-result-object v3
+    invoke-virtual {v3}, Lapp/vkcat/next/domain/history/HistoryRetention;->getDays()I
+    move-result v3
+    int-to-long v12, v3
     const-wide/32 v10, 0x5265c00
     mul-long/2addr v12, v10
     invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
@@ -47,13 +47,13 @@ insert=r"""
     const/4 v0, 0x1
     new-array v0, v0, [Ljava/lang/Object;
     invoke-static {v8, v9}, Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;
-    move-result-object v1
+    move-result-object v3
     const/4 v10, 0x0
-    aput-object v1, v0, v10
-    const-string v1, "DELETE FROM deleted_messages WHERE captured_at < ?"
-    invoke-virtual {v6, v1, v0}, Landroid/database/sqlite/SQLiteDatabase;->execSQL(Ljava/lang/String;[Ljava/lang/Object;)V
-    const-string v1, "DELETE FROM deleted_message_marks WHERE deleted_at < ?"
-    invoke-virtual {v6, v1, v0}, Landroid/database/sqlite/SQLiteDatabase;->execSQL(Ljava/lang/String;[Ljava/lang/Object;)V
+    aput-object v3, v0, v10
+    const-string v3, "DELETE FROM deleted_messages WHERE captured_at < ?"
+    invoke-virtual {v6, v3, v0}, Landroid/database/sqlite/SQLiteDatabase;->execSQL(Ljava/lang/String;[Ljava/lang/Object;)V
+    const-string v3, "DELETE FROM deleted_message_marks WHERE deleted_at < ?"
+    invoke-virtual {v6, v3, v0}, Landroid/database/sqlite/SQLiteDatabase;->execSQL(Ljava/lang/String;[Ljava/lang/Object;)V
     goto :deleted_snapshots_policy_done
 
     :clear_deleted_snapshots
