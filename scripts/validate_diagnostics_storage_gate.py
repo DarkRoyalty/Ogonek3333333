@@ -31,7 +31,7 @@ if not result_match:
     raise SystemExit("awaitingStartup boolean result is missing within the next 500 characters")
 result_reg = result_match.group(1)
 insertion = calls[0].end() + result_match.end()
-if insertion < len(body) and body[insertion] == "\\n":
+if insertion < len(body) and body[insertion] == "\n":
     insertion += 1
 window = body[insertion:insertion + 700]
 
