@@ -12,7 +12,7 @@ path = matches[0]
 source = path.read_text(encoding="utf-8")
 
 method_re = re.compile(
-    r"(?ms)^\.method[^\n]*render\\\$app_release\(\)V\n(?P<body>.*?)^\.end method"
+    r"(?ms)^\.method[^\n]*render\$app_release\(\)V\n(?P<body>.*?)^\.end method"
 )
 methods = list(method_re.finditer(source))
 if len(methods) != 1:
