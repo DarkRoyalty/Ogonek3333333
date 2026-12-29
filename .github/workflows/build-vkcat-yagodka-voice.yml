@@ -1,4 +1,4 @@
-name: Build VK CAT with YAGODKA Voice Studio
+name: YAGODKA NEXT — Full VK Client + Voice Studio
 
 on:
   push:
@@ -50,7 +50,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Checkout VK CAT and integration sources
+      - name: Checkout YAGODKA NEXT client sources
         uses: actions/checkout@v4
 
       - name: Set up Java
@@ -189,7 +189,7 @@ jobs:
             echo "Voice Studio DEX generated."
           } > work/report/voice-studio-dex.txt
 
-      - name: Decode, patch profile, and verify ChatStickerPanel
+      - name: Patch VK client screens, integrate Voice Studio, and verify DEX
         run: |
           set -euo pipefail
           java -jar tools/apktool.jar d -f "base/YAGODKA-NEXT-base.apk" -o work/decoded
@@ -234,9 +234,7 @@ jobs:
           python scripts/validate_chat_voice_studio.py work/decoded
           python scripts/integrate_yagodka_visual_theme.py work/decoded
           python scripts/patch_yagodka_visible_branding.py work/decoded
-          python scripts/patch_network_diagnostics.py work/decoded
-          python scripts/validate_network_diagnostics.py work/decoded
-          python scripts/patch_diagnostics_report_version.py work/decoded
+                              python scripts/patch_diagnostics_report_version.py work/decoded
           python scripts/patch_diagnostics_storage_gate.py work/decoded
           python scripts/validate_diagnostics_storage_gate.py work/decoded
           python scripts/rewrite_settings_catalog.py work/decoded
