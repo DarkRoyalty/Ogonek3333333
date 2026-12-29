@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Allow the diagnostics route to render when local storage is unavailable."""
+"""Allow diagnostics to render without clobbering live registers or using invalid Smali formats."""
 from pathlib import Path
 import re
 import sys
@@ -35,7 +35,7 @@ if len(calls) != 1:
 after_call = body[calls[0].end():]
 result_match = re.search(r"(?m)^[ \t]*move-result[ \t]+([vp]\d+)[ \t]*(?:#.*)?$", after_call[:2000])
 if not result_match:
-    raise SystemExit("Could not locate the boolean result register of awaitingStartup within the next 500 characters")
+    raise SystemExit("Could not locate awaitingStartup result register within the next 2000 characters")
 result_reg = result_match.group(1)
 insert_at = calls[0].end() + result_match.end()
 if insert_at < len(body) and body[insert_at] == "\n":
@@ -45,10 +45,17 @@ locals_match = re.search(r"(?m)^    \.locals (\d+)\s*$", body)
 if not locals_match:
     raise SystemExit("render$app_release() has no .locals declaration; refusing unsafe register allocation")
 old_locals = int(locals_match.group(1))
-route_reg = f"v{old_locals}"
-scratch_reg = f"v{old_locals + 1}"
+result_index = int(result_reg[1:]) if result_reg.startswith("v") else None
+available = [f"v{i}" for i in range(min(old_locals, 16)) if i != result_index]
+if len(available) < 2:
+    raise SystemExit("Not enough low local registers to safely inject the diagnostics gate")
+route_reg, scratch_reg = available[:2]
+saved_route_reg = f"v{old_locals}"
+saved_scratch_reg = f"v{old_locals + 1}"
 
 injection = (
+    f"    move/16 {saved_route_reg}, {route_reg}\n"
+    f"    move/16 {saved_scratch_reg}, {scratch_reg}\n"
     f"    iget-object {route_reg}, p0, Lapp/vkcat/next/ui/MainActivity;->route:Ljava/lang/String;\n"
     f'    const-string {scratch_reg}, "diagnostics"\n'
     f"    invoke-static {{{route_reg}, {scratch_reg}}}, "
@@ -57,6 +64,8 @@ injection = (
     f"    if-eqz {scratch_reg}, {marker}\n"
     f"    const/4 {result_reg}, 0x0\n"
     f"{marker}\n"
+    f"    move/16 {route_reg}, {saved_route_reg}\n"
+    f"    move/16 {scratch_reg}, {saved_scratch_reg}\n"
 )
 new_body = body[:insert_at] + injection + body[insert_at:]
 new_body = re.sub(
@@ -67,4 +76,7 @@ new_body = re.sub(
 )
 updated = source[:method.start("body")] + new_body + source[method.end("body"):]
 path.write_text(updated, encoding="utf-8")
-print("Diagnostics route now skips the startup spinner when storage is unavailable; storage data and auth are unchanged.")
+print(
+    "Diagnostics storage gate injected with low-register instructions and "
+    "saved/restored temporaries; auth and stored data are unchanged."
+)
