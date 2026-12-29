@@ -93,7 +93,7 @@ public final class DeletedAttachmentMediaCache {
     }
 
     private static void schedule(final File root,final String account,final String messageKey,
-            long peer,long messageId,int kind,int index,final String rawUrl,final String type) {
+            long peer,long messageId,int kind,int index,final String rawUrl,final String type) throws Exception {
         if(!safeUrl(rawUrl)) return;
         if(DISABLED_ACCOUNTS.contains(account)) return;
         final long accountGeneration=generationFor(account).get();
