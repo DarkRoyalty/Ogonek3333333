@@ -11,8 +11,11 @@ ET.register_namespace("android", android_uri)
 
 tree = ET.parse(manifest_path)
 manifest = tree.getroot()
-# The rebuilt APK must update the installed YAGODKA application, not the VK CAT source package.
-manifest.set("package", "com.vknofeelings.app")
+# Keep the base application's package ID unchanged so this APK updates the
+# installed client instead of becoming a separate Android application.
+application_id = manifest.get("package")
+if not application_id:
+    raise SystemExit("Base AndroidManifest.xml has no package ID")
 # Keep the application compatible with the project's Android 8.0+ baseline.
 # Packaging CI also verifies v1/v2/v3 signatures and Android API 26 minimum.
 # The APK signing schemes are configured separately in the packaging workflow.
@@ -43,26 +46,14 @@ for activity in list(app.findall("activity")):
     if activity.get(android + "name") == host_activity_name:
         app.remove(activity)
 
-provider_authority = "com.vknofeelings.app.reports"
+provider_authority = f"{application_id}.reports"
 providers = app.findall("provider")
 legacy_provider = next(
-    (node for node in providers if node.get(android + "authorities") == "app.vkcat.next.reports"),
+    (node for node in providers if node.get(android + "authorities") == provider_authority),
     None,
 )
-if legacy_provider is not None:
-    legacy_provider.set(android + "authorities", provider_authority)
-# Migrate the other package-derived AndroidX Startup authority too, so the
-# renamed app can coexist with the original VK CAT installation.
-for provider in providers:
-    authority = provider.get(android + "authorities", "")
-    if authority == "app.vkcat.next.androidx-startup":
-        provider.set(android + "authorities", "com.vknofeelings.app.androidx-startup")
-# Migrate the app-private dynamic receiver permission, without renaming code
-# classes or metadata keys that intentionally retain the original namespace.
-for node in manifest.findall("permission") + manifest.findall("uses-permission"):
-    permission_name = node.get(android + "name", "")
-    if permission_name == "app.vkcat.next.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION":
-        node.set(android + "name", "com.vknofeelings.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
+# Preserve package-derived AndroidX Startup authorities and receiver
+# permissions from the base APK. They are part of the installed app identity.
 if not any(node.get(android + "authorities") == provider_authority for node in providers):
     raise SystemExit("VK CAT's original FileProvider was not found for YAGODKA authority migration")
 
