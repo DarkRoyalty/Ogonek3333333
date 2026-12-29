@@ -12,7 +12,7 @@ path = matches[0]
 source = path.read_text(encoding="utf-8")
 
 method_re = re.compile(
-    r"(?ms)^\\.method[^\\n]*render\\$app_release\\(\\)V\\n(?P<body>.*?)^\\.end method"
+    r"(?ms)^\.method[^\n]*render\$app_release\(\)V\n(?P<body>.*?)^\.end method"
 )
 methods = list(method_re.finditer(source))
 if len(methods) != 1:
@@ -28,8 +28,8 @@ if ":yagodka_diagnostics_not_route" in body or ":yagodka_diagnostics_route_check
     raise SystemExit("Partial diagnostics gate labels already exist; refusing to patch ambiguous Smali")
 
 call_re = re.compile(
-    r"(?m)^    invoke-static(?:/range)? \\{[^}]+\\}, "
-    r"Lapp/vkcat/next/ui/StartupPresentationKt;->awaitingStartup\\([^\\n]+$"
+    r"(?m)^    invoke-static(?:/range)? \{[^}]+\}, "
+    r"Lapp/vkcat/next/ui/StartupPresentationKt;->awaitingStartup\([^\n]+$"
 )
 calls = list(call_re.finditer(body))
 if len(calls) != 1:
@@ -38,13 +38,12 @@ call = calls[0]
 
 after_call = body[call.end():]
 result_match = re.search(
-    r"(?m)^[ \\t]*move-result[ \\t]+([vp]\\d+)[ \\t]*(?:#.*)?$",
+    r"(?m)^[ \t]*move-result[ \t]+([vp]\d+)[ \t]*(?:#.*)?$",
     after_call[:1000],
 )
 if not result_match:
     raise SystemExit("Could not locate awaitingStartup move-result immediately after its invocation")
 result_reg = result_match.group(1)
-result_start = call.end() + result_match.start()
 result_end = call.end() + result_match.end()
 original_call_and_result = body[call.start():result_end]
 
@@ -54,27 +53,27 @@ original_call_and_result = body[call.start():result_end]
 not_route = ":yagodka_diagnostics_not_route"
 checked = ":yagodka_diagnostics_route_checked"
 replacement = (
-    "    # yagodka_diagnostics_storage_gate_v3\\n"
-    f"    invoke-direct/range {{p0 .. p0}}, Lapp/vkcat/next/ui/MainActivity;->{helper_name}()Z\\n"
-    f"    move-result {result_reg}\\n"
-    f"    if-eqz {result_reg}, {not_route}\\n"
-    f"    const/16 {result_reg}, 0x0\\n"
-    f"    goto {checked}\\n"
-    f"{not_route}\\n"
+    "    # yagodka_diagnostics_storage_gate_v3\n"
+    f"    invoke-direct/range {{p0 .. p0}}, Lapp/vkcat/next/ui/MainActivity;->{helper_name}()Z\n"
+    f"    move-result {result_reg}\n"
+    f"    if-eqz {result_reg}, {not_route}\n"
+    f"    const/16 {result_reg}, 0x0\n"
+    f"    goto {checked}\n"
+    f"{not_route}\n"
     + original_call_and_result
-    + "\\n"
-    + f"{checked}\\n"
+    + "\n"
+    + f"{checked}\n"
 )
 new_body = body[:call.start()] + replacement + body[result_end:]
 helper = (
-    "\\n.method private isYagodkaDiagnosticsRoute()Z\\n"
-    "    .locals 2\\n"
-    "    iget-object v0, p0, Lapp/vkcat/next/ui/MainActivity;->route:Ljava/lang/String;\\n"
-    '    const-string v1, "diagnostics"\\n'
-    "    invoke-static {v0, v1}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z\\n"
-    "    move-result v0\\n"
-    "    return v0\\n"
-    ".end method\\n"
+    "\n.method private isYagodkaDiagnosticsRoute()Z\n"
+    "    .locals 2\n"
+    "    iget-object v0, p0, Lapp/vkcat/next/ui/MainActivity;->route:Ljava/lang/String;\n"
+    '    const-string v1, "diagnostics"\n'
+    "    invoke-static {v0, v1}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z\n"
+    "    move-result v0\n"
+    "    return v0\n"
+    ".end method\n"
 )
 updated = source[:method.start("body")] + new_body + source[method.end("body"):]
 class_end = updated.rfind(".end class")
