@@ -10,8 +10,7 @@ if len(matches) != 1:
 path = matches[0]
 source = path.read_text(encoding="utf-8")
 
-marker = ":try_start_cleanup_save"
-if marker in source:
+if ":try_start_cleanup_save" in source:
     raise SystemExit("Local snapshot cleanup save is already guarded; refusing duplicate patch")
 
 old = '''    if-nez v2, :cond_1

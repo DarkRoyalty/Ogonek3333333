@@ -302,4 +302,16 @@ for forbidden in ("онлайн", "проверка обновлений", "со
         raise SystemExit(f"Settings description overpromises unsupported behavior: {forbidden}")
 if sum(len(entries) for _, entries in groups) != 17:
     raise SystemExit("Unexpected settings catalog item count")
+# The report package line must describe the installed Android ID.
+decoded_smali_files = [
+    p for d in decoded_root.glob("smali*") if d.is_dir()
+    for p in d.rglob("*.smali")
+]
+decoded_smali_text = [p.read_text(encoding="utf-8") for p in decoded_smali_files]
+if not any("package=com.vknofeelings.app" in text for text in decoded_smali_text):
+    raise SystemExit("Diagnostics report does not expose the installed Android package ID")
+if any("package=app.Yagodka NEXT.next" in text or "package=app.vkcat.next" in text for text in decoded_smali_text):
+    raise SystemExit("Diagnostics report still exposes a stale package label")
+if any("YAGODKA NEXT \\u2014 technical report" in text or "YAGODKA NEXT — technical report" in text or "YAGODKA NEXT вЂ” technical report" in text for text in decoded_smali_text):
+    raise SystemExit("Diagnostics report still contains a dash encoding that can render as mojibake")
 print("Settings catalog: 17 entries, Voice Studio first, order verified, routes restricted to existing destinations.")
