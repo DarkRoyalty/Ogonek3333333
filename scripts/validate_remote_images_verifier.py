@@ -27,7 +27,7 @@ if missing:
     raise SystemExit("RemoteImages verifier checks missing: " + ", ".join(missing))
 if "invoke-virtual {v7, v0}, Landroid/widget/ImageView;->setImageDrawable" in m:
     raise SystemExit("Drawable setter still uses shared register v0")
-prologue = "    move-object v7, p6\\n"
+prologue = "    move-object v7, p6\n"
 if prologue not in m or "p6" in m.split(prologue, 1)[1]:
     raise SystemExit("ImageView calls still use p6 instead of staged v7")
 print("RemoteImages verifier-safe register validation passed.")
