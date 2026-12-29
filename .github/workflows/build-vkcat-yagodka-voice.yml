@@ -270,8 +270,8 @@ jobs:
                   break
           for path in settings_matches:
               source = path.read_text(encoding='utf-8')
-              wired_new = re.search(r'new-instance\\s+\\w+,\\s*' + descriptor, source) is not None
-              wired_ctor = re.search(r'invoke-direct\\s+\\{[^}]+\\},\\s*' + descriptor + r'-><init>\\(Lapp/vkcat/next/ui/MainActivity;Ljava/lang/String;\\)V', source) is not None
+              wired_new = re.search(r'new-instance\s+\w+,\s*' + descriptor, source) is not None
+              wired_ctor = re.search(r'invoke-direct\s+\{[^}]+\},\s*' + descriptor + r'-><init>\(Lapp/vkcat/next/ui/MainActivity;Ljava/lang/String;\)V', source) is not None
               if wired_new and wired_ctor and helper_valid:
                   valid.append(path)
               else:
