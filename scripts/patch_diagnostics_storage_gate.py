@@ -65,14 +65,14 @@ route_reg, scratch_reg = f"v{route_index}", f"v{scratch_index}"
 
 injection = (
     "    # yagodka_diagnostics_storage_gate_v2\n"
-    f"    iget-object {route_reg}, p0, Lapp/vkcat/next/ui/MainActivity;->route:Ljava/lang/String;\\n"
-    f'    const-string {scratch_reg}, "diagnostics"\\n'
+    f"    iget-object {route_reg}, p0, Lapp/vkcat/next/ui/MainActivity;->route:Ljava/lang/String;\n"
+    f'    const-string {scratch_reg}, "diagnostics"\n'
     f"    invoke-static/range {{{route_reg} .. {scratch_reg}}}, "
-    "Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z\\n"
-    f"    move-result {scratch_reg}\\n"
-    f"    if-eqz {scratch_reg}, {marker}\\n"
-    f"    const/16 {result_reg}, 0x0\\n"
-    f"{marker}\\n"
+    "Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z\n"
+    f"    move-result {scratch_reg}\n"
+    f"    if-eqz {scratch_reg}, {marker}\n"
+    f"    const/16 {result_reg}, 0x0\n"
+    f"{marker}\n"
 )
 new_body = body[:insert_at] + injection + body[insert_at:]
 updated = source[:method.start("body")] + new_body + source[method.end("body"):]
