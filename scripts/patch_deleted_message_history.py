@@ -286,13 +286,19 @@ restore_method = r"""
     move-result v0
     if-ltz v0, :restore_done
 
-    invoke-virtual {p1}, Lapp/vkcat/next/ui/ChatHolder;->getBoundMessage()Lapp/vkcat/next/domain/service/VkMessage;
+    iget-object v1, p0, Lapp/vkcat/next/ui/LiveConversationPage$adapter$1;->this$0:Lapp/vkcat/next/ui/LiveConversationPage;
+    invoke-virtual {v1, v0}, Lapp/vkcat/next/ui/LiveConversationPage;->serverAt(I)Lapp/vkcat/next/domain/service/VkMessage;
     move-result-object v2
     if-eqz v2, :restore_done
 
-    iget-object v1, p0, Lapp/vkcat/next/ui/LiveConversationPage$adapter$1;->this$0:Lapp/vkcat/next/ui/LiveConversationPage;
+    invoke-virtual {p1}, Lapp/vkcat/next/ui/ChatHolder;->getBoundMessage()Lapp/vkcat/next/domain/service/VkMessage;
+    move-result-object v3
+    invoke-static {v2, v3}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
+    move-result v4
+    if-eqz v4, :restore_done
+
     invoke-virtual {v1, v0, v2, p2}, Lapp/vkcat/next/ui/LiveConversationPage;->replaceDeletedTimelineMessage(ILapp/vkcat/next/domain/service/VkMessage;Lapp/vkcat/next/domain/service/VkMessage;)Z
-    move-result v3
+    move-result v5
 
     :restore_done
     return-void
