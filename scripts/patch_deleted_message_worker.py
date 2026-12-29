@@ -39,7 +39,9 @@ if (marker in cache_text and marker in live_text
 cache_methods = r"""
 # yagodka_deleted_snapshot_worker_v1
 .method public final captureDeletedSnapshot(Lapp/vkcat/next/domain/history/ReceivedMessageKey;[BJIJI)Z
-    .locals 11
+    .locals 13
+    move/from16 v11, p5
+    move/from16 v12, p8
     if-eqz p1, :reject
     if-eqz p2, :reject
     iget-boolean v0, p0, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->closed:Z
@@ -49,10 +51,10 @@ cache_methods = r"""
     if-lez v0, :reject
     const v1, 0x40000
     if-gt v0, v1, :reject
-    if-ltz p5, :reject
-    if-ltz p8, :reject
+    if-ltz v11, :reject
+    if-ltz v12, :reject
     const/16 v1, 0x40
-    if-gt p8, v1, :reject
+    if-gt v12, v1, :reject
 
     iget-object v1, p0, Lapp/vkcat/next/domain/history/ReceivedHistoryCache;->currentState:Lapp/vkcat/next/domain/history/HistoryCacheState;
     if-eqz v1, :reject
