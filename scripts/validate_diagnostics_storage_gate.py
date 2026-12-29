@@ -19,8 +19,8 @@ if len(methods) != 1:
 body = methods[0].group("body")
 
 call_re = re.compile(
-    r"(?m)^    invoke-static \\{[^}]+\\}, "
-    r"Lapp/vkcat/next/ui/StartupPresentationKt;->awaitingStartup\\([^\\n]+$"
+    r"(?m)^    invoke-static \{[^}]+\}, "
+    r"Lapp/vkcat/next/ui/StartupPresentationKt;->awaitingStartup\([^\n]+$"
 )
 calls = list(call_re.finditer(body))
 if len(calls) != 1:
