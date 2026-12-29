@@ -59,7 +59,7 @@ override_match = re.search(
     window,
 )
 label_match = re.search(r"(?m)^:yagodka_diagnostics_storage_gate_done\\s*$", window)
-if not override_match or not label_match or override_match.start() > label_match.start():
+if not override_match or not label_match or label_match.start() < override_match.start():
     raise SystemExit("Diagnostics bypass label is before the startup result override")
 after_marker = window[label_match.end():]
 if not re.match(r"\\s*if-eqz " + re.escape(result_reg) + r",", after_marker):
