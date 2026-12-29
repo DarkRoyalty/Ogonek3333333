@@ -76,9 +76,13 @@ helper = (
     ".end method\n"
 )
 updated = source[:method.start("body")] + new_body + source[method.end("body"):]
-class_end = updated.rfind(".end class")
-if class_end < 0:
-    raise SystemExit("MainActivity smali has no .end class marker")
-updated = updated[:class_end] + helper + updated[class_end:]
+if updated.count(".class ") != 1:
+    raise SystemExit("Expected exactly one top-level class declaration in MainActivity smali")
+if ".end class" in updated:
+    raise SystemExit("Unexpected .end class directive in Smali; refusing to append helper")
+# Smali methods are top-level members; the file ends after the final .end method.
+# Append the helper after the existing methods instead of searching for a Java-like
+# .end class directive (which Smali does not have).
+updated = updated.rstrip() + "\n" + helper.lstrip()
 path.write_text(updated, encoding="utf-8")
-print("Diagnostics route gate injected via a dedicated helper; no caller registers or .locals were changed.")
+print("Diagnostics route gate injected at the end of MainActivity smali; caller registers and .locals unchanged.")
