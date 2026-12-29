@@ -109,7 +109,7 @@ ui_smali = r""".class public final Lapp/vkcat/next/ui/DeletedMessageHistoryUi;
 
     new-instance v3, Lapp/vkcat/next/ui/DeletedMessageHistoryUi$Callback;
     invoke-direct {v3, p0, p1, p2, v2}, Lapp/vkcat/next/ui/DeletedMessageHistoryUi$Callback;-><init>(Lapp/vkcat/next/network/LiveReceivedHistory;Lapp/vkcat/next/ui/ChatHolder;Lapp/vkcat/next/domain/service/VkMessage;Lapp/vkcat/next/domain/history/MessageHistoryAccess;)V
-    invoke-virtual {p0, v0, v3}, Lapp/vkcat/next/network/LiveReceivedHistory;->history(Lapp/vkcat/next/domain/history/ReceivedMessageKey;Lkotlin/jvm/functions/Function1;)Z
+    # Keep the ReceivedMessageKey object in v4; v0 is the Boolean unavailable predicate.\n    invoke-virtual {p0, v4, v3}, Lapp/vkcat/next/network/LiveReceivedHistory;->history(Lapp/vkcat/next/domain/history/ReceivedMessageKey;Lkotlin/jvm/functions/Function1;)Z
 
     :return
     return-void
