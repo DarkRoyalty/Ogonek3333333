@@ -106,7 +106,7 @@ result_handler = """    .end annotation
 
     move-result-object v7
 
-    invoke-static/range {v3 .. v7}, Lapp/vkcat/next/yagodka/voice/VoiceStudioChatBridge;->sendToChat(Ljava/lang/Object;Ljava/io/File;J[I)Z
+    invoke-static {v3, v2, v5, v6, v7}, Lapp/vkcat/next/yagodka/voice/VoiceStudioChatBridge;->sendToChat(Ljava/lang/Object;Ljava/io/File;J[I)Z
 
     :voice_studio_return
     return-void
