@@ -344,22 +344,25 @@ class VoiceRecorder {
                 }
                 if (read == 0) continue
 
-                synchronized(pauseMonitor) {
+                val processRead = synchronized(pauseMonitor) {
                     if (paused || !recording) {
                         frameFill = 0
-                        continue
-                    }
-                    capturedSamples += read
-                    for (index in frameFill until frameFill + read) {
-                        currentAmplitude = maxOf(currentAmplitude, kotlin.math.abs(frameBuffer[index].toInt()))
-                    }
-                    frameFill += read
+                        false
+                    } else {
+                        capturedSamples += read
+                        for (index in frameFill until frameFill + read) {
+                            currentAmplitude = maxOf(currentAmplitude, kotlin.math.abs(frameBuffer[index].toInt()))
+                        }
+                        frameFill += read
 
-                    if (frameFill == FRAME_SAMPLES) {
-                        encodeFrame()
-                        frameFill = 0
+                        if (frameFill == FRAME_SAMPLES) {
+                            encodeFrame()
+                            frameFill = 0
+                        }
+                        true
                     }
                 }
+                if (!processRead) continue
             }
         } catch (error: Throwable) {
             if (recording) recordingFailure = error
