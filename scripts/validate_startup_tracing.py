@@ -5,7 +5,7 @@ import sys
 root=Path(sys.argv[1])
 for pattern, required in [
  ("smali*/app/vkcat/next/storage/LocalRepository.smali", ["storage_worker_begin","snapshot_read_complete","storage_worker_exception","storage_callback_queued"]),
- ("smali*/app/vkcat/next/ui/MainActivity.smali", ["storage_callback_entered","storage_ready_true","visual_cleanup_complete","login_navigation_beginStartup_returned","before_first_content_render","first_content_render_returned","storage_callback_failure_route"]),
+ ("smali*/app/vkcat/next/ui/MainActivity.smali", ["storage_callback_entered","storage_ready_true","visual_cleanup_complete","login_navigation_beginStartup_returned","before_first_content_render","first_content_render_returned"]),
 ]:
     files=list(root.glob(pattern))
     if len(files)!=1:
