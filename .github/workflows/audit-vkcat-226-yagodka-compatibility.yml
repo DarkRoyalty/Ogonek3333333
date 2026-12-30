@@ -1,0 +1,118 @@
+name: Audit VK CAT 2.2.6 compatibility with YAGODKA
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "VK CAT 2.2.6.apk"
+      - "tools/apktool.jar"
+      - "scripts/integrate_voice_studio.py"
+      - "scripts/patch_chat_voice_recording.py"
+      - "scripts/patch_chat_voice_studio.py"
+      - "scripts/validate_chat_voice_studio.py"
+      - "scripts/validate_voice_studio_chat_bridge.py"
+      - "scripts/integrate_yagodka_visual_theme.py"
+      - "scripts/patch_yagodka_visible_branding.py"
+      - ".github/workflows/audit-vkcat-226-yagodka-compatibility.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: yagodka-vkcat-226-compatibility-audit
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout YAGODKA NEXT repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Verify and decode VK CAT 2.2.6
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="VK CAT 2.2.6.apk"
+          test -s "$APK"
+          test -s tools/apktool.jar
+          mkdir -p audit/report
+          sha256sum "$APK" | tee audit/report/base-sha256.txt
+          stat -c 'APK size: %s bytes' "$APK" | tee audit/report/base-size.txt
+          java -jar tools/apktool.jar --version | tee audit/report/apktool-version.txt
+          java -jar tools/apktool.jar d -f "$APK" -o audit/decoded > audit/report/apktool.log 2>&1
+          python - <<'PY'
+          import pathlib, re, zipfile, xml.etree.ElementTree as ET
+          apk = pathlib.Path("VK CAT 2.2.6.apk")
+          report = pathlib.Path("audit/report")
+          with zipfile.ZipFile(apk) as archive:
+              bad = archive.testzip()
+              if bad:
+                  raise SystemExit(f"APK archive integrity failure: {bad}")
+              names = archive.namelist()
+              dex = sorted(n for n in names if re.fullmatch(r"classes(\\d*)\\.dex", n))
+              native = sorted(n for n in names if n.startswith("lib/") and n.endswith(".so"))
+              (report / "archive-inventory.txt").write_text(
+                  "ZIP integrity: OK\\n"
+                  f"APK bytes: {apk.stat().st_size}\\n"
+                  f"DEX files ({len(dex)}):\\n" + "\\n".join(dex) + "\\n"
+                  f"Native libraries ({len(native)}):\\n" + "\\n".join(native) + "\\n",
+                  encoding="utf-8",
+              )
+          manifest = pathlib.Path("audit/decoded/AndroidManifest.xml")
+          root = ET.parse(manifest).getroot()
+          android = "{http://schemas.android.com/apk/res/android}"
+          summary = [
+              f"Package: {root.attrib.get('package', 'unknown')}",
+              f"Version code: {root.attrib.get(android + 'versionCode', 'unknown')}",
+              f"Version name: {root.attrib.get(android + 'versionName', 'unknown')}",
+          ]
+          for key in ("minSdkVersion", "targetSdkVersion"):
+              sdk = root.find("uses-sdk")
+              summary.append(f"{key}: {sdk.attrib.get(android + key, 'unspecified') if sdk is not None else 'unspecified'}")
+          (report / "manifest-summary.txt").write_text("\\n".join(summary) + "\\n", encoding="utf-8")
+          print("\\n".join(summary))
+          print((report / "archive-inventory.txt").read_text())
+          PY
+
+      - name: Test Voice Studio and voice-message integration against 2.2.6
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/integrate_voice_studio.py audit/decoded
+          python scripts/patch_chat_voice_recording.py audit/decoded
+          python scripts/patch_chat_voice_studio.py audit/decoded
+          python scripts/validate_chat_voice_studio.py audit/decoded
+          python scripts/validate_voice_studio_chat_bridge.py audit/decoded
+          {
+            echo "Voice Studio integration patches: PASS"
+            echo "Chat microphone bridge validation: PASS"
+            echo "Voice Studio composer handoff validation: PASS"
+          } | tee audit/report/voice-integration.txt
+
+      - name: Test YAGODKA visual identity on 2.2.6
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/integrate_yagodka_visual_theme.py audit/decoded
+          python scripts/patch_yagodka_visible_branding.py audit/decoded
+          grep -R -n -E 'YAGODKA NEXT|Yagodka NEXT' audit/decoded/res/values* audit/decoded/smali* > audit/report/branding-check.txt || true
+          test -s audit/report/branding-check.txt
+          echo "YAGODKA theme and visible branding patches: PASS" | tee audit/report/branding-status.txt
+
+      - name: Publish compatibility report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vkcat-2.2.6-yagodka-compatibility-audit
+          path: audit/report/
+          if-no-files-found: warn
+          retention-days: 14
