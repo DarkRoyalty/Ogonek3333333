@@ -594,6 +594,10 @@ class VoiceStudioActivity : Activity() {
 
     private fun onPausePressed() {
         if (!recording) return
+        if (recorder.isSystemInterrupted) {
+            status.text = "Микрофон временно занят системой; запись продолжится автоматически"
+            return
+        }
         try {
             if (paused) {
                 recorder.resume()
