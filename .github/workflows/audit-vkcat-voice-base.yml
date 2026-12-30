@@ -43,7 +43,7 @@ jobs:
           java -jar "$APKTOOL" d -f "$APK" -o report/decoded > report/apktool.log 2>&1
           python - <<'PY'
           import zipfile, pathlib, re, xml.etree.ElementTree as ET
-          apk = pathlib.Path("base/VK CAT 2.2.4-test.apk")
+          apk = pathlib.Path("base/VK CAT 2.2.6.apk")
           out = pathlib.Path("report")
           with zipfile.ZipFile(apk) as z:
               bad = z.testzip()
