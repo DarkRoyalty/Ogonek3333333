@@ -39,6 +39,8 @@ on:
       - "scripts/validate_startup_tracing.py"
       - "scripts/patch_remove_entry_loading.py"
       - "scripts/validate_remove_entry_loading.py"
+      - "scripts/patch_session_store_directory_sync.py"
+      - "scripts/validate_session_store_directory_sync.py"
       - "scripts/patch_purge_deleted_message_data.py"
       - "scripts/validate_purge_deleted_message_data.py"
       - "scripts/migrate_android_package_identity.py"
@@ -210,9 +212,9 @@ jobs:
           matches = [i for i in range(start + 1, end) if re.match(r"^\s+versionCode:", lines[i])]
           if len(matches) != 1:
               raise SystemExit(f"Expected one versionCode in versionInfo, found {len(matches)}")
-          lines[matches[0]] = "  versionCode: 16"
+          lines[matches[0]] = "  versionCode: 17"
           metadata.write_text("\n".join(lines) + "\n", encoding="utf-8")
-          print("Patched apktool.yml versionCode to 16.")
+          print("Patched apktool.yml versionCode to 17.")
           PY
           mkdir -p work/decoded/assets/licenses
           cp voice-studio-native/third_party/WEBRTC-APM-LICENSE.txt work/decoded/assets/licenses/WEBRTC-APM-LICENSE.txt
@@ -254,6 +256,8 @@ jobs:
           python scripts/validate_diagnostics_storage_gate.py work/decoded
           python scripts/patch_remove_entry_loading.py work/decoded
           python scripts/validate_remove_entry_loading.py work/decoded
+          python scripts/patch_session_store_directory_sync.py work/decoded
+          python scripts/validate_session_store_directory_sync.py work/decoded
           # VK authorization classes and client configuration are intentionally left untouched.
           python scripts/patch_purge_deleted_message_data.py work/decoded
           python scripts/validate_purge_deleted_message_data.py work/decoded
@@ -434,7 +438,7 @@ jobs:
           test -n "$FINAL_VERSION_CODE" || { echo "::error::Could not read final APK versionCode."; exit 1; }
           echo "Base APK versionCode: $BASE_VERSION_CODE"
           echo "Final APK versionCode: $FINAL_VERSION_CODE"
-          test "$FINAL_VERSION_CODE" = "16" || { echo "::error::Expected YAGODKA NEXT versionCode 16."; exit 1; }
+          test "$FINAL_VERSION_CODE" = "17" || { echo "::error::Expected YAGODKA NEXT versionCode 17."; exit 1; }
           if (( FINAL_VERSION_CODE <= BASE_VERSION_CODE )); then
             echo "::error::Final APK versionCode must be greater than the actual base APK versionCode."
             exit 1
