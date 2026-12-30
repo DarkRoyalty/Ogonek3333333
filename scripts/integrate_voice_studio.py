@@ -29,10 +29,25 @@ if app is None:
     raise SystemExit("AndroidManifest.xml has no application element")
 
 permissions = {node.get(android + "name") for node in manifest.findall("uses-permission")}
+for permission in (
+    "android.permission.FOREGROUND_SERVICE",
+    "android.permission.FOREGROUND_SERVICE_MICROPHONE",
+    "android.permission.WAKE_LOCK",
+):
+    if permission not in permissions:
+        ET.SubElement(manifest, "uses-permission", {android + "name": permission})
 if "android.permission.RECORD_AUDIO" not in permissions:
     ET.SubElement(manifest, "uses-permission", {android + "name": "android.permission.RECORD_AUDIO"})
 
 activity_name = "app.vkcat.next.yagodka.voice.VoiceStudioActivity"
+service_name = "app.vkcat.next.yagodka.voice.VoiceRecordingKeepAliveService"
+if not any(node.get(android + "name") == service_name for node in app.findall("service")):
+    ET.SubElement(app, "service", {
+        android + "name": service_name,
+        android + "exported": "false",
+        android + "foregroundServiceType": "microphone",
+    })
+
 if not any(node.get(android + "name") == activity_name for node in app.findall("activity")):
     ET.SubElement(app, "activity", {
         android + "name": activity_name,
