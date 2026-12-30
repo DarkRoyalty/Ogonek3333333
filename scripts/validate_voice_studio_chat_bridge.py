@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Validate the reflection contract between Voice Studio and the host chat composer."""
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1])
+bridge = Path("voice-studio-native/voice-studio/src/main/java/app/vkcat/next/yagodka/voice/VoiceStudioChatBridge.kt")
+if not bridge.is_file():
+    raise SystemExit(f"Voice Studio chat bridge source not found: {bridge}")
+source = bridge.read_text(encoding="utf-8")
+
+required_source = [
+    'page.javaClass.getDeclaredMethod(\n                "recordedFile"',
+    '.apply { isAccessible = true }',
+    'field(page, "host")',
+    'field(page, "peer")',
+    'field(page, "recorderScope")',
+    'getMethod("getPeer")',
+    'getMethod("getOwner")',
+]
+missing = [item for item in required_source if item not in source]
+if missing:
+    raise SystemExit("Voice Studio chat bridge reflection contract is incomplete: " + repr(missing))
+if 'page.javaClass.getMethod(\n                "recordedFile"' in source:
+    raise SystemExit("recordedFile is private; public-only getMethod() must not be used")
+
+def one_smali(relative: str) -> str:
+    matches = list(root.glob(f"smali*/{relative}"))
+    if len(matches) != 1:
+        raise SystemExit(f"Expected exactly one {relative}, found {len(matches)}")
+    return matches[0].read_text(encoding="utf-8")
+
+chat = one_smali("app/vkcat/next/ui/LiveConversationPage.smali")
+checks = [
+    (".field private final host:Lapp/vkcat/next/ui/MainActivity;", "LiveConversationPage.host field"),
+    (".field private final peer:J", "LiveConversationPage.peer field"),
+    (".field private recorderScope:Lapp/vkcat/next/domain/mediaupload/RecordedUploadScope;", "LiveConversationPage.recorderScope field"),
+    (".method private final recordedFile(Lapp/vkcat/next/domain/recording/RecordingScope;Lapp/vkcat/next/domain/recording/RecordedMedia;Lkotlin/jvm/functions/Function1;)Lapp/vkcat/next/domain/recording/RecordingSendLease;", "private recordedFile method signature"),
+]
+for marker, label in checks:
+    if marker not in chat:
+        raise SystemExit(f"Host APK is incompatible with Voice Studio bridge: missing {label}")
+
+scope = one_smali("app/vkcat/next/domain/mediaupload/RecordedUploadScope.smali")
+for marker in [".method public final getPeer()J", ".method public final getOwner()Ljava/lang/String;"]:
+    if marker not in scope:
+        raise SystemExit(f"Host APK is missing upload-scope accessor: {marker}")
+
+recording_scope = one_smali("app/vkcat/next/domain/recording/RecordingScope.smali")
+if ".method public constructor <init>(Ljava/lang/String;J)V" not in recording_scope:
+    raise SystemExit("Host APK RecordingScope constructor does not match Voice Studio bridge")
+
+media = one_smali("app/vkcat/next/domain/recording/RecordedMedia.smali")
+if ".method public constructor <init>(Lapp/vkcat/next/domain/recording/RecordingKind;Ljava/io/File;Ljava/lang/String;JLjava/lang/String;Ljava/util/List;)V" not in media:
+    raise SystemExit("Host APK RecordedMedia constructor does not match Voice Studio bridge")
+
+kind = one_smali("app/vkcat/next/domain/recording/RecordingKind.smali")
+if "MIC" not in kind:
+    raise SystemExit("Host APK RecordingKind does not expose MIC")
+
+print("Voice Studio chat bridge verified: private recordedFile lookup, accessible invocation, host fields, scope accessors and media constructors all match the APK.")
