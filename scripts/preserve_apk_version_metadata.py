@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""Preserve version metadata from the untouched base APK during apktool rebuilds."""
+"""Preserve the base APK version name and ensure YAGODKA can update prior installs."""
 from pathlib import Path
 import re
 import subprocess
 import sys
+
+MIN_YAGODKA_VERSION_CODE = 13
+
 
 def main() -> int:
     if len(sys.argv) != 4:
@@ -19,7 +22,8 @@ def main() -> int:
     package = re.search(r"^package:.*?versionCode='([^']+)'.*?versionName='([^']*)'", output, re.M)
     if not package:
         raise SystemExit("could not read versionCode/versionName from untouched base APK")
-    version_code, version_name = package.groups()
+    base_version_code, version_name = package.groups()
+    version_code = str(max(int(base_version_code), MIN_YAGODKA_VERSION_CODE))
 
     source = yml.read_text(encoding="utf-8")
     match = re.search(r"(?m)^versionInfo:\s*\n((?:[ \t]+.*\n|\n)*)", source)
@@ -36,8 +40,15 @@ def main() -> int:
     check = re.search(r"(?m)^versionInfo:\s*\n((?:[ \t]+.*\n|\n)*)", source)
     if not check or not re.search(rf"(?m)^\s+versionCode:\s*{re.escape(version_code)}\s*$", check.group(1)):
         raise SystemExit("versionCode verification failed after apktool.yml update")
-    print(f"Preserved original APK version metadata: versionCode={version_code}, versionName={version_name}")
+    if not re.search(rf"(?m)^\s+versionName:\s*{re.escape(repr(version_name))}\s*$", check.group(1)):
+        raise SystemExit("versionName verification failed after apktool.yml update")
+    print(
+        f"Applied YAGODKA update versionCode={version_code} "
+        f"(base={base_version_code}, minimum={MIN_YAGODKA_VERSION_CODE}); "
+        f"preserved versionName={version_name}"
+    )
     return 0
+
 
 if __name__ == "__main__":
     raise SystemExit(main())
