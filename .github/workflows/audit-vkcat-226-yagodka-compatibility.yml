@@ -11,6 +11,7 @@ on:
       - "voice-studio-native/voice-studio/src/**"
       - "scripts/patch_chat_voice_recording.py"
       - "scripts/patch_chat_voice_studio.py"
+      - "scripts/patch_login_action_buttons.py"
       - "scripts/validate_chat_voice_studio.py"
       - "scripts/validate_voice_studio_chat_bridge.py"
       - "scripts/integrate_yagodka_visual_theme.py"
@@ -90,6 +91,7 @@ jobs:
         run: |
           set -euo pipefail
           python scripts/integrate_voice_studio.py audit/decoded
+          python scripts/patch_login_action_buttons.py audit/decoded
           python scripts/patch_chat_voice_recording.py audit/decoded
           python scripts/audit_vkcat_226_activity_result.py audit/decoded | tee audit/report/activity-result-entrypoints.txt
           python scripts/patch_chat_voice_studio.py audit/decoded
@@ -123,6 +125,9 @@ jobs:
           voice = Path("scripts/integrate_voice_studio.py").read_text(encoding="utf-8")
           build = Path(".github/workflows/build-vkcat-yagodka-voice.yml").read_text(encoding="utf-8")
           version_preserver = Path("scripts/preserve_apk_version_metadata.py").read_text(encoding="utf-8")
+          login_patch = Path("scripts/patch_login_action_buttons.py").read_text(encoding="utf-8")
+          recorder = Path("voice-studio-native/voice-studio/src/main/java/app/vkcat/next/yagodka/voice/VoiceRecorder.kt").read_text(encoding="utf-8")
+          chat_bridge = Path("voice-studio-native/voice-studio/src/main/java/app/vkcat/next/yagodka/voice/VoiceStudioRecordingBridge.kt").read_text(encoding="utf-8")
           activity = Path("voice-studio-native/voice-studio/src/main/java/app/vkcat/next/yagodka/voice/VoiceStudioActivity.kt").read_text(encoding="utf-8")
           service = Path("voice-studio-native/voice-studio/src/main/java/app/vkcat/next/yagodka/voice/VoiceRecordingKeepAliveService.kt").read_text(encoding="utf-8")
 
@@ -150,6 +155,18 @@ jobs:
           if 'startForeground(' not in service or 'PARTIAL_WAKE_LOCK' not in service:
               raise SystemExit("Voice Studio background-capture service is missing foreground/wake-lock handling")
           print("Build workflow enforces max(base versionCode, 19) and preserves original versionName.")
+          if "SettingsKitKt.smali" not in login_patch or "UiKit$ExternalSyntheticLambda2" not in login_patch:
+              raise SystemExit("Login action touch patch must target only the shared UI helper and its existing click listener")
+          if "NativeLoginScreen" in login_patch or "OAuth" in login_patch or "token" in login_patch.lower():
+              raise SystemExit("Login action touch patch must not inspect or modify authorization code")
+          if "capture.stop()" not in recorder or "pauseMonitor.wait()" not in recorder:
+              raise SystemExit("VoiceRecorder must stop microphone capture during pause and wait for explicit resume")
+          if "registerSystemInterruptionCallback" not in recorder or "isClientSilenced" not in recorder:
+              raise SystemExit("VoiceRecorder must handle Android microphone silencing/interruption callbacks")
+          if "keepOriginalPreview = false" not in chat_bridge or "@Synchronized" not in chat_bridge:
+              raise SystemExit("Chat recording bridge must avoid duplicate A/B files and serialize capture starts")
+          if "chat_recovered_" not in chat_bridge:
+              raise SystemExit("Chat bridge must preserve finalized recordings if composer handoff fails")
           print("Original version metadata is restored before apktool rebuild.")
           print("Voice Studio microphone capture has foreground-service and bounded wake-lock support.")
           print("Audited scope: YAGODKA branding, Voice Studio, and voice-message bridge only.")
