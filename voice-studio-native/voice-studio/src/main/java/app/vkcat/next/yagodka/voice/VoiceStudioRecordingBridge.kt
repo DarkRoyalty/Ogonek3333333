@@ -217,7 +217,7 @@ object VoiceStudioRecordingBridge {
                 val current = field(adapter, "generation").get(adapter) as AtomicLong
                 if (capture.cancelled.get() || current.get() != generation) {
                     (capture.finalizedFile ?: capture.file).delete()
-                    receive.invoke(null)
+                    runCatching { receive.invoke(null) }
                 } else {
                     val delivered = runCatching { receive.invoke(result) }
                     if (delivered.isFailure && result != null) {
