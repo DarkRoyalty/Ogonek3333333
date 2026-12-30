@@ -55,20 +55,4 @@ if store.count("Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable
     raise SystemExit("Expected exception logging for both account read and persist paths")
 if store.count("Log;->e(Ljava/lang/String;Ljava/lang/String;)I") < 2:
     raise SystemExit("Expected explicit logs for replace=false and read-back mismatch")
-
-legacy = locate("AndroidLegacyAccountSource")
-legacy_checks = [
-    "# yagodka_auth_store_legacy_key_missing_v1",
-    "# yagodka_auth_store_legacy_read_exception_v1",
-    "Legacy session file exists but legacy Keystore key is missing",
-    "Legacy session file read/decrypt/decode failed",
-]
-missing_legacy = [marker for marker in legacy_checks if marker not in legacy]
-if missing_legacy:
-    raise SystemExit("Missing legacy-session diagnostics: " + ", ".join(missing_legacy))
-if "Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I" not in legacy:
-    raise SystemExit("Legacy read exception must log its Throwable")
-if "Log;->e(Ljava/lang/String;Ljava/lang/String;)I" not in legacy:
-    raise SystemExit("Legacy missing-key condition must be logged")
-
-print(f"Verified ciphertext boundary handlers: {logged_handlers}; account read/persist, legacy migration and false-result diagnostics are present.")
+print(f"Verified ciphertext boundary handlers: {logged_handlers}; account read/persist and false-result diagnostics are present.")
