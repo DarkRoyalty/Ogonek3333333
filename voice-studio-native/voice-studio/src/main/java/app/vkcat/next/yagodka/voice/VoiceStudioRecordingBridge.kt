@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.widget.Toast
 import java.io.File
 import java.lang.reflect.Field
 import java.util.WeakHashMap
@@ -36,6 +37,7 @@ object VoiceStudioRecordingBridge {
     )
 
     @JvmStatic
+    @Synchronized
     fun start(
         adapter: Any,
         generation: Long,
@@ -45,7 +47,8 @@ object VoiceStudioRecordingBridge {
     ) {
         val currentGeneration = field(adapter, "generation").get(adapter) as AtomicLong
         if (currentGeneration.get() != generation) return
-        cancel(adapter)
+        // A second touch must not silently cancel and replace an active capture.
+        if (synchronized(lock) { active.containsKey(adapter) }) return
 
         val context = field(adapter, "context").get(adapter) as Context
         val files = field(adapter, "files").get(adapter)
@@ -90,7 +93,7 @@ object VoiceStudioRecordingBridge {
         )
         val recorder = VoiceRecorder()
         try {
-            recorder.start(file, profile, config, context, keepOriginalPreview = true)
+            recorder.start(file, profile, config, context, keepOriginalPreview = false)
             field(adapter, "output").set(adapter, file)
             field(adapter, "recording").setBoolean(adapter, true)
             val capture = Capture(recorder, file, generation, limitReached)
@@ -177,7 +180,29 @@ object VoiceStudioRecordingBridge {
                     updateWaveform(adapter, amplitudes)
                 }
             } catch (_: Throwable) {
-                if (capture.finalizedFile == null) capture.file.delete()
+                val finalized = capture.finalizedFile
+                if (finalized == null) {
+                    capture.file.delete()
+                } else {
+                    // A completed recording must remain recoverable even if the
+                    // host composer rejects its RecordedMedia constructor.
+                    runCatching {
+                        val context = field(adapter, "context").get(adapter) as Context
+                        val recoveryDir = File(context.filesDir, "voice-studio").apply { mkdirs() }
+                        val recovery = File(
+                            recoveryDir,
+                            "chat_recovered_${System.currentTimeMillis()}.ogg",
+                        )
+                        finalized.copyTo(recovery, overwrite = false)
+                        main.post {
+                            Toast.makeText(
+                                context,
+                                "Запись сохранена в Voice Studio: ${recovery.name}",
+                                Toast.LENGTH_LONG,
+                            ).show()
+                        }
+                    }
+                }
                 media = null
             } finally {
                 field(adapter, "output").set(adapter, null)
@@ -197,6 +222,7 @@ object VoiceStudioRecordingBridge {
     }
 
     @JvmStatic
+    @Synchronized
     fun cancel(adapter: Any) {
         val capture = synchronized(lock) { active.remove(adapter) } ?: return
         capture.cancelled.set(true)
