@@ -1,12 +1,12 @@
-name: Audit VK CAT base for Voice Studio
+name: Audit VK CAT 2.2.6 base for Voice Studio
 
 on:
   push:
     branches: [main]
     paths:
       - ".github/workflows/audit-vkcat-voice-base.yml"
-      - "apktool.jar"
-      - "VK CAT 2.2.4-test.apk"
+      - "tools/apktool.jar"
+      - "VK CAT 2.2.6.apk"
   workflow_dispatch:
 
 permissions:
@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Checkout VK CAT and Apktool
+      - name: Checkout VK CAT 2.2.6 and pinned Apktool
         uses: actions/checkout@v4
         with:
           path: base
@@ -32,8 +32,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          APK="base/VK CAT 2.2.4-test.apk"
-          APKTOOL="base/apktool.jar"
+          APK="base/VK CAT 2.2.6.apk"
+          APKTOOL="base/tools/apktool.jar"
           test -s "$APK"
           test -s "$APKTOOL"
           mkdir -p report
