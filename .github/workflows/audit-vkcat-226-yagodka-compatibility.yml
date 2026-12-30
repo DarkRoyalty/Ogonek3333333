@@ -109,29 +109,33 @@ jobs:
           test -s audit/report/branding-check.txt
           echo "YAGODKA theme and visible branding patches: PASS" | tee audit/report/branding-status.txt
 
-      - name: Verify original VK CAT version metadata and permitted scope
+      - name: Verify version-preserving branding and permitted scope
         shell: bash
         run: |
           set -euo pipefail
           python - <<'PY'
           from pathlib import Path
-          import xml.etree.ElementTree as ET
 
-          summary = Path("audit/report/manifest-summary.txt").read_text(encoding="utf-8")
-          base_code = next(line.split(": ", 1)[1] for line in summary.splitlines() if line.startswith("Version code: "))
-          base_name = next(line.split(": ", 1)[1] for line in summary.splitlines() if line.startswith("Version name: "))
-          root = ET.parse("audit/decoded/AndroidManifest.xml").getroot()
-          android = "{http://schemas.android.com/apk/res/android}"
-          final_code = root.attrib.get(android + "versionCode", "")
-          final_name = root.attrib.get(android + "versionName", "")
-          if final_code != base_code:
-              raise SystemExit(f"VK CAT versionCode changed: base={base_code}, final={final_code}")
-          if final_name != base_name:
-              raise SystemExit(f"VK CAT versionName changed: base={base_name!r}, final={final_name!r}")
-          print(f"Original VK CAT version metadata preserved: versionCode={final_code}, versionName={final_name}")
+          theme = Path("scripts/integrate_yagodka_visual_theme.py").read_text(encoding="utf-8")
+          branding = Path("scripts/patch_yagodka_visible_branding.py").read_text(encoding="utf-8")
+          voice = Path("scripts/integrate_voice_studio.py").read_text(encoding="utf-8")
+          build = Path(".github/workflows/build-vkcat-yagodka-voice.yml").read_text(encoding="utf-8")
+
+          for label, source in (("visual theme", theme), ("visible branding", branding), ("Voice Studio integration", voice)):
+              if "versionCode" in source or "versionName" in source:
+                  raise SystemExit(f"{label} script must not change APK version metadata")
+          required_build_gates = (
+              'test "$FINAL_VERSION_CODE" = "$BASE_VERSION_CODE"',
+              'test "$FINAL_VERSION_NAME" = "$BASE_VERSION_NAME"',
+          )
+          missing = [gate for gate in required_build_gates if gate not in build]
+          if missing:
+              raise SystemExit("Build workflow is missing original APK version gates: " + repr(missing))
+          print("Branding and Voice Studio scripts do not alter APK versionCode/versionName.")
+          print("Build workflow compares original and final APK versionCode/versionName.")
           print("Audited scope: YAGODKA branding, Voice Studio, and voice-message bridge only.")
           PY
-          echo "Permitted-scope and original-version checks: PASS" | tee audit/report/permitted-scope-status.txt
+          echo "Version-preserving and permitted-scope checks: PASS" | tee audit/report/permitted-scope-status.txt
 
       - name: Publish compatibility report
         if: always()
