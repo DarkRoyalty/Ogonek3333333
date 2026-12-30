@@ -11,6 +11,11 @@ source = matches[0].read_text(encoding="utf-8")
 helper = ".method private static logStorageFailure(Ljava/lang/Throwable;)V"
 if helper not in source:
     raise SystemExit("Missing logStorageFailure helper")
+helper_start = source.find(helper)
+helper_end = source.find(".end method", helper_start)
+helper_body = source[helper_start:helper_end]
+if "Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I" not in helper_body:
+    raise SystemExit("logStorageFailure must use the three-argument Log.e(String, String, Throwable) overload")
 signature = ".method public replace([B)Z"
 start = source.find(signature)
 end = source.find(".end method", start)
