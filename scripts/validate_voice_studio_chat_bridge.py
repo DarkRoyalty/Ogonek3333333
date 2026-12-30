@@ -17,6 +17,8 @@ required_source = [
     'field(page, "recorderScope")',
     "waveform: IntArray?",
     "waveform?.take(512)",
+    "ContextCompat.startForegroundService(context, serviceIntent)",
+    "stopService(serviceIntent)",
     'getMethod("getPeer")',
     'getMethod("getOwner")',
 ]
