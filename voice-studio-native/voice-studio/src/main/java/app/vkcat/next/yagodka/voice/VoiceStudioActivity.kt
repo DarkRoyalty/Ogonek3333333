@@ -595,7 +595,9 @@ class VoiceStudioActivity : Activity() {
                 timer.text = "00:00"
                 result.onSuccess {
                     currentFile = it
-                    waveformView.setPeaks(recorder.waveformPeaks)
+                    val peaks = recorder.waveformPeaks
+                    persistWaveform(it, peaks)
+                    waveformView.setPeaks(peaks)
                     status.text = if (recorder.lastStopRecoveredOriginal) {
                         "Обработка не завершилась — исходная запись сохранена без DSP"
                     } else {
@@ -620,6 +622,10 @@ class VoiceStudioActivity : Activity() {
             it.isFile && it.name.endsWith(".ab-original.ogg") &&
                 it.name.removeSuffix(".ab-original.ogg") !in primaryNames
         }?.forEach { runCatching { it.delete() } }
+        folder.listFiles()?.filter {
+            it.isFile && it.name.endsWith(".waveform") &&
+                it.name.removeSuffix(".waveform") !in primaryNames
+        }?.forEach { runCatching { it.delete() } }
         if (files.isEmpty()) {
             filesList.addView(label("Пока нет записей", 13f, false, C_MUTED))
             return
@@ -642,6 +648,7 @@ class VoiceStudioActivity : Activity() {
                 if (file == currentFile && recording) return@button
                 if (file.delete()) {
                     originalPreviewFor(file)?.delete()
+                    waveformSidecar(file).delete()
                     if (currentFile == file) currentFile = null
                     status.text = "Запись удалена"
                     refreshFiles()
@@ -683,6 +690,25 @@ class VoiceStudioActivity : Activity() {
 
     private fun originalPreviewFor(file: File): File? =
         File(folder, "${file.nameWithoutExtension}.ab-original.ogg").takeIf { it.exists() }
+
+    private fun waveformSidecar(file: File) =
+        File(folder, "${file.nameWithoutExtension}.waveform")
+
+    private fun persistWaveform(file: File, peaks: List<Int>) {
+        if (peaks.isEmpty()) return
+        runCatching {
+            waveformSidecar(file).writeText(peaks.joinToString(","))
+        }
+    }
+
+    private fun loadWaveform(file: File): IntArray =
+        runCatching {
+            waveformSidecar(file).readText()
+                .split(',')
+                .mapNotNull { it.trim().toIntOrNull()?.coerceIn(0, 32_768) }
+                .take(512)
+                .toIntArray()
+        }.getOrDefault(intArrayOf())
 
     private fun saveCustomPreset() {
         val input = EditText(this).apply {
@@ -764,6 +790,7 @@ class VoiceStudioActivity : Activity() {
         val result = Intent().apply {
             putExtra(EXTRA_VOICE_RESULT_FILE, file.absolutePath)
             putExtra(EXTRA_VOICE_DURATION_MS, durationMs)
+            putExtra(EXTRA_VOICE_WAVEFORM, loadWaveform(file))
         }
         setResult(RESULT_OK, result)
         finish()
@@ -819,6 +846,7 @@ class VoiceStudioActivity : Activity() {
         const val EXTRA_VOICE_TARGET_PEER = "app.vkcat.next.yagodka.extra.VOICE_TARGET_PEER"
         const val EXTRA_VOICE_RESULT_FILE = "app.vkcat.next.yagodka.extra.VOICE_RESULT_FILE"
         const val EXTRA_VOICE_DURATION_MS = "app.vkcat.next.yagodka.extra.VOICE_DURATION_MS"
+        const val EXTRA_VOICE_WAVEFORM = "app.vkcat.next.yagodka.extra.VOICE_WAVEFORM"
         const val PREFS = "yagodka_voice_studio"
         const val C_BG = 0xFF0E0810.toInt()
         const val C_SURFACE = 0xFF1A101D.toInt()
