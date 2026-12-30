@@ -19,6 +19,8 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.content.Context
+import androidx.core.content.ContextCompat
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -518,6 +520,10 @@ class VoiceStudioActivity : Activity() {
         )
         val file = File(folder, "voice_${System.currentTimeMillis()}.ogg")
         try {
+            ContextCompat.startForegroundService(
+                this,
+                Intent(this, VoiceRecordingKeepAliveService::class.java).setAction(VoiceRecordingKeepAliveService.ACTION_START),
+            )
             recorder.start(file, selected, config, this, keepOriginalPreview = true)
             currentFile = file
             recording = true
@@ -530,6 +536,7 @@ class VoiceStudioActivity : Activity() {
             status.text = "Запись идёт · ${selected.name} · ${kbps} kbps\n${recorder.processingSummary}"
             handler.post(ticker)
         } catch (error: Throwable) {
+            stopService(Intent(this, VoiceRecordingKeepAliveService::class.java))
             status.text = "Не удалось начать запись: ${error.message ?: "ошибка"}"
         }
     }
@@ -566,6 +573,7 @@ class VoiceStudioActivity : Activity() {
         Thread {
             val result = runCatching { recorder.stop() }
             runOnUiThread {
+                stopService(Intent(this, VoiceRecordingKeepAliveService::class.java))
                 recordButton.isEnabled = true
                 recordButton.text = "●  Запись"
                 pauseButton.text = "Пауза"
@@ -774,7 +782,11 @@ class VoiceStudioActivity : Activity() {
             recording = false
             paused = false
             Thread({
-                runCatching { recorder.stop() }
+                try {
+                    runCatching { recorder.stop() }
+                } finally {
+                    stopService(Intent(this, VoiceRecordingKeepAliveService::class.java))
+                }
             }, "Yagodka-Voice-Finalize-OnDestroy").start()
         }
         super.onDestroy()
