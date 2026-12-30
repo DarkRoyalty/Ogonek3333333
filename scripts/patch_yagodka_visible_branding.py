@@ -26,7 +26,7 @@ for smali_dir in sorted(root.glob("smali*")):
                 continue
             def replace_literal(match):
                 nonlocal_dummy = match.group(1)
-                return '"' + brand_pattern.sub("Yagodka NEXT", nonlocal_dummy) + '"'
+                return '"' + brand_pattern.sub("YAGODKA NEXT", nonlocal_dummy) + '"'
             updated = re.sub(r'"([^"\\]*(?:\\.[^"\\]*)*)"', replace_literal, line)
             if updated != line:
                 smali_replacements += 1
@@ -41,7 +41,7 @@ for path in sorted((root / "res").glob("values*/strings.xml")):
     changed = False
     for node in tree.getroot().findall("string"):
         if node.text and brand_pattern.search(node.text):
-            node.text = brand_pattern.sub("Yagodka NEXT", node.text)
+            node.text = brand_pattern.sub("YAGODKA NEXT", node.text)
             resource_replacements += 1
             changed = True
     if changed:
@@ -55,7 +55,7 @@ for smali_dir in sorted(root.glob("smali*")):
     if smali_dir.is_dir():
         for path in smali_dir.rglob("*.smali"):
             for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-                if re.match(r"^\\s*const-string(?:/jumbo)?\\s+", line) and brand_pattern.search(line):
+                if re.match(r"^\s*const-string(?:/jumbo)?\s+", line) and brand_pattern.search(line):
                     raise SystemExit(f"Legacy visible brand remains: {path}:{number}: {line}")
 for path in sorted((root / "res").glob("values*/strings.xml")):
     tree = ET.parse(path)
