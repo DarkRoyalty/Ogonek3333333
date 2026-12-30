@@ -328,7 +328,10 @@ jobs:
           test -n "$FINAL_VERSION_CODE" || { echo "::error::Could not read final APK versionCode."; exit 1; }
           echo "Base APK versionCode: $BASE_VERSION_CODE"
           echo "Final APK versionCode: $FINAL_VERSION_CODE"
-          test "$FINAL_VERSION_CODE" = "$BASE_VERSION_CODE" || { echo "::error::VK CAT 2.2.6 versionCode must remain unchanged."; exit 1; }
+          EXPECTED_VERSION_CODE="$BASE_VERSION_CODE"
+          if [ "$EXPECTED_VERSION_CODE" -lt 13 ]; then EXPECTED_VERSION_CODE=13; fi
+          echo "Expected YAGODKA update versionCode: $EXPECTED_VERSION_CODE"
+          test "$FINAL_VERSION_CODE" = "$EXPECTED_VERSION_CODE" || { echo "::error::Final APK versionCode must equal max(base versionCode, 13)."; exit 1; }
           BASE_VERSION_NAME="$(sed -n "s/^package:.*versionName='\\([^']*\\)'.*/\\1/p" work/report/base-badging.txt | head -n 1)"
           FINAL_VERSION_NAME="$(sed -n "s/^package:.*versionName='\\([^']*\\)'.*/\\1/p" work/report/final-badging.txt | head -n 1)"
           test -n "$BASE_VERSION_NAME" || { echo "::error::Could not read base APK versionName."; exit 1; }
