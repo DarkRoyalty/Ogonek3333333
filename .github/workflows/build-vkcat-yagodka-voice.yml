@@ -1,4 +1,4 @@
-name: YAGODKA NEXT — Full VK Client + Voice Studio
+name: YAGODKA NEXT — VK CAT 2.2.6 branding + Voice Studio
 
 on:
   push:
@@ -13,36 +13,7 @@ on:
       - "scripts/validate_voice_studio_chat_bridge.py"
       - "scripts/integrate_yagodka_visual_theme.py"
       - "scripts/patch_yagodka_visible_branding.py"
-      - "scripts/patch_home_start_route.py"
-      - "scripts/validate_home_start_route.py"
-      - "scripts/patch_profile_overflow.py"
-      - "scripts/validate_profile_overflow.py"
-      - "scripts/patch_chat_stickerpanel_verify.py"
-      - "scripts/patch_remote_images_verifier.py"
-      - "scripts/validate_remote_images_verifier.py"
-      - "scripts/validate_chat_stickerpanel_verify.py"
-      - "scripts/patch_animated_stickers.py"
-      - "scripts/validate_animated_stickers.py"
-      - "scripts/rewrite_settings_catalog.py"
-      - "scripts/validate_settings_catalog.py"
-      - "scripts/patch_diagnostics_storage_gate.py"
-      - "scripts/validate_diagnostics_storage_gate.py"
       - ".github/workflows/build-vkcat-yagodka-voice.yml"
-      - "scripts/patch_diagnostics_report_version.py"
-      - "scripts/patch_snapshot_recovery.py"
-      - "scripts/validate_snapshot_recovery.py"
-      - "scripts/patch_snapshot_load_resilience.py"
-      - "scripts/validate_snapshot_load_resilience.py"
-      - "scripts/patch_startup_presentation.py"
-      - "scripts/validate_startup_presentation.py"
-      - "scripts/patch_startup_tracing.py"
-      - "scripts/validate_startup_tracing.py"
-      - "scripts/patch_remove_entry_loading.py"
-      - "scripts/validate_remove_entry_loading.py"
-      - "scripts/patch_session_store_directory_sync.py"
-      - "scripts/validate_session_store_directory_sync.py"
-      - "scripts/patch_purge_deleted_message_data.py"
-      - "scripts/validate_purge_deleted_message_data.py"
       - "scripts/migrate_android_package_identity.py"
       - "voice-studio-native/voice-studio/src/**"
   workflow_dispatch:
@@ -199,23 +170,6 @@ jobs:
           set -euo pipefail
           java -jar tools/apktool.jar d -f "VK CAT 2.2.6.apk" -o work/decoded
           python scripts/migrate_android_package_identity.py work/decoded
-          # Patch apktool's versionInfo using a line-based edit (no XML namespace assumptions).
-          python - <<'PY'
-          from pathlib import Path
-          import re
-          metadata = Path("work/decoded/apktool.yml")
-          lines = metadata.read_text(encoding="utf-8").splitlines()
-          start = next((i for i, line in enumerate(lines) if line.strip() == "versionInfo:"), None)
-          if start is None:
-              raise SystemExit("apktool.yml has no versionInfo block")
-          end = next((i for i in range(start + 1, len(lines)) if lines[i] and not lines[i][0].isspace()), len(lines))
-          matches = [i for i in range(start + 1, end) if re.match(r"^\s+versionCode:", lines[i])]
-          if len(matches) != 1:
-              raise SystemExit(f"Expected one versionCode in versionInfo, found {len(matches)}")
-          lines[matches[0]] = "  versionCode: 18"
-          metadata.write_text("\n".join(lines) + "\n", encoding="utf-8")
-          print("Patched apktool.yml versionCode to 17.")
-          PY
           mkdir -p work/decoded/assets/licenses
           cp voice-studio-native/third_party/WEBRTC-APM-LICENSE.txt work/decoded/assets/licenses/WEBRTC-APM-LICENSE.txt
           cp voice-studio-native/third_party/WEBRTC-APM-NOTICE.md work/decoded/assets/licenses/WEBRTC-APM-NOTICE.md
@@ -225,17 +179,7 @@ jobs:
             mkdir -p work/decoded/assets
             cp -a work/module/assets/. work/decoded/assets/
           fi
-          python scripts/patch_home_start_route.py work/decoded
-          python scripts/validate_home_start_route.py work/decoded
-          python scripts/patch_profile_overflow.py work/decoded
-          python scripts/validate_profile_overflow.py work/decoded
           echo "Applying verifier-safe ChatStickerPanel selected-pack register fix"
-          python scripts/patch_chat_stickerpanel_verify.py work/decoded
-          python scripts/validate_chat_stickerpanel_verify.py work/decoded
-          python scripts/patch_remote_images_verifier.py work/decoded
-          python scripts/validate_remote_images_verifier.py work/decoded
-          python scripts/patch_animated_stickers.py work/decoded
-          python scripts/validate_animated_stickers.py work/decoded
           python scripts/integrate_voice_studio.py work/decoded
           python scripts/patch_chat_voice_recording.py work/decoded
           python scripts/patch_chat_voice_studio.py work/decoded
@@ -243,27 +187,7 @@ jobs:
           python scripts/validate_voice_studio_chat_bridge.py work/decoded
           python scripts/integrate_yagodka_visual_theme.py work/decoded
           python scripts/patch_yagodka_visible_branding.py work/decoded
-                              python scripts/patch_diagnostics_report_version.py work/decoded
-          python scripts/patch_snapshot_recovery.py work/decoded
-          python scripts/validate_snapshot_recovery.py work/decoded
-          python scripts/patch_snapshot_load_resilience.py work/decoded
-          python scripts/validate_snapshot_load_resilience.py work/decoded
-          python scripts/patch_startup_presentation.py work/decoded
-          python scripts/validate_startup_presentation.py work/decoded
-          python scripts/patch_startup_tracing.py work/decoded
-          python scripts/validate_startup_tracing.py work/decoded
-          python scripts/patch_diagnostics_storage_gate.py work/decoded
-          python scripts/validate_diagnostics_storage_gate.py work/decoded
-          python scripts/patch_remove_entry_loading.py work/decoded
-          python scripts/validate_remove_entry_loading.py work/decoded
-          python scripts/patch_session_store_directory_sync.py work/decoded
-          python scripts/validate_session_store_directory_sync.py work/decoded
-          echo "Session-store filesystem compatibility check completed."
           # VK authorization classes and client configuration are intentionally left untouched.
-          python scripts/patch_purge_deleted_message_data.py work/decoded
-          python scripts/validate_purge_deleted_message_data.py work/decoded
-          python scripts/rewrite_settings_catalog.py work/decoded
-          python scripts/validate_settings_catalog.py
           python - <<'PY'
           import re
           from pathlib import Path
@@ -439,12 +363,10 @@ jobs:
           test -n "$FINAL_VERSION_CODE" || { echo "::error::Could not read final APK versionCode."; exit 1; }
           echo "Base APK versionCode: $BASE_VERSION_CODE"
           echo "Final APK versionCode: $FINAL_VERSION_CODE"
-          test "$FINAL_VERSION_CODE" = "18" || { echo "::error::Expected YAGODKA NEXT versionCode 18."; exit 1; }
-          if (( FINAL_VERSION_CODE <= BASE_VERSION_CODE )); then
+          test "$FINAL_VERSION_CODE" = "$BASE_VERSION_CODE" || { echo "::error::VK CAT 2.2.6 versionCode must remain unchanged."; exit 1; }
             echo "::error::Final APK versionCode must be greater than the actual base APK versionCode."
             exit 1
           fi
-          grep -q "versionName='YAGODKA NEXT 2.0'" work/report/final-badging.txt || { echo "::error::Expected versionName YAGODKA NEXT 2.0."; exit 1; }
           echo "VERIFY: ZIP integrity"
           unzip -t work/YAGODKA-NEXT-test-signed.apk > work/report/zip-integrity.txt
           tail -n 1 work/report/zip-integrity.txt
