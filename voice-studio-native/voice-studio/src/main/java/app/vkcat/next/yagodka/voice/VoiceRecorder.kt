@@ -40,6 +40,7 @@ class VoiceRecorder {
     private var recordingAudioManager: AudioManager? = null
     private var recordingConfigCallback: AudioManager.AudioRecordingCallback? = null
     @Volatile private var systemInterruptionPaused = false
+    @Volatile private var systemSilenced = false
 
     @Volatile private var recording = false
     @Volatile private var paused = false
@@ -59,7 +60,8 @@ class VoiceRecorder {
     val waveformPeaks: List<Int> get() = synchronized(waveform) { waveform.toList() }
 
     val isRecording: Boolean get() = recording
-    val isPaused: Boolean get() = paused
+    val isPaused: Boolean get() = paused || systemSilenced
+    val isSystemInterrupted: Boolean get() = systemSilenced
     @Volatile var lastStopRecoveredOriginal: Boolean = false
         private set
 
@@ -344,13 +346,17 @@ class VoiceRecorder {
                         }
                         continue
                     }
+                    if (systemSilenced && recording) {
+                        Thread.sleep(25L)
+                        continue
+                    }
                     if (recording) throw IllegalStateException("AudioRecord read failed: $read")
                     break
                 }
                 if (read == 0) continue
 
                 val processRead = synchronized(pauseMonitor) {
-                    if (paused || !recording) {
+                    if (paused || systemSilenced || !recording) {
                         frameFill = 0
                         false
                     } else {
@@ -456,12 +462,15 @@ class VoiceRecorder {
                     it.clientAudioSessionId == sessionId
                 } ?: return
                 val silenced = configuration.isClientSilenced
-                if (silenced && recording && !paused) {
+                if (silenced && recording) {
+                    // Android already silences this AudioRecord session. Keep
+                    // the session alive so the unsilenced callback can resume
+                    // capture without rebuilding the encoder or losing state.
                     systemInterruptionPaused = true
-                    runCatching { pause() }.onFailure { recordingFailure = it }
-                } else if (!silenced && recording && paused && systemInterruptionPaused) {
+                    systemSilenced = true
+                } else if (!silenced && recording && systemInterruptionPaused) {
+                    systemSilenced = false
                     systemInterruptionPaused = false
-                    runCatching { resume() }.onFailure { recordingFailure = it }
                 }
             }
         }
@@ -521,6 +530,7 @@ class VoiceRecorder {
         recordingConfigCallback = null
         recordingAudioManager = null
         systemInterruptionPaused = false
+        systemSilenced = false
         runCatching { noiseSuppressor?.release() }
         runCatching { echoCanceler?.release() }
         runCatching { automaticGainControl?.release() }
