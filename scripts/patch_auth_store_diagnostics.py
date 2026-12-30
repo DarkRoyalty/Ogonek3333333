@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Add safe exception diagnostics to encrypted account persistence failures."""
 from pathlib import Path
+import re
 import sys
 
 root = Path(sys.argv[1])
@@ -35,16 +36,19 @@ def instrument(path, method_signature, catch_labels, helper_name, message):
         raise SystemExit(f"Method not found: {method_signature}")
     method = source[method_start:method_end]
     for label in catch_labels:
-        marker = label + "\n"
-        if marker not in method:
-            raise SystemExit(f"Missing {label} in {method_signature}")
-        pos = method.index(marker) + len(marker)
-        tail = method[pos:pos+200]
-        call = f"invoke-static {{v0}}, Lapp/vkcat/next/auth/{path.stem};->{helper_name}(Ljava/lang/Throwable;)V"
-        if helper_name not in tail:
-            if "move-exception v0" not in tail:
-                raise SystemExit(f"Unexpected handler after {label}: {tail!r}")
-            method = method[:pos] + "    " + call + "\n" + method[pos:]
+        # Match the handler label declaration, not a .catch directive reference.
+        match = re.search(r"(?m)^\\s*" + re.escape(label) + r"\\s*$", method)
+        if not match:
+            raise SystemExit(f"Handler label declaration not found: {label} in {method_signature}")
+        handler_tail = method[match.end():match.end() + 500]
+        exception = re.search(r"(?m)^\\s*move-exception\\s+([vp]\\d+)\\s*$", handler_tail)
+        if not exception:
+            raise SystemExit(f"No move-exception register after {label} in {method_signature}: {handler_tail!r}")
+        register = exception.group(1)
+        insert_at = match.end() + exception.end()
+        call = f"\n    invoke-static {{{register}}}, Lapp/vkcat/next/auth/{path.stem};->{helper_name}(Ljava/lang/Throwable;)V"
+        if helper_name not in method[insert_at:insert_at + 180]:
+            method = method[:insert_at] + call + method[insert_at:]
     source = source[:method_start] + method + source[method_end:]
     path.write_text(source, encoding="utf-8")
 
