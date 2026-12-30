@@ -764,7 +764,7 @@ class VoiceStudioActivity : Activity() {
         File(folder, "${file.nameWithoutExtension}.ab-original.ogg").takeIf { it.exists() }
 
     private fun waveformSidecar(file: File) =
-        File(folder, "${file.nameWithoutExtension}.waveform")
+        File(folder, "${file.nameWithoutExtension.removeSuffix(".ab-original")}.waveform")
 
     private fun persistWaveform(file: File, peaks: List<Int>) {
         if (peaks.isEmpty()) return
