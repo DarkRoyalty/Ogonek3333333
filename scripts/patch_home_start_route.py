@@ -23,7 +23,13 @@ old = '    :cond_2\n    const-string v0, "home"\n'
 new = '    :cond_2\n    const-string v0, "chats"\n'
 if old in body:
     body = body.replace(old, new, 1)
-elif new in body:
+elif new in body or re.search(
+    r'(?m)^    const-string v0, "chats"\n\n    if-eqz p1, :cond_\d+',
+    body,
+):
+    # VK CAT 2.2.6 already initializes a fresh launch to "chats" before
+    # applying any saved route from the Bundle. Treat that exact structure
+    # as the desired state; do not rewrite it or disturb saved navigation.
     print("Fresh-launch route already defaults to chats.")
     raise SystemExit(0)
 else:
