@@ -1,10 +1,12 @@
 package app.vkcat.next.yagodka.voice
 
 import android.content.Context
+import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import java.io.File
 import java.lang.reflect.Field
 import java.util.WeakHashMap
@@ -104,7 +106,10 @@ object VoiceStudioRecordingBridge {
             dsp = dsp,
         )
         val recorder = VoiceRecorder()
+        val serviceIntent = Intent(context, VoiceRecordingKeepAliveService::class.java)
+            .setAction(VoiceRecordingKeepAliveService.ACTION_START)
         try {
+            ContextCompat.startForegroundService(context, serviceIntent)
             recorder.start(file, profile, config, context, keepOriginalPreview = false)
             field(adapter, "output").set(adapter, file)
             field(adapter, "recording").setBoolean(adapter, true)
@@ -140,6 +145,7 @@ object VoiceStudioRecordingBridge {
             }
         } catch (error: Throwable) {
             runCatching { recorder.cancel() }
+            runCatching { context.stopService(serviceIntent) }
             file.delete()
             field(adapter, "output").set(adapter, null)
             field(adapter, "recording").setBoolean(adapter, false)
@@ -222,6 +228,10 @@ object VoiceStudioRecordingBridge {
                 }
                 media = null
             } finally {
+                runCatching {
+                    val context = field(adapter, "context").get(adapter) as Context
+                    context.stopService(Intent(context, VoiceRecordingKeepAliveService::class.java))
+                }
                 field(adapter, "output").set(adapter, null)
                 field(adapter, "recording").setBoolean(adapter, false)
             }
@@ -246,6 +256,10 @@ object VoiceStudioRecordingBridge {
         capture.limitTask?.let(main::removeCallbacks)
         capture.levelTask?.let(main::removeCallbacks)
         runCatching { capture.recorder.cancel() }
+        runCatching {
+            val context = field(adapter, "context").get(adapter) as Context
+            context.stopService(Intent(context, VoiceRecordingKeepAliveService::class.java))
+        }
         capture.file.delete()
         runCatching { field(adapter, "output").set(adapter, null) }
         runCatching { field(adapter, "recording").setBoolean(adapter, false) }
