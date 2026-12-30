@@ -18,6 +18,8 @@ checks = {
     "bridge validates the app-private Voice Studio folder": '"voice-studio"' in BRIDGE,
     "waveform is persisted and returned with Studio recordings": "EXTRA_VOICE_WAVEFORM" in ACTIVITY and "loadWaveform(file)" in ACTIVITY and "getIntArrayExtra" in MAIN,
     "chat composer receives the recorded waveform": "waveform?.take(512)" in BRIDGE and "sendToChat(Ljava/lang/Object;Ljava/io/File;J[I)Z" in MAIN,
+    "Studio playback exposes pause/resume and 1x/1.5x/2x speed": "togglePlayback()" in ACTIVITY and "playbackParams.setSpeed" in ACTIVITY and "playbackTicker" in ACTIVITY,
+    "waveform playhead follows MediaPlayer position": "setProgress(position.toFloat() / duration)" in ACTIVITY and "fun setProgress(value: Float)" in Path("voice-studio-native/voice-studio/src/main/java/app/vkcat/next/yagodka/voice/VoiceWaveformView.kt").read_text(encoding="utf-8"),
     "VoiceStudioActivity is registered as non-exported": 'app.vkcat.next.yagodka.voice.VoiceStudioActivity' in MANIFEST and 'android:exported="false"' in MANIFEST,
 }
 failed = [name for name, ok in checks.items() if not ok]
