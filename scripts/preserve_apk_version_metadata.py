@@ -26,7 +26,7 @@ def main() -> int:
     if not match:
         raise SystemExit("apktool.yml has no versionInfo block")
     block = match.group(1)
-    block, code_count = re.subn(r"(?m)^(\s+versionCode:)\s*.*$", rf"\1 '{version_code}'", block, count=1)
+    block, code_count = re.subn(r"(?m)^(\s+versionCode:)\s*.*$", rf"\1 {version_code}", block, count=1)
     block, name_count = re.subn(r"(?m)^(\s+versionName:)\s*.*$", lambda m: m.group(1) + " " + repr(version_name), block, count=1)
     if code_count != 1 or name_count != 1:
         raise SystemExit("could not safely update both apktool.yml versionInfo fields")
@@ -34,7 +34,7 @@ def main() -> int:
     yml.write_text(source, encoding="utf-8")
 
     check = re.search(r"(?m)^versionInfo:\s*\n((?:[ \t]+.*\n|\n)*)", source)
-    if not check or not re.search(rf"(?m)^\s+versionCode:\s*['\"]?{re.escape(version_code)}['\"]?\s*$", check.group(1)):
+    if not check or not re.search(rf"(?m)^\s+versionCode:\s*{re.escape(version_code)}\s*$", check.group(1)):
         raise SystemExit("versionCode verification failed after apktool.yml update")
     print(f"Preserved original APK version metadata: versionCode={version_code}, versionName={version_name}")
     return 0
