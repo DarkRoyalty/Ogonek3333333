@@ -35,18 +35,23 @@ def instrument(path, method_signature, catch_labels, helper_name, message):
         raise SystemExit(f"Method not found: {method_signature}")
     method = source[method_start:method_end]
     lines = method.splitlines(keepends=True)
+    instrumented = 0
     for label in catch_labels:
         label_index = next((i for i, line in enumerate(lines) if line.strip() == label), None)
         if label_index is None:
-            raise SystemExit(f"Handler label declaration not found: {label} in {method_signature}")
-        exception_index = next((i for i in range(label_index + 1, min(label_index + 12, len(lines)))
+            continue
+        exception_index = next((i for i in range(label_index + 1, min(label_index + 16, len(lines)))
                                 if lines[i].strip().startswith("move-exception ")), None)
+        # Some labels are cleanup/branch targets, not exception handlers.
         if exception_index is None:
-            raise SystemExit(f"No move-exception instruction after {label} in {method_signature}")
+            continue
         register = lines[exception_index].strip().split()[1]
         if helper_name not in "".join(lines[exception_index + 1:exception_index + 4]):
             lines.insert(exception_index + 1,
                          f"    invoke-static {{{register}}}, Lapp/vkcat/next/auth/{path.stem};->{helper_name}(Ljava/lang/Throwable;)V\n")
+        instrumented += 1
+    if instrumented == 0:
+        raise SystemExit(f"No real exception handlers found for {method_signature}")
     method = "".join(lines)
     source = source[:method_start] + method + source[method_end:]
     path.write_text(source, encoding="utf-8")
@@ -65,4 +70,4 @@ instrument(
     "logPersistFailure",
     "Encrypted account store persistence failed",
 )
-print("Instrumented encrypted account-file and Keystore/persistence failures without logging credentials or payloads.")
+print("Instrumented actual encrypted account-file and Keystore/persistence exception handlers.")
