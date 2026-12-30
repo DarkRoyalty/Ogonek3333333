@@ -20,7 +20,7 @@ def instrument_file_boundary(path):
     .locals 2
     const-string v0, "YAGODKA_AUTH_STORE"
     const-string v1, "Encrypted account file operation failed"
-    invoke-static {v0, v1, p0}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/Throwable;)I
+    invoke-static {v0, v1, p0}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
     move-result v0
     return-void
 .end method
