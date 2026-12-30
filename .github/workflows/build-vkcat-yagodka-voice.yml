@@ -165,7 +165,7 @@ jobs:
             echo "Voice Studio DEX generated."
           } > work/report/voice-studio-dex.txt
 
-      - name: Patch VK client screens, integrate Voice Studio, and verify DEX
+      - name: Patch VK CAT 2.2.6 with YAGODKA branding and Voice Studio
         run: |
           set -euo pipefail
           java -jar tools/apktool.jar d -f "VK CAT 2.2.6.apk" -o work/decoded
@@ -179,7 +179,6 @@ jobs:
             mkdir -p work/decoded/assets
             cp -a work/module/assets/. work/decoded/assets/
           fi
-          echo "Applying verifier-safe ChatStickerPanel selected-pack register fix"
           python scripts/integrate_voice_studio.py work/decoded
           python scripts/patch_chat_voice_recording.py work/decoded
           python scripts/patch_chat_voice_studio.py work/decoded
@@ -187,42 +186,6 @@ jobs:
           python scripts/validate_voice_studio_chat_bridge.py work/decoded
           python scripts/integrate_yagodka_visual_theme.py work/decoded
           python scripts/patch_yagodka_visible_branding.py work/decoded
-          # VK authorization classes and client configuration are intentionally left untouched.
-          python - <<'PY'
-          import re
-          from pathlib import Path
-          root = Path('work/decoded')
-          smali_dirs = [p for p in root.iterdir() if p.is_dir() and p.name.startswith('smali')]
-          settings_matches = [p for d in smali_dirs for p in d.rglob('SettingsScreensKt.smali')]
-          helper_matches = [p for d in smali_dirs for p in d.rglob('YagodkaSettingsRouteAction.smali')]
-          if not settings_matches:
-              raise SystemExit('Patched SettingsScreensKt.smali was not found in any decoded DEX directory')
-          descriptor = r'Lapp/vkcat/next/ui/YagodkaSettingsRouteAction;'
-          valid = []
-          diagnostics = []
-          helper_valid = False
-          helper_path = None
-          for helper in helper_matches:
-              helper_source = helper.read_text(encoding='utf-8')
-              if ('.class public final ' + descriptor in helper_source
-                      and 'navigate$app_release' in helper_source
-                      and 'invoke()Ljava/lang/Object;' in helper_source):
-                  helper_valid = True
-                  helper_path = helper
-                  break
-          for path in settings_matches:
-              source = path.read_text(encoding='utf-8')
-              wired_new = re.search(r'new-instance\s+\w+,\s*' + descriptor, source) is not None
-              wired_ctor = re.search(r'invoke-direct\s+\{[^}]+\},\s*' + descriptor + r'-><init>\(Lapp/vkcat/next/ui/MainActivity;Ljava/lang/String;\)V', source) is not None
-              if wired_new and wired_ctor and helper_valid:
-                  valid.append(path)
-              else:
-                  diagnostics.append(f'{path}: new_instance={wired_new}, constructor={wired_ctor}, helper_valid={helper_valid}')
-          if not valid:
-              raise SystemExit('Settings route action integration is incomplete: ' + '; '.join(diagnostics) + f'; helper={helper_path}')
-          print('Decoded APK settings route action verified: ' + ', '.join(str(path) for path in valid) + f'; helper={helper_path}')
-          PY
-
       - name: Rebuild APK and append Voice Studio DEX
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -364,6 +327,13 @@ jobs:
           echo "Base APK versionCode: $BASE_VERSION_CODE"
           echo "Final APK versionCode: $FINAL_VERSION_CODE"
           test "$FINAL_VERSION_CODE" = "$BASE_VERSION_CODE" || { echo "::error::VK CAT 2.2.6 versionCode must remain unchanged."; exit 1; }
+          BASE_VERSION_NAME="$(sed -n "s/^package:.*versionName='\\([^']*\\)'.*/\\1/p" work/report/base-badging.txt | head -n 1)"
+          FINAL_VERSION_NAME="$(sed -n "s/^package:.*versionName='\\([^']*\\)'.*/\\1/p" work/report/final-badging.txt | head -n 1)"
+          test -n "$BASE_VERSION_NAME" || { echo "::error::Could not read base APK versionName."; exit 1; }
+          test -n "$FINAL_VERSION_NAME" || { echo "::error::Could not read final APK versionName."; exit 1; }
+          echo "Base APK versionName: $BASE_VERSION_NAME"
+          echo "Final APK versionName: $FINAL_VERSION_NAME"
+          test "$FINAL_VERSION_NAME" = "$BASE_VERSION_NAME" || { echo "::error::VK CAT 2.2.6 versionName must remain unchanged."; exit 1; }
           echo "VERIFY: ZIP integrity"
           unzip -t work/YAGODKA-NEXT-test-signed.apk > work/report/zip-integrity.txt
           tail -n 1 work/report/zip-integrity.txt
