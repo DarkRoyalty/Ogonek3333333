@@ -913,7 +913,10 @@ class VoiceStudioActivity : Activity() {
             paused = false
             Thread({
                 try {
-                    runCatching { recorder.stop() }
+                    runCatching {
+                        val finalized = recorder.stop()
+                        persistWaveform(finalized, recorder.waveformPeaks)
+                    }
                 } finally {
                     stopService(Intent(this, VoiceRecordingKeepAliveService::class.java))
                 }
