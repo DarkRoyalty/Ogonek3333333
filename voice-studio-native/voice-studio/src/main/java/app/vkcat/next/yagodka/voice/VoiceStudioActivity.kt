@@ -77,7 +77,21 @@ class VoiceStudioActivity : Activity() {
     private val ticker = object : Runnable {
         override fun run() {
             if (recording) {
-                val elapsed = elapsedBeforePauseMs + if (paused) 0L else SystemClock.elapsedRealtime() - startedAt
+                val now = SystemClock.elapsedRealtime()
+                // Mirror automatic Android microphone interruptions into the
+                // Studio timer and controls without changing the recorder state.
+                if (recorder.isPaused && !paused) {
+                    elapsedBeforePauseMs += now - startedAt
+                    paused = true
+                    pauseButton.text = "Продолжить"
+                    status.text = "Запись приостановлена системой"
+                } else if (!recorder.isPaused && paused) {
+                    startedAt = now
+                    paused = false
+                    pauseButton.text = "Пауза"
+                    status.text = "Запись продолжается"
+                }
+                val elapsed = elapsedBeforePauseMs + if (paused) 0L else now - startedAt
                 val seconds = (elapsed / 1000L).toInt()
                 timer.text = String.format(Locale.US, "%02d:%02d", seconds / 60, seconds % 60)
                 waveformView.setPeaks(recorder.waveformPeaks)
@@ -551,8 +565,8 @@ class VoiceStudioActivity : Activity() {
                 pauseButton.text = "Пауза"
                 status.text = "Запись продолжается"
             } else {
-                elapsedBeforePauseMs += SystemClock.elapsedRealtime() - startedAt
                 recorder.pause()
+                elapsedBeforePauseMs += SystemClock.elapsedRealtime() - startedAt
                 paused = true
                 pauseButton.text = "Продолжить"
                 status.text = "Запись приостановлена"
@@ -574,6 +588,7 @@ class VoiceStudioActivity : Activity() {
             val result = runCatching { recorder.stop() }
             stopService(Intent(this, VoiceRecordingKeepAliveService::class.java))
             runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
                 recordButton.isEnabled = true
                 recordButton.text = "●  Запись"
                 pauseButton.text = "Пауза"
@@ -600,6 +615,11 @@ class VoiceStudioActivity : Activity() {
         filesList.removeAllViews()
         val files = folder.listFiles()?.filter { it.isFile && it.extension.equals("ogg", true) && !it.name.endsWith(".ab-original.ogg") }
             ?.sortedByDescending { it.lastModified() }.orEmpty()
+        val primaryNames = files.mapTo(hashSetOf()) { it.nameWithoutExtension }
+        folder.listFiles()?.filter {
+            it.isFile && it.name.endsWith(".ab-original.ogg") &&
+                it.name.removeSuffix(".ab-original.ogg") !in primaryNames
+        }?.forEach { runCatching { it.delete() } }
         if (files.isEmpty()) {
             filesList.addView(label("Пока нет записей", 13f, false, C_MUTED))
             return
