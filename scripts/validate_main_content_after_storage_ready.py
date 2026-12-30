@@ -26,7 +26,7 @@ required = (
 for token in required:
     if token not in body:
         raise SystemExit(f"Main content readiness gate is incomplete: {token}")
-if len(re.findall(r"\\bv59\\b", body)) != 1:
+if len(re.findall(r"\bv59\b", body)) != 1:
     raise SystemExit("Register v59 must be dedicated to the storage readiness check")
 if not re.search(
     r"(?ms):yagodka_diagnostics_route_checked\n"
