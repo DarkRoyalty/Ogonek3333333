@@ -137,6 +137,7 @@ jobs:
           chat_bridge = Path("voice-studio-native/voice-studio/src/main/java/app/vkcat/next/yagodka/voice/VoiceStudioRecordingBridge.kt").read_text(encoding="utf-8")
           activity = Path("voice-studio-native/voice-studio/src/main/java/app/vkcat/next/yagodka/voice/VoiceStudioActivity.kt").read_text(encoding="utf-8")
           service = Path("voice-studio-native/voice-studio/src/main/java/app/vkcat/next/yagodka/voice/VoiceRecordingKeepAliveService.kt").read_text(encoding="utf-8")
+          waveform_view = Path("voice-studio-native/voice-studio/src/main/java/app/vkcat/next/yagodka/voice/VoiceWaveformView.kt").read_text(encoding="utf-8")
 
           for label, source in (("visual theme", theme), ("visible branding", branding), ("Voice Studio integration", voice)):
               if "versionCode" in source or "versionName" in source:
@@ -174,6 +175,10 @@ jobs:
               raise SystemExit("Chat recording bridge must avoid duplicate A/B files and serialize capture starts")
           if "chat_recovered_" not in chat_bridge:
               raise SystemExit("Chat bridge must preserve finalized recordings if composer handoff fails")
+          if "playbackParams.setSpeed" not in activity or "playbackTicker" not in activity:
+              raise SystemExit("Voice Studio playback must support pause/resume, speed changes and position tracking")
+          if "setProgress(value: Float)" not in waveform_view:
+              raise SystemExit("Voice waveform view must expose a playback playhead")
           print("Original version metadata is restored before apktool rebuild.")
           print("Voice Studio microphone capture has foreground-service and bounded wake-lock support.")
           print("Audited scope: YAGODKA branding, Voice Studio, and voice-message bridge only.")
