@@ -26,9 +26,6 @@ if marker in body:
 locals_match = re.search(r"(?m)^    \.locals (\d+)$", body)
 if not locals_match or int(locals_match.group(1)) < 60:
     raise SystemExit("MainActivity render method does not expose the expected local-register range")
-if re.search(r"\bv59\b", body):
-    raise SystemExit("Register v59 is already used in render$app_release(); refusing to overwrite it")
-
 join_re = re.compile(
     r"(?m)^:yagodka_diagnostics_route_checked\n"
     r"(?P<branch>    if-eqz (?P<result>v\d+), (?P<target>:[A-Za-z0-9_.$-]+))$"
@@ -40,6 +37,13 @@ if len(joins) != 1:
         f"found {len(joins)}"
     )
 join = joins[0]
+first_v59 = re.search(r"\bv59\b", body)
+if first_v59 is not None:
+    line_start = body.rfind("\n", 0, first_v59.start()) + 1
+    line_end = body.find("\n", first_v59.start())
+    first_v59_line = body[line_start:line_end]
+    if first_v59.start() < join.end() or not first_v59_line.strip().startswith("move-object/from16 v59,"):
+        raise SystemExit("Register v59 is live at the startup join; refusing to overwrite it")
 result_reg = join.group("result")
 target = join.group("target")
 replacement = (
