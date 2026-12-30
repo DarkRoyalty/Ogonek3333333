@@ -260,9 +260,9 @@
 
     invoke-virtual {p1, p0}, Landroid/widget/Button;->setFocusable(Z)V
 
-    new-instance p0, Lapp/vkcat/next/ui/UiKit$ExternalSyntheticLambda2;
+    new-instance p0, Lapp/vkcat/next/ui/UiKit$$ExternalSyntheticLambda2;
 
-    invoke-direct {p0, v2}, Lapp/vkcat/next/ui/UiKit$ExternalSyntheticLambda2;-><init>(Lkotlin/jvm/functions/Function0;)V
+    invoke-direct {p0, v2}, Lapp/vkcat/next/ui/UiKit$$ExternalSyntheticLambda2;-><init>(Lkotlin/jvm/functions/Function0;)V
 
     invoke-virtual {p1, p0}, Landroid/widget/Button;->setOnClickListener(Landroid/view/View$OnClickListener;)V
 
