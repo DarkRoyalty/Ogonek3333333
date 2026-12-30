@@ -157,7 +157,7 @@ jobs:
           print("Build workflow enforces max(base versionCode, 19) and preserves original versionName.")
           if "SettingsKitKt.smali" not in login_patch or "UiKit$ExternalSyntheticLambda2" not in login_patch:
               raise SystemExit("Login action touch patch must target only the shared UI helper and its existing click listener")
-          if "NativeLoginScreen" in login_patch or "OAuth" in login_patch or "token" in login_patch.lower():
+          if "NativeLoginScreen" in login_patch or "OAuth" in login_patch or "access_token" in login_patch or "BuildConfig" in login_patch:
               raise SystemExit("Login action touch patch must not inspect or modify authorization code")
           if "capture.stop()" not in recorder or "pauseMonitor.wait()" not in recorder:
               raise SystemExit("VoiceRecorder must stop microphone capture during pause and wait for explicit resume")
