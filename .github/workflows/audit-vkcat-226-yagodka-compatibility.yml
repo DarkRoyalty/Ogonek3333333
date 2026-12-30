@@ -89,6 +89,7 @@ jobs:
           set -euo pipefail
           python scripts/integrate_voice_studio.py audit/decoded
           python scripts/patch_chat_voice_recording.py audit/decoded
+          python scripts/audit_vkcat_226_activity_result.py audit/decoded | tee audit/report/activity-result-entrypoints.txt
           python scripts/patch_chat_voice_studio.py audit/decoded
           python scripts/validate_chat_voice_studio.py audit/decoded
           python scripts/validate_voice_studio_chat_bridge.py audit/decoded
