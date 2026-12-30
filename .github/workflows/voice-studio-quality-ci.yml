@@ -7,7 +7,6 @@ on:
     paths:
       - "voice-studio-native/**"
       - ".github/workflows/voice-studio-quality-ci.yml"
-      - ".github/workflows/build-vkid-diagnostics.yml"
       - ".github/workflows/build-vkcat-yagodka-voice.yml"
   workflow_dispatch:
 
