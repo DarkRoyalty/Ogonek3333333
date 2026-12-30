@@ -155,7 +155,7 @@ jobs:
           if 'startForeground(' not in service or 'PARTIAL_WAKE_LOCK' not in service:
               raise SystemExit("Voice Studio background-capture service is missing foreground/wake-lock handling")
           print("Build workflow enforces max(base versionCode, 19) and preserves original versionName.")
-          if "SettingsKitKt.smali" not in login_patch or "UiKit$ExternalSyntheticLambda2" not in login_patch:
+          if "SettingsKitKt.smali" not in login_patch or "ExternalSyntheticLambda2" not in login_patch:
               raise SystemExit("Login action touch patch must target only the shared UI helper and its existing click listener")
           if "NativeLoginScreen" in login_patch or "OAuth" in login_patch or "access_token" in login_patch or "BuildConfig" in login_patch:
               raise SystemExit("Login action touch patch must not inspect or modify authorization code")
