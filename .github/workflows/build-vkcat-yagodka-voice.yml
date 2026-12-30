@@ -169,6 +169,7 @@ jobs:
         run: |
           set -euo pipefail
           java -jar tools/apktool.jar d -f "VK CAT 2.2.6.apk" -o work/decoded
+          python scripts/preserve_apk_version_metadata.py work/decoded "base/YAGODKA-NEXT-base.apk" "$ANDROID_HOME/build-tools/35.0.0/aapt"
           python scripts/migrate_android_package_identity.py work/decoded
           mkdir -p work/decoded/assets/licenses
           cp voice-studio-native/third_party/WEBRTC-APM-LICENSE.txt work/decoded/assets/licenses/WEBRTC-APM-LICENSE.txt
