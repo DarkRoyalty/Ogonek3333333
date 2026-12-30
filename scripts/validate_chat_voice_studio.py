@@ -7,6 +7,7 @@ ROOT = Path(sys.argv[1]).resolve()
 CHAT = (ROOT / "smali_classes2/app/vkcat/next/ui/LiveConversationPage.smali").read_text(encoding="utf-8")
 MAIN = (ROOT / "smali_classes2/app/vkcat/next/ui/MainActivity.smali").read_text(encoding="utf-8")
 MANIFEST = (ROOT / "AndroidManifest.xml").read_text(encoding="utf-8")
+ACTIVITY = Path("voice-studio-native/voice-studio/src/main/java/app/vkcat/next/yagodka/voice/VoiceStudioActivity.kt").read_text(encoding="utf-8")
 BRIDGE = Path("voice-studio-native/voice-studio/src/main/java/app/vkcat/next/yagodka/voice/VoiceStudioChatBridge.kt").read_text(encoding="utf-8")
 
 checks = {
@@ -15,6 +16,8 @@ checks = {
     "MainActivity receives the Studio result": "0x1bc1" in MAIN and "VoiceStudioChatBridge;->sendToChat" in MAIN,
     "bridge calls the existing recordedFile contract": '"recordedFile"' in BRIDGE,
     "bridge validates the app-private Voice Studio folder": '"voice-studio"' in BRIDGE,
+    "waveform is persisted and returned with Studio recordings": "EXTRA_VOICE_WAVEFORM" in ACTIVITY and "loadWaveform(file)" in ACTIVITY and "getIntArrayExtra" in MAIN,
+    "chat composer receives the recorded waveform": "waveform?.take(512)" in BRIDGE and "sendToChat(Ljava/lang/Object;Ljava/io/File;J[I)Z" in MAIN,
     "VoiceStudioActivity is registered as non-exported": 'app.vkcat.next.yagodka.voice.VoiceStudioActivity' in MANIFEST and 'android:exported="false"' in MANIFEST,
 }
 failed = [name for name, ok in checks.items() if not ok]
