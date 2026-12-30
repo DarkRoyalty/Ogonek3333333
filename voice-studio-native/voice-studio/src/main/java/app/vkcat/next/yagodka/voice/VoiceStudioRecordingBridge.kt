@@ -47,8 +47,20 @@ object VoiceStudioRecordingBridge {
     ) {
         val currentGeneration = field(adapter, "generation").get(adapter) as AtomicLong
         if (currentGeneration.get() != generation) return
-        // A second touch must not silently cancel and replace an active capture.
-        if (synchronized(lock) { active.containsKey(adapter) }) return
+        // A duplicate callback for the same gesture reuses the active capture.
+        // A genuinely newer generation cancels the stale capture before starting.
+        val existing = synchronized(lock) { active[adapter] }
+        if (existing != null) {
+            if (existing.generation == generation && !existing.cancelled.get()) {
+                main.post {
+                    if (currentGeneration.get() == generation && !existing.cancelled.get()) {
+                        started.invoke()
+                    }
+                }
+                return
+            }
+            cancel(adapter)
+        }
 
         val context = field(adapter, "context").get(adapter) as Context
         val files = field(adapter, "files").get(adapter)
