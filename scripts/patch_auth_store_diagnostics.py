@@ -10,7 +10,7 @@ if not target.exists():
     if len(matches) != 1:
         raise SystemExit(f"Expected one AndroidAccountCiphertextFile.smali, found {len(matches)}")
     target = matches[0]
-source = target.read_text(encoding="utf-8")
+source = target.read_text(encoding="utf-8")\nmethod_start = source.find(".method public replace([B)Z")\nif method_start < 0:\n    raise SystemExit("replace([B)Z method not found")\nmethod_end = source.find(".end method", method_start)\nif method_end < 0:\n    raise SystemExit("replace([B)Z method is unterminated")\nmethod_source = source[method_start:method_end]
 method = ".method private static logStorageFailure(Ljava/lang/Throwable;)V"
 if method not in source:
     helper = """
