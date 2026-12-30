@@ -27,14 +27,6 @@ on:
       - "scripts/patch_diagnostics_storage_gate.py"
       - "scripts/validate_diagnostics_storage_gate.py"
       - ".github/workflows/build-vkcat-yagodka-voice.yml"
-      - "scripts/patch_deleted_message_history.py"
-      - "scripts/patch_deleted_attachment_media.py"
-      - "scripts/validate_deleted_message_history.py"
-      - "scripts/patch_deleted_message_store_schema.py"
-      - "scripts/patch_deleted_message_store_api.py"
-      - "scripts/patch_deleted_message_retention.py"
-      - "scripts/patch_deleted_message_worker.py"
-      - "scripts/validate_deleted_message_worker.py"
       - "scripts/patch_diagnostics_report_version.py"
       - "scripts/patch_snapshot_recovery.py"
       - "scripts/validate_snapshot_recovery.py"
@@ -48,14 +40,8 @@ on:
       - "scripts/validate_remove_entry_loading.py"
       - "scripts/patch_auth_store_diagnostics.py"
       - "scripts/validate_auth_store_diagnostics.py"
-      - "scripts/validate_deleted_message_codec.py"
-      - "scripts/validate_deleted_message_store_schema.py"
-      - "scripts/validate_deleted_message_store_api.py"
-      - "scripts/validate_deleted_message_retention.py"
       - "scripts/migrate_android_package_identity.py"
-      - "deleted-message-runtime/**"
       - "voice-studio-native/voice-studio/src/**"
-      - "docs/DELETED-MESSAGE-SNAPSHOT-CODEC.md"
   workflow_dispatch:
 
 permissions:
@@ -184,13 +170,6 @@ jobs:
           for ABI in arm64-v8a armeabi-v7a; do
             test -n "$(find "work/native/lib/$ABI" -maxdepth 1 -type f -name '*.so' -print -quit)"
           done
-          mkdir -p work/deleted-message-classes
-          javac --release 8 -encoding UTF-8 -d work/deleted-message-classes \
-            deleted-message-runtime/src/app/vkcat/next/deleted/DeletedMessageSnapshotCodec.java \
-            deleted-message-runtime/src/app/vkcat/next/deleted/DeletedSnapshotArchiveReader.java \
-            deleted-message-runtime/src/app/vkcat/next/deleted/DeletedAttachmentMediaCache.java
-          jar cf work/deleted-message-runtime.jar -C work/deleted-message-classes .
-          test -s work/deleted-message-runtime.jar
           mkdir -p work/deps
           test -s "$OPUS_JAR"
           test -s "$CORE_AAR"
@@ -203,7 +182,7 @@ jobs:
           test -s work/deps/voice-studio-classpath.jar
           java -cp "$RUNNER_TEMP/r8lib.jar" com.android.tools.r8.D8 --min-api 26 --lib "$ANDROID_HOME/platforms/android-35/android.jar" \
             --classpath work/deps/voice-studio-classpath.jar \
-            --output work/dex work/module/classes.jar work/module/rnnoise-kmp.jar work/module/sherpa-onnx.jar "$OPUS_JAR" work/deleted-message-runtime.jar
+            --output work/dex work/module/classes.jar work/module/rnnoise-kmp.jar work/module/sherpa-onnx.jar "$OPUS_JAR"
           test -s work/dex/classes.dex
           cp work/dex/classes.dex work/classes5.dex
           {
@@ -276,21 +255,6 @@ jobs:
           python scripts/validate_auth_store_diagnostics.py work/decoded
           python scripts/rewrite_settings_catalog.py work/decoded
           python scripts/validate_settings_catalog.py
-          # Connect the existing received-history store to deleted rows in live conversations.
-          python scripts/patch_deleted_message_history.py work/decoded
-          python scripts/patch_deleted_attachment_media.py work/decoded
-          python scripts/validate_deleted_message_history.py work/decoded
-          python scripts/validate_deleted_message_codec.py
-          # Add the account-scoped SQLite table for complete deleted-message snapshots.
-          python scripts/patch_deleted_message_store_schema.py work/decoded
-          python scripts/validate_deleted_message_store_schema.py work/decoded
-          # Add bounded account-scoped snapshot persistence APIs.
-          python scripts/patch_deleted_message_store_api.py work/decoded
-          python scripts/validate_deleted_message_store_api.py work/decoded
-          python scripts/patch_deleted_message_retention.py work/decoded
-          python scripts/validate_deleted_message_retention.py work/decoded
-          python scripts/patch_deleted_message_worker.py work/decoded
-          python scripts/validate_deleted_message_worker.py work/decoded
           python - <<'PY'
           import re
           from pathlib import Path
