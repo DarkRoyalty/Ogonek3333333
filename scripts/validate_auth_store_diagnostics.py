@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Validate safe encrypted-account persistence diagnostics."""
 from pathlib import Path
+import re
 import sys
 
 root = Path(sys.argv[1])
@@ -28,9 +29,13 @@ for class_name, signature, labels, helper in checks:
     if helper_signature not in source:
         raise SystemExit(f"Missing helper {helper} in {class_name}")
     for label in labels:
-        pos = method.find(label + "\n")
-        if pos < 0 or helper not in method[pos:pos+240]:
-            raise SystemExit(f"Missing {helper} call after {label} in {class_name}")
+        match = re.search(r"(?m)^\\s*" + re.escape(label) + r"\\s*$", method)
+        if not match:
+            raise SystemExit(f"Missing handler declaration {label} in {class_name}")
+        tail = method[match.end():match.end() + 500]
+        exception = re.search(r"(?m)^\\s*move-exception\\s+([vp]\\d+)\\s*$", tail)
+        if not exception or helper not in tail[exception.end():exception.end() + 180]:
+            raise SystemExit(f"Missing {helper} call after exception capture at {label} in {class_name}")
     if "YAGODKA_AUTH_STORE" not in source:
         raise SystemExit(f"Missing diagnostic tag in {class_name}")
 print("Encrypted account-file, Keystore and persistence diagnostics validated.")
