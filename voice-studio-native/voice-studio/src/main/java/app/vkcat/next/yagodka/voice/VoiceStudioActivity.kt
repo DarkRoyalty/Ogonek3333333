@@ -552,6 +552,12 @@ class VoiceStudioActivity : Activity() {
     }
 
     private fun startRecording() {
+        handler.removeCallbacks(playbackTicker)
+        runCatching { player?.release() }
+        player = null
+        playbackButton.isEnabled = false
+        playbackButton.text = "▶  Воспроизвести"
+        waveformView.setProgress(0f)
         val selected = VoiceRecordingProfile.fromId((profileOptions.checkedRadioButtonId - 1).coerceIn(0, 2))
         val kbps = listOf(48, 64, 96, 128).getOrElse(bitrate.selectedItemPosition) { 48 }
         val config = VoiceRecordingConfig(
@@ -712,6 +718,10 @@ class VoiceStudioActivity : Activity() {
     }
 
     private fun play(file: File, label: String = "Воспроизведение") {
+        if (recording) {
+            status.text = "Воспроизведение недоступно во время записи"
+            return
+        }
         handler.removeCallbacks(playbackTicker)
         runCatching { player?.release() }
         player = null
