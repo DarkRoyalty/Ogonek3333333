@@ -254,8 +254,7 @@ jobs:
           python scripts/validate_diagnostics_storage_gate.py work/decoded
           python scripts/patch_remove_entry_loading.py work/decoded
           python scripts/validate_remove_entry_loading.py work/decoded
-          python scripts/patch_auth_store_diagnostics.py work/decoded
-          python scripts/validate_auth_store_diagnostics.py work/decoded
+          # VK authorization classes and client configuration are intentionally left untouched.
           python scripts/patch_purge_deleted_message_data.py work/decoded
           python scripts/validate_purge_deleted_message_data.py work/decoded
           python scripts/rewrite_settings_catalog.py work/decoded
