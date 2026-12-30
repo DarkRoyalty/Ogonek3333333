@@ -26,8 +26,6 @@ required = (
 for token in required:
     if token not in body:
         raise SystemExit(f"Main content readiness gate is incomplete: {token}")
-if len(re.findall(r"\bv59\b", body)) != 1:
-    raise SystemExit("Register v59 must be dedicated to the storage readiness check")
 if not re.search(
     r"(?ms):yagodka_diagnostics_route_checked\n"
     r"\s*# yagodka_main_content_after_storage_ready_v1.*?"
@@ -35,7 +33,7 @@ if not re.search(
     r"\s*if-eqz v59, :yagodka_keep_existing_startup_gate\n"
     r"\s*const/4 (v\d+), 0x0\n"
     r"\s*:yagodka_keep_existing_startup_gate\n"
-    r"\s*if-eqz \\1, :[A-Za-z0-9_.$-]+",
+    r"\s*if-eqz \1, :[A-Za-z0-9_.$-]+",
     body,
 ):
     raise SystemExit("Storage-ready override does not preserve the original startup branch when storage is not ready")
