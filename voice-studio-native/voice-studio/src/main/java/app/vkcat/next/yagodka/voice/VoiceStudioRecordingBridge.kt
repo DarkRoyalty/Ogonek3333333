@@ -198,33 +198,10 @@ object VoiceStudioRecordingBridge {
                     updateWaveform(adapter, amplitudes)
                 }
             } catch (_: Throwable) {
-                val finalized = capture.finalizedFile
-                if (finalized == null) {
+                if (capture.finalizedFile == null) {
                     capture.file.delete()
                 } else {
-                    // A completed recording must remain recoverable even if the
-                    // host composer rejects its RecordedMedia constructor.
-                    runCatching {
-                        val context = field(adapter, "context").get(adapter) as Context
-                        val recoveryDir = File(context.filesDir, "voice-studio").apply { mkdirs() }
-                        val recovery = File(
-                            recoveryDir,
-                            "chat_recovered_${System.currentTimeMillis()}.ogg",
-                        )
-                        finalized.copyTo(recovery, overwrite = false)
-                        val peaks = capture.recorder.waveformPeaks
-                        if (peaks.isNotEmpty()) {
-                            File(recoveryDir, "${recovery.nameWithoutExtension}.waveform")
-                                .writeText(peaks.joinToString(","))
-                        }
-                        main.post {
-                            Toast.makeText(
-                                context,
-                                "Запись сохранена в Voice Studio: ${recovery.name}",
-                                Toast.LENGTH_LONG,
-                            ).show()
-                        }
-                    }
+                    preserveRecoveredFile(adapter, capture)
                 }
                 media = null
             } finally {
@@ -242,7 +219,10 @@ object VoiceStudioRecordingBridge {
                     (capture.finalizedFile ?: capture.file).delete()
                     receive.invoke(null)
                 } else {
-                    receive.invoke(result)
+                    val delivered = runCatching { receive.invoke(result) }
+                    if (delivered.isFailure && result != null) {
+                        preserveRecoveredFile(adapter, capture)
+                    }
                 }
             }
         }, "Yagodka-Voice-Finalize").start()
@@ -263,6 +243,28 @@ object VoiceStudioRecordingBridge {
         capture.file.delete()
         runCatching { field(adapter, "output").set(adapter, null) }
         runCatching { field(adapter, "recording").setBoolean(adapter, false) }
+    }
+
+    private fun preserveRecoveredFile(adapter: Any, capture: Capture) {
+        val finalized = capture.finalizedFile ?: return
+        runCatching {
+            val context = field(adapter, "context").get(adapter) as Context
+            val recoveryDir = File(context.filesDir, "voice-studio").apply { mkdirs() }
+            val recovery = File(recoveryDir, "chat_recovered_${System.currentTimeMillis()}.ogg")
+            finalized.copyTo(recovery, overwrite = false)
+            val peaks = capture.recorder.waveformPeaks
+            if (peaks.isNotEmpty()) {
+                File(recoveryDir, "${recovery.nameWithoutExtension}.waveform")
+                    .writeText(peaks.joinToString(","))
+            }
+            main.post {
+                Toast.makeText(
+                    context,
+                    "Запись сохранена в Voice Studio: ${recovery.name}",
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
+        }
     }
 
     private fun updateWaveform(adapter: Any, peaks: List<Int>) {
