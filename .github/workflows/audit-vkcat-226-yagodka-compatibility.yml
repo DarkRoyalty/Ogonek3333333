@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "VK CAT 2.2.6.apk"
+      - "scripts/patch_home_start_route.py"
+      - "scripts/audit_vkcat_226_home_route.py"
       - "tools/apktool.jar"
       - "scripts/integrate_voice_studio.py"
       - "scripts/patch_chat_voice_recording.py"
