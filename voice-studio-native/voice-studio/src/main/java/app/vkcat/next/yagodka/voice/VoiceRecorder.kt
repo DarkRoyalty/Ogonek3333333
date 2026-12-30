@@ -46,6 +46,7 @@ class VoiceRecorder {
     val processingSummary: String get() = processingSummaryValue
 
     private val frameBuffer = ShortArray(FRAME_SAMPLES)
+    private val pauseMonitor = Object()
     private var frameFill = 0
     private val waveform = ArrayList<Int>(512)
 
@@ -76,13 +77,36 @@ class VoiceRecorder {
         return accepted
     }
 
+    @Synchronized
     fun pause() {
-        check(recording) { "No active voice recording." }
-        paused = true
-        currentAmplitude = 0
+        check(recording && !paused) { "No active voice recording to pause." }
+        synchronized(pauseMonitor) {
+            paused = true
+            frameFill = 0
+            currentAmplitude = 0
+        }
+        // Stop the hardware capture while paused; do not keep reading and
+        // discarding microphone samples in the background.
+        try {
+            audioRecord?.stop()
+        } catch (error: Throwable) {
+            synchronized(pauseMonitor) { paused = false }
+            throw error
+        }
     }
 
-    fun resume() { paused = false }
+    @Synchronized
+    fun resume() {
+        check(recording && paused) { "No paused voice recording to resume." }
+        val capture = checkNotNull(audioRecord) { "Microphone capture is unavailable." }
+        // Restart the hardware before waking the capture loop. The loop treats
+        // the transient read error produced by AudioRecord.stop() as a pause.
+        capture.startRecording()
+        synchronized(pauseMonitor) {
+            paused = false
+            pauseMonitor.notifyAll()
+        }
+    }
 
     @Synchronized
     fun consumePeakAmplitude(): Int {
@@ -218,6 +242,7 @@ class VoiceRecorder {
         check(audioRecord != null) { "No active voice recording." }
         val file = checkNotNull(outputFile)
         recording = false
+        synchronized(pauseMonitor) { pauseMonitor.notifyAll() }
         runCatching { audioRecord?.stop() }
 
         try {
@@ -284,6 +309,7 @@ class VoiceRecorder {
     @Synchronized
     fun cancel() {
         recording = false
+        synchronized(pauseMonitor) { pauseMonitor.notifyAll() }
         runCatching { audioRecord?.stop() }
         try {
             joinCaptureThread()
@@ -307,24 +333,32 @@ class VoiceRecorder {
                     AudioRecord.READ_BLOCKING,
                 )
                 if (read < 0) {
+                    if (paused && recording) {
+                        synchronized(pauseMonitor) {
+                            while (paused && recording) pauseMonitor.wait()
+                        }
+                        continue
+                    }
                     if (recording) throw IllegalStateException("AudioRecord read failed: $read")
                     break
                 }
                 if (read == 0) continue
-                if (paused) {
-                    frameFill = 0
-                    continue
-                }
 
-                capturedSamples += read
-                for (index in frameFill until frameFill + read) {
-                    currentAmplitude = maxOf(currentAmplitude, kotlin.math.abs(frameBuffer[index].toInt()))
-                }
-                frameFill += read
+                synchronized(pauseMonitor) {
+                    if (paused || !recording) {
+                        frameFill = 0
+                        continue
+                    }
+                    capturedSamples += read
+                    for (index in frameFill until frameFill + read) {
+                        currentAmplitude = maxOf(currentAmplitude, kotlin.math.abs(frameBuffer[index].toInt()))
+                    }
+                    frameFill += read
 
-                if (frameFill == FRAME_SAMPLES) {
-                    encodeFrame()
-                    frameFill = 0
+                    if (frameFill == FRAME_SAMPLES) {
+                        encodeFrame()
+                        frameFill = 0
+                    }
                 }
             }
         } catch (error: Throwable) {
