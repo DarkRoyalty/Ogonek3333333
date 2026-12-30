@@ -1,40 +1,58 @@
 #!/usr/bin/env python3
-"""Validate diagnostics at the encrypted account ciphertext file boundary."""
+"""Validate diagnostics across the complete encrypted VK account persistence path."""
 from pathlib import Path
 import sys
 
 root = Path(sys.argv[1])
-matches = list(root.glob("smali*/app/vkcat/next/auth/AndroidAccountCiphertextFile.smali"))
-if len(matches) != 1:
-    raise SystemExit(f"Expected one AndroidAccountCiphertextFile.smali, found {len(matches)}")
-source = matches[0].read_text(encoding="utf-8")
+
+def locate(name):
+    matches = list(root.glob(f"smali*/app/vkcat/next/auth/{name}.smali"))
+    if len(matches) != 1:
+        raise SystemExit(f"Expected one {name}.smali, found {len(matches)}")
+    return matches[0].read_text(encoding="utf-8")
+
+cipher = locate("AndroidAccountCiphertextFile")
 helper = ".method private static logStorageFailure(Ljava/lang/Throwable;)V"
-if helper not in source:
-    raise SystemExit("Missing logStorageFailure helper")
-helper_start = source.find(helper)
-helper_end = source.find(".end method", helper_start)
-helper_body = source[helper_start:helper_end]
-if "Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I" not in helper_body:
-    raise SystemExit("logStorageFailure must use the three-argument Log.e(String, String, Throwable) overload")
+if helper not in cipher:
+    raise SystemExit("Missing ciphertext logStorageFailure helper")
+helper_start = cipher.find(helper)
+helper_end = cipher.find(".end method", helper_start)
+if "Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I" not in cipher[helper_start:helper_end]:
+    raise SystemExit("Ciphertext log helper must use Log.e(String, String, Throwable)")
 signature = ".method public replace([B)Z"
-start = source.find(signature)
-end = source.find(".end method", start)
+start = cipher.find(signature)
+end = cipher.find(".end method", start)
 if start < 0 or end < 0:
     raise SystemExit("Missing ciphertext replace method")
-lines = source[start:end].splitlines()
-found = False
-for i, line in enumerate(lines):
+method = cipher[start:end]
+logged_handlers = 0
+lines = method.splitlines()
+for line in lines:
     if not line.strip().startswith(".catch"):
         continue
     handler = line.rsplit(" ", 1)[-1].strip()
-    label_index = next((j for j, candidate in enumerate(lines) if candidate.strip() == handler), None)
+    label_index = next((i for i, candidate in enumerate(lines) if candidate.strip() == handler), None)
     if label_index is None:
         continue
-    exception_index = next((j for j in range(label_index + 1, min(label_index + 4, len(lines)))
-                            if lines[j].strip().startswith("move-exception ")), None)
+    exception_index = next((i for i in range(label_index + 1, min(label_index + 4, len(lines)))
+                            if lines[i].strip().startswith("move-exception ")), None)
     if exception_index is not None and "logStorageFailure" in "\n".join(lines[exception_index + 1:exception_index + 3]):
-        found = True
-        break
-if not found:
-    raise SystemExit("No real ciphertext-file exception handler is instrumented")
-print("Encrypted account ciphertext-file diagnostics validated.")
+        logged_handlers += 1
+if logged_handlers < 1:
+    raise SystemExit("No ciphertext file exception handler is instrumented")
+
+store = locate("EncryptedSavedAccountStore")
+checks = {
+    "account read/decrypt/decode exception": "# yagodka_auth_store_read_diagnostics_v1",
+    "account encode/key/encrypt/persist exception": "# yagodka_auth_store_persist_diagnostics_v1",
+    "ciphertext replace false result": "# yagodka_auth_store_replace_result_v1",
+    "ciphertext read-back mismatch": "# yagodka_auth_store_readback_result_v1",
+}
+missing = [label for label, marker in checks.items() if marker not in store]
+if missing:
+    raise SystemExit("Missing account-store diagnostics: " + ", ".join(missing))
+if store.count("Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I") < 2:
+    raise SystemExit("Expected exception logging for both account read and persist paths")
+if store.count("Log;->e(Ljava/lang/String;Ljava/lang/String;)I") < 2:
+    raise SystemExit("Expected explicit logs for replace=false and read-back mismatch")
+print(f"Verified ciphertext boundary handlers: {logged_handlers}; account read/persist and false-result diagnostics are present.")
