@@ -144,6 +144,7 @@ jobs:
             https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-android.tar.bz2 \
             -o "$SHERPA_ANDROID_ARCHIVE"
           test -s "$SHERPA_ANDROID_ARCHIVE"
+          printf '%s  %s\n' "f173fd0253aba5a2258816a72dc2789e34f9a7ac27d29994e347adb9bdfe7305" "$SHERPA_ANDROID_ARCHIVE" | sha256sum --check -
           tar -xjf "$SHERPA_ANDROID_ARCHIVE" -C work/sherpa
           test -d work/sherpa/jniLibs
           cp -a work/sherpa/jniLibs/. work/native/lib/
