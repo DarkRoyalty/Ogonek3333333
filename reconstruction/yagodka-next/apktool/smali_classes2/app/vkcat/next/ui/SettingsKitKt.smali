@@ -82,7 +82,7 @@
 .end method
 
 .method public static final actionButton(Lapp/vkcat/next/ui/UiKit;Ljava/lang/String;ZLkotlin/jvm/functions/Function0;)Landroid/widget/Button;
-    .locals 2
+    .locals 3
     .annotation system Ldalvik/annotation/Signature;
         value = {
             "(",
@@ -109,6 +109,8 @@
     invoke-static {p3, v0}, Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V
 
     .line 19
+    move-object v2, p3
+
     invoke-virtual {p0, p1, p3}, Lapp/vkcat/next/ui/UiKit;->button(Ljava/lang/String;Lkotlin/jvm/functions/Function0;)Landroid/widget/Button;
 
     move-result-object p1
@@ -249,6 +251,20 @@
 
     .line 30
     invoke-virtual {p1, p0}, Landroid/widget/Button;->setEllipsize(Landroid/text/TextUtils$TruncateAt;)V
+
+    const/4 p0, 0x1
+
+    invoke-virtual {p1, p0}, Landroid/widget/Button;->setEnabled(Z)V
+
+    invoke-virtual {p1, p0}, Landroid/widget/Button;->setClickable(Z)V
+
+    invoke-virtual {p1, p0}, Landroid/widget/Button;->setFocusable(Z)V
+
+    new-instance p0, Lapp/vkcat/next/ui/UiKit$ExternalSyntheticLambda2;
+
+    invoke-direct {p0, v2}, Lapp/vkcat/next/ui/UiKit$ExternalSyntheticLambda2;-><init>(Lkotlin/jvm/functions/Function0;)V
+
+    invoke-virtual {p1, p0}, Landroid/widget/Button;->setOnClickListener(Landroid/view/View$OnClickListener;)V
 
     return-object p1
 .end method
