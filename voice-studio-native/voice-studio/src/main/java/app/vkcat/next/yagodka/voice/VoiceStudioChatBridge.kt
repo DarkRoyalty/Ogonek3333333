@@ -38,7 +38,7 @@ object VoiceStudioChatBridge {
      * Reflection deliberately keeps the standalone DEX independent from VK CAT classes.
      */
     @JvmStatic
-    fun sendToChat(page: Any, file: File, durationMs: Long): Boolean {
+    fun sendToChat(page: Any, file: File, durationMs: Long, waveform: IntArray?): Boolean {
         var host: Activity? = null
         return try {
             if (!file.isFile || file.length() <= 0L || durationMs <= 0L) return false
@@ -72,7 +72,10 @@ object VoiceStudioChatBridge {
                 java.lang.Long.TYPE,
                 String::class.java,
                 List::class.java,
-            ).newInstance(mic, canonicalFile, "audio/ogg", durationMs, "", emptyList<Int>())
+            ).newInstance(
+                mic, canonicalFile, "audio/ogg", durationMs, "",
+                waveform?.take(512)?.map { it.coerceIn(0, 32_768) } ?: emptyList<Int>(),
+            )
 
             val callback = Proxy.newProxyInstance(
                 Function1::class.java.classLoader,
