@@ -26,6 +26,8 @@ on:
       - "scripts/validate_settings_catalog.py"
       - "scripts/patch_diagnostics_storage_gate.py"
       - "scripts/validate_diagnostics_storage_gate.py"
+      - "scripts/patch_main_content_after_storage_ready.py"
+      - "scripts/validate_main_content_after_storage_ready.py"
       - ".github/workflows/build-vkcat-yagodka-voice.yml"
       - "scripts/patch_deleted_message_history.py"
       - "scripts/patch_deleted_attachment_media.py"
@@ -270,6 +272,8 @@ jobs:
           python scripts/validate_startup_tracing.py work/decoded
           python scripts/patch_diagnostics_storage_gate.py work/decoded
           python scripts/validate_diagnostics_storage_gate.py work/decoded
+          python scripts/patch_main_content_after_storage_ready.py work/decoded
+          python scripts/validate_main_content_after_storage_ready.py work/decoded
           python scripts/rewrite_settings_catalog.py work/decoded
           python scripts/validate_settings_catalog.py
           # Connect the existing received-history store to deleted rows in live conversations.
