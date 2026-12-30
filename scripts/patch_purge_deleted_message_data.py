@@ -79,7 +79,7 @@ helper = r"""
 .end method
 """
 updated = source[:start] + method + source[end:]
-if "deleteDeletedMediaTree(Ljava/io/File;)V" not in updated:
+if ".method private static final deleteDeletedMediaTree(Ljava/io/File;)V" not in updated:
     updated += "\n" + helper
 path.write_text(updated, encoding="utf-8")
 print("Installed one-time, idempotent cleanup for deleted-message tables and private media copies.")
