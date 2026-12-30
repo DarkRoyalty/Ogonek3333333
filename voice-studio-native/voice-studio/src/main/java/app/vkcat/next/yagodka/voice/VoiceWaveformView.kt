@@ -10,9 +10,15 @@ import kotlin.math.max
 internal class VoiceWaveformView(context: Context) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
     private var peaks: List<Int> = emptyList()
+    private var progress = 0f
 
     fun setPeaks(values: List<Int>) {
         peaks = values.toList()
+        invalidate()
+    }
+
+    fun setProgress(value: Float) {
+        progress = value.coerceIn(0f, 1f)
         invalidate()
     }
 
@@ -34,6 +40,12 @@ internal class VoiceWaveformView(context: Context) : View(context) {
             paint.color = 0xFF6D536A.toInt()
             paint.strokeWidth = 2f
             canvas.drawLine(0f, center, width.toFloat(), center, paint)
+        }
+        if (progress > 0f) {
+            paint.color = 0xFFF9F2FA.toInt()
+            paint.strokeWidth = max(1f, 2f * resources.displayMetrics.density)
+            val x = (width * progress).coerceIn(0f, width.toFloat())
+            canvas.drawLine(x, height * 0.08f, x, height * 0.92f, paint)
         }
     }
 
