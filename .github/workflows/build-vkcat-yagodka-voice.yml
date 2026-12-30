@@ -26,8 +26,6 @@ on:
       - "scripts/validate_settings_catalog.py"
       - "scripts/patch_diagnostics_storage_gate.py"
       - "scripts/validate_diagnostics_storage_gate.py"
-      - "scripts/patch_main_content_after_storage_ready.py"
-      - "scripts/validate_main_content_after_storage_ready.py"
       - ".github/workflows/build-vkcat-yagodka-voice.yml"
       - "scripts/patch_deleted_message_history.py"
       - "scripts/patch_deleted_attachment_media.py"
@@ -42,12 +40,12 @@ on:
       - "scripts/validate_snapshot_recovery.py"
       - "scripts/patch_snapshot_load_resilience.py"
       - "scripts/validate_snapshot_load_resilience.py"
-      - "scripts/patch_local_storage_startup_bypass.py"
-      - "scripts/validate_local_storage_startup_bypass.py"
       - "scripts/patch_startup_presentation.py"
       - "scripts/validate_startup_presentation.py"
       - "scripts/patch_startup_tracing.py"
       - "scripts/validate_startup_tracing.py"
+      - "scripts/patch_remove_entry_loading.py"
+      - "scripts/validate_remove_entry_loading.py"
       - "scripts/validate_deleted_message_codec.py"
       - "scripts/validate_deleted_message_store_schema.py"
       - "scripts/validate_deleted_message_store_api.py"
@@ -264,16 +262,14 @@ jobs:
           python scripts/validate_snapshot_recovery.py work/decoded
           python scripts/patch_snapshot_load_resilience.py work/decoded
           python scripts/validate_snapshot_load_resilience.py work/decoded
-          python scripts/patch_local_storage_startup_bypass.py work/decoded
-          python scripts/validate_local_storage_startup_bypass.py work/decoded
           python scripts/patch_startup_presentation.py work/decoded
           python scripts/validate_startup_presentation.py work/decoded
           python scripts/patch_startup_tracing.py work/decoded
           python scripts/validate_startup_tracing.py work/decoded
           python scripts/patch_diagnostics_storage_gate.py work/decoded
           python scripts/validate_diagnostics_storage_gate.py work/decoded
-          python scripts/patch_main_content_after_storage_ready.py work/decoded
-          python scripts/validate_main_content_after_storage_ready.py work/decoded
+          python scripts/patch_remove_entry_loading.py work/decoded
+          python scripts/validate_remove_entry_loading.py work/decoded
           python scripts/rewrite_settings_catalog.py work/decoded
           python scripts/validate_settings_catalog.py
           # Connect the existing received-history store to deleted rows in live conversations.
