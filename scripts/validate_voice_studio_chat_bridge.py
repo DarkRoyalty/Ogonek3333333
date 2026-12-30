@@ -8,6 +8,10 @@ bridge = Path("voice-studio-native/voice-studio/src/main/java/app/vkcat/next/yag
 if not bridge.is_file():
     raise SystemExit(f"Voice Studio chat bridge source not found: {bridge}")
 source = bridge.read_text(encoding="utf-8")
+recording_bridge = Path("voice-studio-native/voice-studio/src/main/java/app/vkcat/next/yagodka/voice/VoiceStudioRecordingBridge.kt")
+if not recording_bridge.is_file():
+    raise SystemExit(f"Voice Studio recording bridge source not found: {recording_bridge}")
+recording_source = recording_bridge.read_text(encoding="utf-8")
 
 required_source = [
     'page.javaClass.getDeclaredMethod(\n                "recordedFile"',
@@ -17,14 +21,20 @@ required_source = [
     'field(page, "recorderScope")',
     "waveform: IntArray?",
     "waveform?.take(512)",
-    "ContextCompat.startForegroundService(context, serviceIntent)",
-    "stopService(serviceIntent)",
     'getMethod("getPeer")',
     'getMethod("getOwner")',
 ]
 missing = [item for item in required_source if item not in source]
 if missing:
     raise SystemExit("Voice Studio chat bridge reflection contract is incomplete: " + repr(missing))
+required_recording_source = [
+    "ContextCompat.startForegroundService(context, serviceIntent)",
+    "context.stopService(serviceIntent)",
+    "context.stopService(Intent(context, VoiceRecordingKeepAliveService::class.java))",
+]
+missing_recording = [item for item in required_recording_source if item not in recording_source]
+if missing_recording:
+    raise SystemExit("Voice Studio chat capture foreground-service lifecycle is incomplete: " + repr(missing_recording))
 if 'page.javaClass.getMethod(\n                "recordedFile"' in source:
     raise SystemExit("recordedFile is private; public-only getMethod() must not be used")
 
