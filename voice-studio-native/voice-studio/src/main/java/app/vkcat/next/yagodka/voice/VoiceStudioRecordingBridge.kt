@@ -206,6 +206,11 @@ object VoiceStudioRecordingBridge {
                             "chat_recovered_${System.currentTimeMillis()}.ogg",
                         )
                         finalized.copyTo(recovery, overwrite = false)
+                        val peaks = capture.recorder.waveformPeaks
+                        if (peaks.isNotEmpty()) {
+                            File(recoveryDir, "${recovery.nameWithoutExtension}.waveform")
+                                .writeText(peaks.joinToString(","))
+                        }
                         main.post {
                             Toast.makeText(
                                 context,
