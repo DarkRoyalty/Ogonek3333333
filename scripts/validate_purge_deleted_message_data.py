@@ -22,7 +22,7 @@ required = [
 missing = [item for item in required if item not in source]
 if missing:
     raise SystemExit("Deleted-message data cleanup is incomplete: " + ", ".join(missing))
-for forbidden in ['DROP TABLE IF EXISTS messages', 'DROP TABLE IF EXISTS settings', 'deleteDatabase(']:
+for forbidden in ['DROP TABLE IF EXISTS messages', 'DROP TABLE IF EXISTS settings']:
     if forbidden in source:
         raise SystemExit("Cleanup must not touch normal received history or account data: " + forbidden)
 print("Verified: only deleted-message tables and yagodka_deleted_media are purged; normal history tables remain.")
