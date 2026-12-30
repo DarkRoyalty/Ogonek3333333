@@ -5,6 +5,7 @@ import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioRecord
+import android.media.AudioRecordingConfiguration
 import android.media.MediaRecorder
 import android.media.audiofx.AcousticEchoCanceler
 import android.media.audiofx.AutomaticGainControl
@@ -36,6 +37,9 @@ class VoiceRecorder {
     private var noiseSuppressor: NoiseSuppressor? = null
     private var echoCanceler: AcousticEchoCanceler? = null
     private var automaticGainControl: AutomaticGainControl? = null
+    private var recordingAudioManager: AudioManager? = null
+    private var recordingConfigCallback: AudioManager.AudioRecordingCallback? = null
+    @Volatile private var systemInterruptionPaused = false
 
     @Volatile private var recording = false
     @Volatile private var paused = false
@@ -223,6 +227,7 @@ class VoiceRecorder {
             processingSummaryValue = buildProcessingSummary(config)
             capture.startRecording()
             recording = true
+            registerSystemInterruptionCallback(context, capture)
             captureThread = Thread(::captureLoop, "Yagodka-AudioRecord").apply {
                 priority = Thread.MAX_PRIORITY
                 start()
@@ -441,6 +446,32 @@ class VoiceRecorder {
         return active.joinToString(" · ")
     }
 
+    private fun registerSystemInterruptionCallback(context: Context?, capture: AudioRecord) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || context == null) return
+        val manager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        val sessionId = capture.audioSessionId
+        val callback = object : AudioManager.AudioRecordingCallback() {
+            override fun onRecordingConfigChanged(configs: MutableList<AudioRecordingConfiguration>?) {
+                val configuration = configs?.firstOrNull {
+                    it.clientAudioSessionId == sessionId
+                } ?: return
+                val silenced = configuration.isClientSilenced
+                if (silenced && recording && !paused) {
+                    systemInterruptionPaused = true
+                    runCatching { pause() }.onFailure { recordingFailure = it }
+                } else if (!silenced && recording && paused && systemInterruptionPaused) {
+                    systemInterruptionPaused = false
+                    runCatching { resume() }.onFailure { recordingFailure = it }
+                }
+            }
+        }
+        runCatching {
+            manager.registerAudioRecordingCallback(callback, Handler(Looper.getMainLooper()))
+            recordingAudioManager = manager
+            recordingConfigCallback = callback
+        }
+    }
+
     private fun attachCaptureEffects(audioSessionId: Int, config: VoiceRecordingConfig) {
         if (config.noiseSuppression &&
             processor?.dpdfnetActive != true &&
@@ -484,6 +515,12 @@ class VoiceRecorder {
 
     private fun releaseResources() {
         recording = false
+        recordingConfigCallback?.let { callback ->
+            runCatching { recordingAudioManager?.unregisterAudioRecordingCallback(callback) }
+        }
+        recordingConfigCallback = null
+        recordingAudioManager = null
+        systemInterruptionPaused = false
         runCatching { noiseSuppressor?.release() }
         runCatching { echoCanceler?.release() }
         runCatching { automaticGainControl?.release() }
