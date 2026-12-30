@@ -5,7 +5,7 @@ import re
 import subprocess
 import sys
 
-MIN_YAGODKA_VERSION_CODE = 13
+MIN_YAGODKA_VERSION_CODE = 19
 
 
 def main() -> int:
