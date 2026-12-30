@@ -60,7 +60,7 @@ replace_once(activity,
     '    invoke-virtual {p1, v1}, Lapp/vkcat/next/storage/LocalVisualFiles;->cleanup(Ljava/util/Set;)V\n' + log("visual_cleanup_complete", "v1", "v2") + '\n    .line 206',
     "visual cleanup complete")
 replace_once(activity,
-    '    invoke-virtual {p1}, Lapp/vkcat/next/ui/NativeLoginNavigation;->beginStartup()Z\n    move-result p1',
+    '    invoke-virtual {p1}, Lapp/vkcat/next/ui/NativeLoginNavigation;->beginStartup()Z\n\n    move-result p1',
     '    invoke-virtual {p1}, Lapp/vkcat/next/ui/NativeLoginNavigation;->beginStartup()Z\n    move-result p1\n' + log("login_navigation_beginStartup_returned", "v1", "v2"),
     "login navigation returned")
 replace_once(activity,
