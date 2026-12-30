@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add safe exception diagnostics to encrypted account persistence failures."""
+"""Add safe diagnostics at the encrypted account ciphertext file boundary."""
 from pathlib import Path
 import sys
 
@@ -11,15 +11,16 @@ def locate(name):
         raise SystemExit(f"Expected one {name}.smali, found {len(matches)}")
     return matches[0]
 
-def instrument(path, method_signature, catch_labels, helper_name, message):
+def instrument_file_boundary(path):
     source = path.read_text(encoding="utf-8")
+    helper_name = "logStorageFailure"
     helper_signature = f".method private static {helper_name}(Ljava/lang/Throwable;)V"
     if helper_signature not in source:
-        helper = f""".method private static {helper_name}(Ljava/lang/Throwable;)V
+        helper = """.method private static logStorageFailure(Ljava/lang/Throwable;)V
     .locals 2
     const-string v0, "YAGODKA_AUTH_STORE"
-    const-string v1, "{message}"
-    invoke-static {{v0, v1, p0}}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+    const-string v1, "Encrypted account file operation failed"
+    invoke-static {v0, v1, p0}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/Throwable;)I
     move-result v0
     return-void
 .end method
@@ -29,45 +30,37 @@ def instrument(path, method_signature, catch_labels, helper_name, message):
         if pos < 0:
             raise SystemExit(f"No methods found in {path.name}")
         source = source[:pos] + helper + source[pos:]
-    method_start = source.find(method_signature)
-    method_end = source.find(".end method", method_start)
-    if method_start < 0 or method_end < 0:
-        raise SystemExit(f"Method not found: {method_signature}")
-    method = source[method_start:method_end]
+    signature = ".method public replace([B)Z"
+    start = source.find(signature)
+    end = source.find(".end method", start)
+    if start < 0 or end < 0:
+        raise SystemExit(f"Method not found: {signature}")
+    method = source[start:end]
     lines = method.splitlines(keepends=True)
-    instrumented = 0
-    for label in catch_labels:
-        label_index = next((i for i, line in enumerate(lines) if line.strip() == label), None)
+    count = 0
+    for i, line in enumerate(lines):
+        if not line.strip().startswith(".catch"):
+            continue
+        # The handler label is the final token of the catch directive.
+        handler = line.rsplit(" ", 1)[-1].strip()
+        label_index = next((j for j, candidate in enumerate(lines) if candidate.strip() == handler), None)
         if label_index is None:
             continue
-        exception_index = next((i for i in range(label_index + 1, min(label_index + 16, len(lines)))
-                                if lines[i].strip().startswith("move-exception ")), None)
-        # Some labels are cleanup/branch targets, not exception handlers.
+        exception_index = next((j for j in range(label_index + 1, min(label_index + 4, len(lines)))
+                                if lines[j].strip().startswith("move-exception ")), None)
         if exception_index is None:
             continue
         register = lines[exception_index].strip().split()[1]
-        if helper_name not in "".join(lines[exception_index + 1:exception_index + 4]):
+        if helper_name not in "".join(lines[exception_index + 1:exception_index + 3]):
             lines.insert(exception_index + 1,
-                         f"    invoke-static {{{register}}}, Lapp/vkcat/next/auth/{path.stem};->{helper_name}(Ljava/lang/Throwable;)V\n")
-        instrumented += 1
-    if instrumented == 0:
-        raise SystemExit(f"No real exception handlers found for {method_signature}")
+                         f"    invoke-static {{{register}}}, Lapp/vkcat/next/auth/AndroidAccountCiphertextFile;->{helper_name}(Ljava/lang/Throwable;)V\n")
+        count += 1
+    if count == 0:
+        raise SystemExit("No actual .catch handler found in AndroidAccountCiphertextFile.replace([B)Z")
     method = "".join(lines)
-    source = source[:method_start] + method + source[method_end:]
+    source = source[:start] + method + source[end:]
     path.write_text(source, encoding="utf-8")
+    print(f"Instrumented {count} actual ciphertext-file exception handler(s).")
 
-instrument(
-    locate("AndroidAccountCiphertextFile"),
-    ".method public replace([B)Z",
-    (":catch_0", ":catch_1"),
-    "logStorageFailure",
-    "Encrypted account file operation failed",
-)
-instrument(
-    locate("EncryptedSavedAccountStore"),
-    ".method private final persist(Lapp/vkcat/next/auth/AccountSnapshot;)Z",
-    (":catch_0",),
-    "logPersistFailure",
-    "Encrypted account store persistence failed",
-)
-print("Instrumented actual encrypted account-file and Keystore/persistence exception handlers.")
+instrument_file_boundary(locate("AndroidAccountCiphertextFile"))
+print("Auth diagnostics are limited to the confirmed encrypted-file boundary; no guessed store-method signature is used.")
