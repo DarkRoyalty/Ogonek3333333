@@ -121,9 +121,9 @@ class VoiceStudioActivity : Activity() {
         val profileCard = card()
         profileOptions = radioOptions(
             listOf(
-                "Выключено" to "Штатный PCM без программной обработки.",
-                "Мягкий" to "Срез гула 80 Гц, адаптивный gate, выравнивание громкости и limiter.",
-                "Высокое качество" to "Моно-захват 48 кГц, мягкая обработка и Opus/Ogg 48 кбит/с.",
+                "Record" to "Исходная запись без творческой обработки.",
+                "Clean" to "Чистая речь с мягким шумоподавлением и контролем пиков.",
+                "Studio" to "48 kHz mono, WebRTC APM, нейросетевая очистка и Opus/Ogg.",
             ),
             "voice_profile", 2,
         )
@@ -573,10 +573,15 @@ class VoiceStudioActivity : Activity() {
                 result.onSuccess {
                     currentFile = it
                     waveformView.setPeaks(recorder.waveformPeaks)
-                    status.text = "Запись сохранена · A/B до DSP и после обработки готовы"
+                    status.text = if (recorder.lastStopRecoveredOriginal) {
+                        "Обработка не завершилась — исходная запись сохранена без DSP"
+                    } else {
+                        "Запись сохранена · A/B до DSP и после обработки готовы"
+                    }
                     refreshFiles()
                 }.onFailure {
                     status.text = "Ошибка сохранения: ${it.message ?: "неизвестная ошибка"}"
+                    refreshFiles()
                 }
             }
         }.start()
@@ -763,8 +768,15 @@ class VoiceStudioActivity : Activity() {
         handler.removeCallbacks(ticker)
         runCatching { player?.release() }
         player = null
-        if (recording) runCatching { recorder.cancel() }
-        recording = false
+        if (recording) {
+            // Closing the Studio must release the microphone, but a normal
+            // screen teardown should finalize the captured file, not delete it.
+            recording = false
+            paused = false
+            Thread({
+                runCatching { recorder.stop() }
+            }, "Yagodka-Voice-Finalize-OnDestroy").start()
+        }
         super.onDestroy()
     }
 

@@ -55,6 +55,8 @@ class VoiceRecorder {
 
     val isRecording: Boolean get() = recording
     val isPaused: Boolean get() = paused
+    @Volatile var lastStopRecoveredOriginal: Boolean = false
+        private set
 
     /**
      * Feeds actual 48 kHz mono playback PCM to WebRTC APM's reverse stream.
@@ -190,6 +192,7 @@ class VoiceRecorder {
             frameFill = 0
             synchronized(waveform) { waveform.clear() }
             recordingFailure = null
+            lastStopRecoveredOriginal = false
             paused = false
 
             attachCaptureEffects(capture.audioSessionId, config)
@@ -243,8 +246,33 @@ class VoiceRecorder {
             check(OggOpusValidator.validate(file)) { "The finalized OGG/Opus recording failed container validation." }
             return file
         } catch (error: Throwable) {
+            // If DSP/Opus finalization fails, salvage the parallel pre-DSP
+            // Opus stream instead of discarding the user's captured speech.
+            val original = originalFileValue
+            if (original != null && original.isFile && capturedSamples > 0L) {
+                if (!OggOpusValidator.validate(original)) {
+                    runCatching { originalWriter?.finish(capturedSamples) }
+                }
+                if (OggOpusValidator.validate(original)) {
+                    val base = "${file.nameWithoutExtension}_recovered.ogg"
+                    var recovered = File(file.parentFile, base)
+                    if (recovered.exists()) {
+                        recovered = File(
+                            file.parentFile,
+                            "${file.nameWithoutExtension}_${System.currentTimeMillis()}_recovered.ogg",
+                        )
+                    }
+                    if (original.renameTo(recovered)) {
+                        file.delete()
+                        lastStopRecoveredOriginal = true
+                        processingSummaryValue = "Обработка не завершилась; сохранена исходная запись без DSP"
+                        return recovered
+                    }
+                } else {
+                    original.delete()
+                }
+            }
             file.delete()
-            originalFileValue?.delete()
             throw error
         } finally {
             outputFile = null

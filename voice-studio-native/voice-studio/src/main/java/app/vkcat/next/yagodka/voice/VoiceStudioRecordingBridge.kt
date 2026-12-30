@@ -32,6 +32,7 @@ object VoiceStudioRecordingBridge {
         val cancelled: AtomicBoolean = AtomicBoolean(false),
         var limitTask: Runnable? = null,
         var levelTask: Runnable? = null,
+        @Volatile var finalizedFile: File? = null,
     )
 
     @JvmStatic
@@ -89,7 +90,7 @@ object VoiceStudioRecordingBridge {
         )
         val recorder = VoiceRecorder()
         try {
-            recorder.start(file, profile, config, context)
+            recorder.start(file, profile, config, context, keepOriginalPreview = true)
             field(adapter, "output").set(adapter, file)
             field(adapter, "recording").setBoolean(adapter, true)
             val capture = Capture(recorder, file, generation, limitReached)
@@ -158,6 +159,7 @@ object VoiceStudioRecordingBridge {
             var media: Any? = null
             try {
                 val file = capture.recorder.stop()
+                capture.finalizedFile = file
                 if (!capture.cancelled.get()) {
                     val amplitudes = capture.recorder.waveformPeaks
                     val kindClass = Class.forName("app.vkcat.next.domain.recording.RecordingKind")
@@ -175,7 +177,7 @@ object VoiceStudioRecordingBridge {
                     updateWaveform(adapter, amplitudes)
                 }
             } catch (_: Throwable) {
-                capture.file.delete()
+                if (capture.finalizedFile == null) capture.file.delete()
                 media = null
             } finally {
                 field(adapter, "output").set(adapter, null)
@@ -185,7 +187,7 @@ object VoiceStudioRecordingBridge {
             main.post {
                 val current = field(adapter, "generation").get(adapter) as AtomicLong
                 if (capture.cancelled.get() || current.get() != generation) {
-                    capture.file.delete()
+                    (capture.finalizedFile ?: capture.file).delete()
                     receive.invoke(null)
                 } else {
                     receive.invoke(result)
