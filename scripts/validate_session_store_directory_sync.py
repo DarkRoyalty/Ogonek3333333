@@ -20,7 +20,7 @@ def method(name: str) -> str:
     return source[start:end + len(".end method")]
 
 sync = method("syncDirectory(Ljava/io/File;)V")
-if "File->isDirectory()Z" not in sync or "return-void" not in sync:
+if "Ljava/io/File;->isDirectory()Z" not in sync or "return-void" not in sync:
     raise SystemExit("Directory existence check is missing")
 if "Landroid/system/Os;->open(" in sync or "Landroid/system/Os;->fsync(" in sync:
     raise SystemExit("Unsupported directory fsync remains in session storage")
