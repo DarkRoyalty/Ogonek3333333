@@ -87,12 +87,15 @@ object VoiceStudioChatBridge {
                 }
             } as Function1<Any?, Unit>
 
-            page.javaClass.getMethod(
+            // LiveConversationPage.recordedFile is private in the host APK.
+            // getMethod() only sees public methods and always fails here.
+            page.javaClass.getDeclaredMethod(
                 "recordedFile",
                 recordingScopeClass,
                 mediaClass,
                 Function1::class.java,
-            ).invoke(page, recordingScope, media, callback)
+            ).apply { isAccessible = true }
+                .invoke(page, recordingScope, media, callback)
 
             Toast.makeText(host, "Запись передана в отправку…", Toast.LENGTH_SHORT).show()
             true
