@@ -15,6 +15,7 @@ on:
       - "scripts/patch_yagodka_visible_branding.py"
       - ".github/workflows/build-vkcat-yagodka-voice.yml"
       - "scripts/migrate_android_package_identity.py"
+      - "scripts/preserve_apk_version_metadata.py"
       - "voice-studio-native/voice-studio/src/**"
   workflow_dispatch:
 
