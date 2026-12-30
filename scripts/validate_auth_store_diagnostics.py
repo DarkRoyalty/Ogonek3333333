@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Validate safe encrypted-account persistence diagnostics."""
 from pathlib import Path
-import re
 import sys
 
 root = Path(sys.argv[1])
@@ -25,16 +24,16 @@ for class_name, signature, labels, helper in checks:
     if start < 0 or end < 0:
         raise SystemExit(f"Missing method in {class_name}: {signature}")
     method = source[start:end]
-    helper_signature = f".method private static {helper}(Ljava/lang/Throwable;)V"
-    if helper_signature not in source:
+    if f".method private static {helper}(Ljava/lang/Throwable;)V" not in source:
         raise SystemExit(f"Missing helper {helper} in {class_name}")
+    lines = method.splitlines()
     for label in labels:
-        match = re.search(r"(?m)^\\s*" + re.escape(label) + r"\\s*$", method)
-        if not match:
+        label_index = next((i for i, line in enumerate(lines) if line.strip() == label), None)
+        if label_index is None:
             raise SystemExit(f"Missing handler declaration {label} in {class_name}")
-        tail = method[match.end():match.end() + 500]
-        exception = re.search(r"(?m)^\\s*move-exception\\s+([vp]\\d+)\\s*$", tail)
-        if not exception or helper not in tail[exception.end():exception.end() + 180]:
+        exception_index = next((i for i in range(label_index + 1, min(label_index + 12, len(lines)))
+                                if lines[i].strip().startswith("move-exception ")), None)
+        if exception_index is None or helper not in "\n".join(lines[exception_index + 1:exception_index + 4]):
             raise SystemExit(f"Missing {helper} call after exception capture at {label} in {class_name}")
     if "YAGODKA_AUTH_STORE" not in source:
         raise SystemExit(f"Missing diagnostic tag in {class_name}")
