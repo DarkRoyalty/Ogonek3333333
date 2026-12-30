@@ -45,7 +45,7 @@ on:
       - "scripts/patch_startup_tracing.py"
       - "scripts/validate_startup_tracing.py"
       - "scripts/patch_remove_entry_loading.py"
-      - "scripts/validate_remove_entry_loading.py"
+      - "scripts/validate_remove_entry_loading.py"\n      - "scripts/patch_auth_store_diagnostics.py"\n      - "scripts/validate_auth_store_diagnostics.py"
       - "scripts/validate_deleted_message_codec.py"
       - "scripts/validate_deleted_message_store_schema.py"
       - "scripts/validate_deleted_message_store_api.py"
@@ -227,7 +227,7 @@ jobs:
           matches = [i for i in range(start + 1, end) if re.match(r"^\s+versionCode:", lines[i])]
           if len(matches) != 1:
               raise SystemExit(f"Expected one versionCode in versionInfo, found {len(matches)}")
-          lines[matches[0]] = "  versionCode: 13"
+          lines[matches[0]] = "  versionCode: 14"
           metadata.write_text("\n".join(lines) + "\n", encoding="utf-8")
           print("Patched apktool.yml versionCode to 13.")
           PY
@@ -269,7 +269,7 @@ jobs:
           python scripts/patch_diagnostics_storage_gate.py work/decoded
           python scripts/validate_diagnostics_storage_gate.py work/decoded
           python scripts/patch_remove_entry_loading.py work/decoded
-          python scripts/validate_remove_entry_loading.py work/decoded
+          python scripts/validate_remove_entry_loading.py work/decoded\n          python scripts/patch_auth_store_diagnostics.py work/decoded\n          python scripts/validate_auth_store_diagnostics.py work/decoded
           python scripts/rewrite_settings_catalog.py work/decoded
           python scripts/validate_settings_catalog.py
           # Connect the existing received-history store to deleted rows in live conversations.
@@ -462,7 +462,7 @@ jobs:
           test -n "$FINAL_VERSION_CODE" || { echo "::error::Could not read final APK versionCode."; exit 1; }
           echo "Base APK versionCode: $BASE_VERSION_CODE"
           echo "Final APK versionCode: $FINAL_VERSION_CODE"
-          test "$FINAL_VERSION_CODE" = "13" || { echo "::error::Expected YAGODKA NEXT versionCode 13."; exit 1; }
+          test "$FINAL_VERSION_CODE" = "14" || { echo "::error::Expected YAGODKA NEXT versionCode 14."; exit 1; }
           if (( FINAL_VERSION_CODE <= BASE_VERSION_CODE )); then
             echo "::error::Final APK versionCode must be greater than the actual base APK versionCode."
             exit 1
