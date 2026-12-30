@@ -572,8 +572,8 @@ class VoiceStudioActivity : Activity() {
         status.text = "Сохранение записи…"
         Thread {
             val result = runCatching { recorder.stop() }
+            stopService(Intent(this, VoiceRecordingKeepAliveService::class.java))
             runOnUiThread {
-                stopService(Intent(this, VoiceRecordingKeepAliveService::class.java))
                 recordButton.isEnabled = true
                 recordButton.text = "●  Запись"
                 pauseButton.text = "Пауза"
