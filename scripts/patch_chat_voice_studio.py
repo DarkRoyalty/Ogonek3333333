@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Connect the full Voice Studio Activity to the active VK CAT chat composer."""
 from pathlib import Path
+import re
 import sys
 
 ROOT = Path(sys.argv[1]).resolve()
@@ -54,8 +55,9 @@ if "VoiceStudioChatAction" not in chat:
 write(CHAT, chat)
 
 main = read(MAIN)
-method_anchor = ".method protected onActivityResult(IILandroid/content/Intent;)V\n    .locals 3"
-locals_replacement = ".method protected onActivityResult(IILandroid/content/Intent;)V\n    .locals 7"
+method_pattern = r"(?m)(^\\.method protected onActivityResult\\(IILandroid/content/Intent;\\)V\\n[ \\t]+\\.locals )\\d+"
+method_anchor_match = re.search(method_pattern, main)
+locals_replacement = method_anchor_match.group(1) + "7" if method_anchor_match else None
 annotation_anchor = """    .end annotation
 
     const/16 v0, 0x1cb7"""
@@ -107,9 +109,9 @@ result_handler = """    .end annotation
 
     const/16 v0, 0x1cb7"""
 if "VoiceStudioChatBridge;->sendToChat" not in main:
-    if main.count(method_anchor) != 1:
-        raise SystemExit(f"MainActivity onActivityResult header must occur once, found {main.count(method_anchor)}")
-    main = main.replace(method_anchor, locals_replacement, 1)
+    if not method_anchor_match:
+        raise SystemExit("MainActivity onActivityResult method with .locals declaration was not found")
+    main = main[:method_anchor_match.start()] + locals_replacement + main[method_anchor_match.end():]
     if main.count(annotation_anchor) != 1:
         raise SystemExit(f"MainActivity annotation/body anchor must occur once, found {main.count(annotation_anchor)}")
     main = main.replace(annotation_anchor, result_handler, 1)
