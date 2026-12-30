@@ -79,11 +79,3 @@ m = matches[0]
 insertion = m.group(0) + "\n" + log("storage_callback_failure_route", "v1", "v2").rstrip("\n")
 activity.write_text(source[:m.start()] + insertion + source[m.end():], encoding="utf-8")
 print("Startup tracing inserted: worker read, callback queue/entry, storage readiness, visual cleanup, login bootstrap, and first render.")
-
-matches = list(re.finditer(pattern, source))
-if len(matches) != 1:
-    raise SystemExit(f"{activity.name}: expected one storageError route literal, found {len(matches)}")
-m = matches[0]
-insertion = m.group(0) + "\\n" + log("storage_callback_failure_route", "v1", "v2").rstrip("\\n")
-activity.write_text(source[:m.start()] + insertion + source[m.end():], encoding="utf-8")
-print("Startup tracing inserted: worker read, callback queue/entry, storage readiness, visual cleanup, login bootstrap, and first render.")
