@@ -109,6 +109,76 @@ jobs:
           test -s audit/report/branding-check.txt
           echo "YAGODKA theme and visible branding patches: PASS" | tee audit/report/branding-status.txt
 
+      - name: Full YAGODKA patch-stack compatibility on VK CAT 2.2.6
+        shell: bash
+        run: |
+          set -euo pipefail
+          java -jar tools/apktool.jar d -f "VK CAT 2.2.6.apk" -o audit/full-decoded > audit/report/full-apktool.log 2>&1
+          ROOT=audit/full-decoded
+          python scripts/migrate_android_package_identity.py "$ROOT"
+          python scripts/patch_home_start_route.py "$ROOT"
+          python scripts/validate_home_start_route.py "$ROOT"
+          python scripts/patch_profile_overflow.py "$ROOT"
+          python scripts/validate_profile_overflow.py "$ROOT"
+          python scripts/patch_chat_stickerpanel_verify.py "$ROOT"
+          python scripts/validate_chat_stickerpanel_verify.py "$ROOT"
+          python scripts/patch_remote_images_verifier.py "$ROOT"
+          python scripts/validate_remote_images_verifier.py "$ROOT"
+          python scripts/patch_animated_stickers.py "$ROOT"
+          python scripts/validate_animated_stickers.py "$ROOT"
+          python scripts/integrate_voice_studio.py "$ROOT"
+          python scripts/patch_chat_voice_recording.py "$ROOT"
+          python scripts/patch_chat_voice_studio.py "$ROOT"
+          python scripts/validate_chat_voice_studio.py "$ROOT"
+          python scripts/validate_voice_studio_chat_bridge.py "$ROOT"
+          python scripts/integrate_yagodka_visual_theme.py "$ROOT"
+          python scripts/patch_yagodka_visible_branding.py "$ROOT"
+          python scripts/patch_diagnostics_report_version.py "$ROOT"
+          python scripts/patch_snapshot_recovery.py "$ROOT"
+          python scripts/validate_snapshot_recovery.py "$ROOT"
+          python scripts/patch_snapshot_load_resilience.py "$ROOT"
+          python scripts/validate_snapshot_load_resilience.py "$ROOT"
+          python scripts/patch_startup_presentation.py "$ROOT"
+          python scripts/validate_startup_presentation.py "$ROOT"
+          python scripts/patch_startup_tracing.py "$ROOT"
+          python scripts/validate_startup_tracing.py "$ROOT"
+          python scripts/patch_diagnostics_storage_gate.py "$ROOT"
+          python scripts/validate_diagnostics_storage_gate.py "$ROOT"
+          python scripts/patch_remove_entry_loading.py "$ROOT"
+          python scripts/validate_remove_entry_loading.py "$ROOT"
+          python scripts/patch_session_store_directory_sync.py "$ROOT"
+          python scripts/validate_session_store_directory_sync.py "$ROOT"
+          python scripts/patch_purge_deleted_message_data.py "$ROOT"
+          python scripts/validate_purge_deleted_message_data.py "$ROOT"
+          python scripts/rewrite_settings_catalog.py "$ROOT"
+          python scripts/validate_settings_catalog.py
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          root = Path('audit/full-decoded')
+          smali_dirs = [p for p in root.iterdir() if p.is_dir() and p.name.startswith('smali')]
+          settings_matches = [p for d in smali_dirs for p in d.rglob('SettingsScreensKt.smali')]
+          helper_matches = [p for d in smali_dirs for p in d.rglob('YagodkaSettingsRouteAction.smali')]
+          descriptor = r'Lapp/vkcat/next/ui/YagodkaSettingsRouteAction;'
+          helper_valid = any(
+              ('.class public final ' + descriptor in p.read_text(encoding='utf-8')
+               and 'navigate$app_release' in p.read_text(encoding='utf-8')
+               and 'invoke()Ljava/lang/Object;' in p.read_text(encoding='utf-8'))
+              for p in helper_matches
+          )
+          valid = []
+          for p in settings_matches:
+              source = p.read_text(encoding='utf-8')
+              wired_new = re.search(r'new-instance\s+\w+,\s*' + descriptor, source) is not None
+              wired_ctor = re.search(r'invoke-direct\s+\{[^}]+\},\s*' + descriptor + r'-><init>\(Lapp/vkcat/next/ui/MainActivity;Ljava/lang/String;\)V', source) is not None
+              if wired_new and wired_ctor and helper_valid:
+                  valid.append(p)
+          if not valid:
+              raise SystemExit('Settings route action integration is incomplete on VK CAT 2.2.6')
+          print('Full YAGODKA patch stack passed on VK CAT 2.2.6: ' + ', '.join(map(str, valid)))
+          PY
+          echo "Full YAGODKA patch-stack compatibility: PASS" | tee audit/report/full-patch-stack-status.txt
+
       - name: Publish compatibility report
         if: always()
         uses: actions/upload-artifact@v4
