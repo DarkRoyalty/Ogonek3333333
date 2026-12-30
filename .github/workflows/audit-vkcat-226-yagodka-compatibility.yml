@@ -12,6 +12,7 @@ on:
       - "scripts/patch_chat_voice_recording.py"
       - "scripts/patch_chat_voice_studio.py"
       - "scripts/patch_login_action_buttons.py"
+      - "scripts/audit_login_button_touch_hierarchy.py"
       - "scripts/validate_chat_voice_studio.py"
       - "scripts/validate_voice_studio_chat_bridge.py"
       - "scripts/integrate_yagodka_visual_theme.py"
@@ -85,6 +86,12 @@ jobs:
           print("\\n".join(summary))
           print((report / "archive-inventory.txt").read_text())
           PY
+
+      - name: Inspect login screen touch hierarchy (read-only UI only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/audit_login_button_touch_hierarchy.py audit/decoded | tee audit/report/login-ui-touch-hierarchy.txt
 
       - name: Test Voice Studio and voice-message integration against 2.2.6
         shell: bash
