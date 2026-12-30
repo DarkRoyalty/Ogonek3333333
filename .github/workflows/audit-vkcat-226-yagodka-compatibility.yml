@@ -159,7 +159,7 @@ jobs:
               raise SystemExit("Login action touch patch must target only the shared UI helper and its existing click listener")
           if "NativeLoginScreen" in login_patch or "OAuth" in login_patch or "access_token" in login_patch or "BuildConfig" in login_patch:
               raise SystemExit("Login action touch patch must not inspect or modify authorization code")
-          if "capture.stop()" not in recorder or "pauseMonitor.wait()" not in recorder:
+          if "audioRecord?.stop()" not in recorder or "pauseMonitor.wait()" not in recorder:
               raise SystemExit("VoiceRecorder must stop microphone capture during pause and wait for explicit resume")
           if "registerSystemInterruptionCallback" not in recorder or "isClientSilenced" not in recorder:
               raise SystemExit("VoiceRecorder must handle Android microphone silencing/interruption callbacks")
