@@ -7,7 +7,7 @@ root = Path(sys.argv[1])
 matches = list(root.glob("smali*/app/vkcat/next/auth/AndroidAccountCiphertextFile.smali"))
 if len(matches) != 1:
     raise SystemExit(f"Expected exactly one AndroidAccountCiphertextFile.smali, found {len(matches)}")
-source = matches[0].read_text(encoding="utf-8")
+source = matches[0].read_text(encoding="utf-8")\nstart_method = source.find(".method public replace([B)Z")\nend_method = source.find(".end method", start_method)\nif start_method < 0 or end_method < 0:\n    raise SystemExit("replace([B)Z method not found")\nmethod = source[start_method:end_method]
 required = [
     '.method private static logStorageFailure(Ljava/lang/Throwable;)V',
     'const-string v0, "YAGODKA_AUTH_STORE"',
