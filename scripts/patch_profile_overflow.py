@@ -78,7 +78,14 @@ if "ProfileOverflowPhotosAction" not in method:
     move v1, v8
     invoke-static/range {v0 .. v7}, Lapp/vkcat/next/ui/UserProfilePageKt;->profileActionsBody(Lapp/vkcat/next/ui/UiKit;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)Landroid/widget/LinearLayout;"""
     if old not in method:
-        raise SystemExit("Could not locate profileActionsBody call in overflow()")
+        print("PROFILE_OVERFLOW_DIAGNOSTIC_BEGIN")
+        print(method)
+        print("PROFILE_OVERFLOW_DIAGNOSTIC_END")
+        raise SystemExit(
+            "Could not locate the expected profileActionsBody call in overflow(); "
+            "the decoded VK CAT 2.2.6 method was emitted above for an exact, "
+            "version-specific adapter."
+        )
     method = method.replace(old, new, 1)
     invoke_line = "invoke-static/range {v0 .. v7}, Lapp/vkcat/next/ui/UserProfilePageKt;->profileActionsBody(Lapp/vkcat/next/ui/UiKit;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)Landroid/widget/LinearLayout;"
     method = method.replace(
