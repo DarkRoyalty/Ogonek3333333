@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "base/YAGODKA-NEXT-base.apk"
+      - "VK CAT 2.2.6.apk"
       - "tools/apktool.jar"
       - "scripts/integrate_voice_studio.py"
       - "scripts/patch_chat_voice_recording.py"
@@ -197,7 +197,7 @@ jobs:
       - name: Patch VK client screens, integrate Voice Studio, and verify DEX
         run: |
           set -euo pipefail
-          java -jar tools/apktool.jar d -f "base/YAGODKA-NEXT-base.apk" -o work/decoded
+          java -jar tools/apktool.jar d -f "VK CAT 2.2.6.apk" -o work/decoded
           python scripts/migrate_android_package_identity.py work/decoded
           # Patch apktool's versionInfo using a line-based edit (no XML namespace assumptions).
           python - <<'PY'
@@ -212,7 +212,7 @@ jobs:
           matches = [i for i in range(start + 1, end) if re.match(r"^\s+versionCode:", lines[i])]
           if len(matches) != 1:
               raise SystemExit(f"Expected one versionCode in versionInfo, found {len(matches)}")
-          lines[matches[0]] = "  versionCode: 17"
+          lines[matches[0]] = "  versionCode: 18"
           metadata.write_text("\n".join(lines) + "\n", encoding="utf-8")
           print("Patched apktool.yml versionCode to 17.")
           PY
@@ -439,7 +439,7 @@ jobs:
           test -n "$FINAL_VERSION_CODE" || { echo "::error::Could not read final APK versionCode."; exit 1; }
           echo "Base APK versionCode: $BASE_VERSION_CODE"
           echo "Final APK versionCode: $FINAL_VERSION_CODE"
-          test "$FINAL_VERSION_CODE" = "17" || { echo "::error::Expected YAGODKA NEXT versionCode 17."; exit 1; }
+          test "$FINAL_VERSION_CODE" = "18" || { echo "::error::Expected YAGODKA NEXT versionCode 18."; exit 1; }
           if (( FINAL_VERSION_CODE <= BASE_VERSION_CODE )); then
             echo "::error::Final APK versionCode must be greater than the actual base APK versionCode."
             exit 1
