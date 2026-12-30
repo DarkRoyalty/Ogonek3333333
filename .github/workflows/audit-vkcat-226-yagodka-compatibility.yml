@@ -116,6 +116,7 @@ jobs:
           java -jar tools/apktool.jar d -f "VK CAT 2.2.6.apk" -o audit/full-decoded > audit/report/full-apktool.log 2>&1
           ROOT=audit/full-decoded
           python scripts/migrate_android_package_identity.py "$ROOT"
+          python scripts/audit_vkcat_226_home_route.py "$ROOT" | tee audit/report/home-route-entrypoints.txt
           python scripts/patch_home_start_route.py "$ROOT"
           python scripts/validate_home_start_route.py "$ROOT"
           python scripts/patch_profile_overflow.py "$ROOT"
