@@ -3,7 +3,7 @@ name: YAGODKA Voice Studio DSP Quality CI
 on:
   push:
     branches:
-      - ui/yagodka-next-eight-screens
+      - main
     paths:
       - "voice-studio-native/**"
       - ".github/workflows/voice-studio-quality-ci.yml"
@@ -44,7 +44,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
 
       - name: Validate GitHub Actions workflow syntax
         shell: bash
@@ -52,7 +52,7 @@ jobs:
           set -euo pipefail
           curl -fsSL --retry 3 https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz -o "$RUNNER_TEMP/actionlint.tar.gz"
           tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
-          "$RUNNER_TEMP/actionlint" .github/workflows/build-vkid-diagnostics.yml .github/workflows/build-vkcat-yagodka-voice.yml .github/workflows/voice-studio-quality-ci.yml
+          "$RUNNER_TEMP/actionlint" .github/workflows/build-vkcat-yagodka-voice.yml .github/workflows/voice-studio-quality-ci.yml .github/workflows/audit-vkcat-226-yagodka-compatibility.yml
 
       - name: Run native WebRTC APM host smoke test
         shell: bash
