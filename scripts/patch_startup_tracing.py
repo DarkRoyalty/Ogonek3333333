@@ -43,8 +43,8 @@ replace_once(repo,
     '    :catchall_0\n    move-exception v1\n\n' + log("storage_worker_exception") + '\n    .line 31',
     "storage worker exception")
 replace_once(repo,
-    '    iget-object p0, p0, Lapp/vkcat/next/storage/LocalRepository;->main:Landroid/os/Handler;\n    new-instance v0, Lapp/vkcat/next/storage/LocalRepository$$ExternalSyntheticLambda0;',
-    '    iget-object p0, p0, Lapp/vkcat/next/storage/LocalRepository;->main:Landroid/os/Handler;\n' + log("storage_callback_queued", "v6", "v7") + '    new-instance v0, Lapp/vkcat/next/storage/LocalRepository$$ExternalSyntheticLambda0;',
+    '    iget-object p0, p0, Lapp/vkcat/next/storage/LocalRepository;->main:Landroid/os/Handler;',
+    '    iget-object p0, p0, Lapp/vkcat/next/storage/LocalRepository;->main:Landroid/os/Handler;\n' + log("storage_callback_queued", "v6", "v7"),
     "storage callback queued")
 
 replace_once(activity,
