@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Add safe exception diagnostics to encrypted account persistence failures."""
 from pathlib import Path
-import re
 import sys
 
 root = Path(sys.argv[1])
@@ -35,20 +34,20 @@ def instrument(path, method_signature, catch_labels, helper_name, message):
     if method_start < 0 or method_end < 0:
         raise SystemExit(f"Method not found: {method_signature}")
     method = source[method_start:method_end]
+    lines = method.splitlines(keepends=True)
     for label in catch_labels:
-        # Match the handler label declaration, not a .catch directive reference.
-        match = re.search(r"(?m)^\\s*" + re.escape(label) + r"\\s*$", method)
-        if not match:
+        label_index = next((i for i, line in enumerate(lines) if line.strip() == label), None)
+        if label_index is None:
             raise SystemExit(f"Handler label declaration not found: {label} in {method_signature}")
-        handler_tail = method[match.end():match.end() + 500]
-        exception = re.search(r"(?m)^\\s*move-exception\\s+([vp]\\d+)\\s*$", handler_tail)
-        if not exception:
-            raise SystemExit(f"No move-exception register after {label} in {method_signature}: {handler_tail!r}")
-        register = exception.group(1)
-        insert_at = match.end() + exception.end()
-        call = f"\n    invoke-static {{{register}}}, Lapp/vkcat/next/auth/{path.stem};->{helper_name}(Ljava/lang/Throwable;)V"
-        if helper_name not in method[insert_at:insert_at + 180]:
-            method = method[:insert_at] + call + method[insert_at:]
+        exception_index = next((i for i in range(label_index + 1, min(label_index + 12, len(lines)))
+                                if lines[i].strip().startswith("move-exception ")), None)
+        if exception_index is None:
+            raise SystemExit(f"No move-exception instruction after {label} in {method_signature}")
+        register = lines[exception_index].strip().split()[1]
+        if helper_name not in "".join(lines[exception_index + 1:exception_index + 4]):
+            lines.insert(exception_index + 1,
+                         f"    invoke-static {{{register}}}, Lapp/vkcat/next/auth/{path.stem};->{helper_name}(Ljava/lang/Throwable;)V\n")
+    method = "".join(lines)
     source = source[:method_start] + method + source[method_end:]
     path.write_text(source, encoding="utf-8")
 
