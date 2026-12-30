@@ -175,6 +175,8 @@ jobs:
               raise SystemExit("Chat recording bridge must avoid duplicate A/B files and serialize capture starts")
           if "chat_recovered_" not in chat_bridge:
               raise SystemExit("Chat bridge must preserve finalized recordings if composer handoff fails")
+          if "ContextCompat.startForegroundService(context, serviceIntent)" not in chat_bridge or "stopService" not in chat_bridge:
+              raise SystemExit("Chat voice capture must use the microphone foreground service and stop it after finalization")
           if "playbackParams.setSpeed" not in activity or "playbackTicker" not in activity:
               raise SystemExit("Voice Studio playback must support pause/resume, speed changes and position tracking")
           if "setProgress(value: Float)" not in waveform_view:
