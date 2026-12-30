@@ -131,7 +131,7 @@ jobs:
                   raise SystemExit(f"{label} script must not change APK version metadata")
           required_build_gates = (
               'EXPECTED_VERSION_CODE="$BASE_VERSION_CODE"',
-              'if [ "$EXPECTED_VERSION_CODE" -lt 13 ]; then EXPECTED_VERSION_CODE=13; fi',
+              'if [ "$EXPECTED_VERSION_CODE" -lt 19 ]; then EXPECTED_VERSION_CODE=19; fi',
               'test "$FINAL_VERSION_CODE" = "$EXPECTED_VERSION_CODE"',
               'test "$FINAL_VERSION_NAME" = "$BASE_VERSION_NAME"',
           )
@@ -139,8 +139,8 @@ jobs:
           if missing:
               raise SystemExit("Build workflow is missing original APK version gates: " + repr(missing))
           print("Branding and Voice Studio scripts do not alter APK versionCode/versionName.")
-          if "MIN_YAGODKA_VERSION_CODE = 13" not in version_preserver:
-              raise SystemExit("APK version metadata preserver must enforce YAGODKA versionCode >= 13")
+          if "MIN_YAGODKA_VERSION_CODE = 19" not in version_preserver:
+              raise SystemExit("APK version metadata preserver must enforce YAGODKA versionCode >= 19")
           if "versionName" not in version_preserver:
               raise SystemExit("APK version metadata preserver must preserve the base versionName")
           if 'FOREGROUND_SERVICE_MICROPHONE' not in voice or 'foregroundServiceType' not in voice:
@@ -149,7 +149,7 @@ jobs:
               raise SystemExit("Voice Studio Activity does not start the capture foreground service")
           if 'startForeground(' not in service or 'PARTIAL_WAKE_LOCK' not in service:
               raise SystemExit("Voice Studio background-capture service is missing foreground/wake-lock handling")
-          print("Build workflow enforces max(base versionCode, 13) and preserves original versionName.")
+          print("Build workflow enforces max(base versionCode, 19) and preserves original versionName.")
           print("Original version metadata is restored before apktool rebuild.")
           print("Voice Studio microphone capture has foreground-service and bounded wake-lock support.")
           print("Audited scope: YAGODKA branding, Voice Studio, and voice-message bridge only.")
