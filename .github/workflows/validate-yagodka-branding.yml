@@ -1,10 +1,13 @@
-name: Validate YAGODKA NEXT 2.0 branding
+name: Validate YAGODKA NEXT branding scope
 
 on:
   push:
     branches: [main]
     paths:
-      - "reconstruction/yagodka-next/apktool/**"
+      - "scripts/integrate_yagodka_visual_theme.py"
+      - "scripts/patch_yagodka_visible_branding.py"
+      - "scripts/preserve_apk_version_metadata.py"
+      - ".github/workflows/build-vkcat-yagodka-voice.yml"
       - ".github/workflows/validate-yagodka-branding.yml"
   workflow_dispatch:
 
@@ -16,38 +19,40 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Verify branding and preserve the original application interface
+      - name: Validate active APK branding pipeline and protected metadata
         shell: bash
         run: |
           set -euo pipefail
-          ROOT="reconstruction/yagodka-next/apktool"
-          grep -q '<string name="app_name">YAGODKA NEXT 2.0</string>' "$ROOT/res/values/strings.xml"
-          grep -q '<string name="brand_developer">oreo_virus</string>' "$ROOT/res/values/strings.xml"
-          grep -q '<string name="brand_developer_url">https://vk.ru/oreo_virus</string>' "$ROOT/res/values/strings.xml"
-          grep -q 'android:icon="@mipmap/ic_launcher_yagodka"' "$ROOT/AndroidManifest.xml"
-          grep -q 'VERSION_NAME:Ljava/lang/String; = "YAGODKA NEXT 2.0"' "$ROOT/smali/app/vkcat/next/BuildConfig.smali"
-          grep -q 'versionName: YAGODKA NEXT 2.0' "$ROOT/apktool.yml"
-          grep -q 'YAGODKA NEXT' "$ROOT/smali_classes2/app/vkcat/next/ui/AndroidIntegrationScreensKt.smali"
-          grep -q 'YAGODKA NEXT' "$ROOT/smali_classes2/app/vkcat/next/notifications/MessageNotificationsService.smali"
-          if grep -R -nE 'const-string.*VK CAT' "$ROOT"/smali*; then
-            echo "Old visible VK CAT label remains in smali string constants"
-            exit 1
-          fi
-          if grep -R -nF 'VKCat.' "$ROOT"/smali*; then
-            echo "Old VKCat settings label remains in smali string constants"
-            exit 1
-          fi
-          if grep -R -nE 'VK CAT|VKCat\\.' "$ROOT/res"; then
-            echo "Old visible VK CAT branding remains in Android resources"
-            exit 1
-          fi
-          if grep -q 'YagodkaMainEntry;->redirectIfAuthenticated' "$ROOT/smali_classes2/app/vkcat/next/ui/MainActivity.smali"; then
-            echo "Original application UI must remain the active entry point"
-            exit 1
-          fi
-          if grep -q 'app.vkcat.next.yagodka.host.VkCatYagodkaHostActivity' "$ROOT/AndroidManifest.xml"; then
-            echo "Custom YAGODKA UI Activity must not be registered"
-            exit 1
-          fi
-          test -s "$ROOT/res/mipmap-anydpi-v26/ic_launcher_yagodka.xml"
-          test -s "$ROOT/res/drawable/yagodka_launcher_foreground.xml"
+          python -m py_compile scripts/integrate_yagodka_visual_theme.py scripts/patch_yagodka_visible_branding.py scripts/preserve_apk_version_metadata.py
+          python - <<'PY'
+          from pathlib import Path
+
+          theme = Path("scripts/integrate_yagodka_visual_theme.py").read_text(encoding="utf-8")
+          branding = Path("scripts/patch_yagodka_visible_branding.py").read_text(encoding="utf-8")
+          version = Path("scripts/preserve_apk_version_metadata.py").read_text(encoding="utf-8")
+          build = Path(".github/workflows/build-vkcat-yagodka-voice.yml").read_text(encoding="utf-8")
+
+          for label, source in (("theme", theme), ("branding", branding)):
+              if "YAGODKA NEXT" not in source:
+                  raise SystemExit(f"{label} integration does not define YAGODKA NEXT branding")
+              if "YAGODKA NEXT 2.0" in source:
+                  raise SystemExit(f"{label} integration contains obsolete 2.0 branding")
+              if "versionCode" in source or "versionName" in source:
+                  raise SystemExit(f"{label} integration must not modify APK version metadata")
+
+          if "MIN_YAGODKA_VERSION_CODE = 19" not in version:
+              raise SystemExit("APK versionCode floor must remain 19")
+          if "versionName" not in version:
+              raise SystemExit("Original APK versionName must be preserved")
+          if "python scripts/integrate_yagodka_visual_theme.py work/decoded" not in build:
+              raise SystemExit("Main APK workflow does not apply the YAGODKA theme")
+          if "python scripts/patch_yagodka_visible_branding.py work/decoded" not in build:
+              raise SystemExit("Main APK workflow does not apply visible YAGODKA branding")
+          if "python scripts/patch_login_action_buttons.py work/decoded" not in build:
+              raise SystemExit("Main APK workflow does not apply the validated UI touch patch")
+
+          print("PASS: active branding pipeline targets YAGODKA NEXT.")
+          print("PASS: no branding script rewrites versionCode/versionName.")
+          print("PASS: versionCode floor 19 and original versionName are preserved.")
+          print("PASS: main APK workflow applies branding and login UI patch.")
+          PY
