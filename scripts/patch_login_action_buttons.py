@@ -23,7 +23,6 @@ if end < 0:
     raise SystemExit("Malformed SettingsKitKt.actionButton method")
 method = source[start:end]
 
-handler_path = root / path.parent.relative_to(root) / "UiKit$$ExternalSyntheticLambda2.smali"
 handler_matches = sorted(root.glob("smali*/app/vkcat/next/ui/UiKit$$ExternalSyntheticLambda2.smali"))
 if len(handler_matches) != 1:
     raise SystemExit(f"Expected exactly one real UiKit$$ExternalSyntheticLambda2 handler, found {len(handler_matches)}")
