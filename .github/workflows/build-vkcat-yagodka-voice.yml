@@ -40,6 +40,8 @@ on:
       - "scripts/validate_snapshot_recovery.py"
       - "scripts/patch_snapshot_load_resilience.py"
       - "scripts/validate_snapshot_load_resilience.py"
+      - "scripts/patch_local_storage_startup_bypass.py"
+      - "scripts/validate_local_storage_startup_bypass.py"
       - "scripts/patch_startup_presentation.py"
       - "scripts/validate_startup_presentation.py"
       - "scripts/patch_startup_tracing.py"
@@ -260,6 +262,8 @@ jobs:
           python scripts/validate_snapshot_recovery.py work/decoded
           python scripts/patch_snapshot_load_resilience.py work/decoded
           python scripts/validate_snapshot_load_resilience.py work/decoded
+          python scripts/patch_local_storage_startup_bypass.py work/decoded
+          python scripts/validate_local_storage_startup_bypass.py work/decoded
           python scripts/patch_startup_presentation.py work/decoded
           python scripts/validate_startup_presentation.py work/decoded
           python scripts/patch_startup_tracing.py work/decoded
