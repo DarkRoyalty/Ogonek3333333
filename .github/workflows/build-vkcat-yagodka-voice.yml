@@ -9,6 +9,7 @@ on:
       - "scripts/integrate_voice_studio.py"
       - "scripts/patch_chat_voice_recording.py"
       - "scripts/patch_chat_voice_studio.py"
+      - "scripts/patch_login_action_buttons.py"
       - "scripts/validate_chat_voice_studio.py"
       - "scripts/validate_voice_studio_chat_bridge.py"
       - "scripts/integrate_yagodka_visual_theme.py"
@@ -16,7 +17,6 @@ on:
       - ".github/workflows/build-vkcat-yagodka-voice.yml"
       - "scripts/migrate_android_package_identity.py"
       - "scripts/preserve_apk_version_metadata.py"
-      - "reconstruction/yagodka-next/apktool/smali_classes2/app/vkcat/next/ui/SettingsKitKt.smali"
       - "voice-studio-native/voice-studio/src/**"
   workflow_dispatch:
 
@@ -183,6 +183,7 @@ jobs:
             cp -a work/module/assets/. work/decoded/assets/
           fi
           python scripts/integrate_voice_studio.py work/decoded
+          python scripts/patch_login_action_buttons.py work/decoded
           python scripts/patch_chat_voice_recording.py work/decoded
           python scripts/patch_chat_voice_studio.py work/decoded
           python scripts/validate_chat_voice_studio.py work/decoded
