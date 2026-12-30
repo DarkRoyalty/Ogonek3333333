@@ -171,6 +171,8 @@ jobs:
               raise SystemExit("VoiceRecorder must stop microphone capture during pause and wait for explicit resume")
           if "registerSystemInterruptionCallback" not in recorder or "isClientSilenced" not in recorder:
               raise SystemExit("VoiceRecorder must handle Android microphone silencing/interruption callbacks")
+          if "systemSilenced = true" not in recorder or "systemSilenced = false" not in recorder or "isSystemInterrupted" not in activity:
+              raise SystemExit("System microphone interruptions must pause the timer and resume capture without stopping AudioRecord")
           if "keepOriginalPreview = false" not in chat_bridge or "@Synchronized" not in chat_bridge:
               raise SystemExit("Chat recording bridge must avoid duplicate A/B files and serialize capture starts")
           if "chat_recovered_" not in chat_bridge:
