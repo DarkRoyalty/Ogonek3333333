@@ -7,6 +7,8 @@ on:
       - "VK CAT 2.2.6.apk"
       - "tools/apktool.jar"
       - "scripts/integrate_voice_studio.py"
+      - "scripts/preserve_apk_version_metadata.py"
+      - "voice-studio-native/voice-studio/src/**"
       - "scripts/patch_chat_voice_recording.py"
       - "scripts/patch_chat_voice_studio.py"
       - "scripts/validate_chat_voice_studio.py"
@@ -120,6 +122,9 @@ jobs:
           branding = Path("scripts/patch_yagodka_visible_branding.py").read_text(encoding="utf-8")
           voice = Path("scripts/integrate_voice_studio.py").read_text(encoding="utf-8")
           build = Path(".github/workflows/build-vkcat-yagodka-voice.yml").read_text(encoding="utf-8")
+          version_preserver = Path("scripts/preserve_apk_version_metadata.py").read_text(encoding="utf-8")
+          activity = Path("voice-studio-native/voice-studio/src/main/java/app/vkcat/next/yagodka/voice/VoiceStudioActivity.kt").read_text(encoding="utf-8")
+          service = Path("voice-studio-native/voice-studio/src/main/java/app/vkcat/next/yagodka/voice/VoiceRecordingKeepAliveService.kt").read_text(encoding="utf-8")
 
           for label, source in (("visual theme", theme), ("visible branding", branding), ("Voice Studio integration", voice)):
               if "versionCode" in source or "versionName" in source:
@@ -132,7 +137,17 @@ jobs:
           if missing:
               raise SystemExit("Build workflow is missing original APK version gates: " + repr(missing))
           print("Branding and Voice Studio scripts do not alter APK versionCode/versionName.")
+          if "versionCode" not in version_preserver or "versionName" not in version_preserver:
+              raise SystemExit("APK version metadata preserver must restore both original version fields")
+          if 'FOREGROUND_SERVICE_MICROPHONE' not in voice or 'foregroundServiceType' not in voice:
+              raise SystemExit("Voice Studio integration does not register microphone foreground-service permissions/type")
+          if 'ContextCompat.startForegroundService' not in activity:
+              raise SystemExit("Voice Studio Activity does not start the capture foreground service")
+          if 'startForeground(' not in service or 'PARTIAL_WAKE_LOCK' not in service:
+              raise SystemExit("Voice Studio background-capture service is missing foreground/wake-lock handling")
           print("Build workflow compares original and final APK versionCode/versionName.")
+          print("Original version metadata is restored before apktool rebuild.")
+          print("Voice Studio microphone capture has foreground-service and bounded wake-lock support.")
           print("Audited scope: YAGODKA branding, Voice Studio, and voice-message bridge only.")
           PY
           echo "Version-preserving and permitted-scope checks: PASS" | tee audit/report/permitted-scope-status.txt
