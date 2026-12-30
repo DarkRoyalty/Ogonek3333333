@@ -55,7 +55,7 @@ if "VoiceStudioChatAction" not in chat:
 write(CHAT, chat)
 
 main = read(MAIN)
-method_pattern = r"(?m)(^\\.method protected onActivityResult\\(IILandroid/content/Intent;\\)V\\n[ \\t]+\\.locals )\\d+"
+method_pattern = r"(?m)(^\.method protected onActivityResult\(IILandroid/content/Intent;\)V\n[ \t]+\.locals )\d+"
 method_anchor_match = re.search(method_pattern, main)
 locals_replacement = method_anchor_match.group(1) + "7" if method_anchor_match else None
 annotation_anchor = """    .end annotation
