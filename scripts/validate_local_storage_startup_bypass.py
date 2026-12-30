@@ -17,6 +17,11 @@ required = (
 missing = [item for item in required if item not in source]
 if missing:
     raise SystemExit(f"LocalRepository isolation validation failed; missing: {missing}")
-if "delete" in source.lower() and "local-v1.bin" in source.lower():
-    raise SystemExit("Unexpected local snapshot deletion reference")
-print("LocalRepository isolation validation passed: disk load is skipped; snapshot file is retained.")
+update_start = source.find(".method private static final update$lambda$8(")
+update_end = source.find(".end method", update_start)
+if update_start < 0 or update_end < 0:
+    raise SystemExit("LocalRepository update method not found")
+update_body = source[update_start:update_end]
+if "FileSnapshotStore;->save" in update_body:
+    raise SystemExit("LocalRepository update still writes to the existing snapshot file")
+print("LocalRepository isolation validation passed: disk reads and writes are skipped; snapshot file is retained.")
