@@ -15,6 +15,8 @@ required_source = [
     'field(page, "host")',
     'field(page, "peer")',
     'field(page, "recorderScope")',
+    "waveform: IntArray?",
+    "waveform?.take(512)",
     'getMethod("getPeer")',
     'getMethod("getOwner")',
 ]
