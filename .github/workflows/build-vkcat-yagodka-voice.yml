@@ -364,9 +364,6 @@ jobs:
           echo "Base APK versionCode: $BASE_VERSION_CODE"
           echo "Final APK versionCode: $FINAL_VERSION_CODE"
           test "$FINAL_VERSION_CODE" = "$BASE_VERSION_CODE" || { echo "::error::VK CAT 2.2.6 versionCode must remain unchanged."; exit 1; }
-            echo "::error::Final APK versionCode must be greater than the actual base APK versionCode."
-            exit 1
-          fi
           echo "VERIFY: ZIP integrity"
           unzip -t work/YAGODKA-NEXT-test-signed.apk > work/report/zip-integrity.txt
           tail -n 1 work/report/zip-integrity.txt
