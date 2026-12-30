@@ -34,7 +34,10 @@ if "Ljava/io/FileOutputStream;->write([B)V" not in write:
 replace = source[source.find(".method public replace([B)Z"):source.find(".end method", source.find(".method public replace([B)Z"))]
 if "Landroid/system/Os;->rename(Ljava/lang/String;Ljava/lang/String;)V" not in replace:
     raise SystemExit("Atomic session-file rename is missing")
-if "accounts-v2.enc" not in (root / "smali" / "app/vkcat/next/auth/AndroidSavedAccountStore.smali").read_text(encoding="utf-8"):
+store_path = matches[0].parent / "AndroidSavedAccountStore.smali"
+if not store_path.is_file():
+    raise SystemExit("AndroidSavedAccountStore.smali was not found beside the session storage class")
+if "accounts-v2.enc" not in store_path.read_text(encoding="utf-8"):
     raise SystemExit("Expected session file identity was changed")
 
 print("Session storage validated: no directory-fsync dependency; ciphertext fsync and atomic replacement retained.")
