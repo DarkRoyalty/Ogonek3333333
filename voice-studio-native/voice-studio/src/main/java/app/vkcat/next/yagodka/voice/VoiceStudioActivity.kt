@@ -36,6 +36,8 @@ class VoiceStudioActivity : Activity() {
     private val prefs by lazy { getSharedPreferences(PREFS, MODE_PRIVATE) }
 
     private var player: MediaPlayer? = null
+    private lateinit var playbackButton: Button
+    private lateinit var playbackSpeed: Spinner
     private var recording = false
     private var paused = false
     private var startedAt = 0L
@@ -73,6 +75,18 @@ class VoiceStudioActivity : Activity() {
     private lateinit var gateThreshold: SeekBar
     private lateinit var recordButton: Button
     private lateinit var pauseButton: Button
+
+    private val playbackTicker = object : Runnable {
+        override fun run() {
+            val active = player ?: return
+            if (!active.isPlaying) return
+            val duration = active.duration.coerceAtLeast(1)
+            val position = active.currentPosition.coerceIn(0, duration)
+            waveformView.setProgress(position.toFloat() / duration)
+            timer.text = String.format(Locale.US, "%02d:%02d", position / 60_000, (position / 1_000) % 60)
+            handler.postDelayed(this, 40L)
+        }
+    }
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -131,6 +145,23 @@ class VoiceStudioActivity : Activity() {
             addView(status)
             waveformView = VoiceWaveformView(this@VoiceStudioActivity).apply { layoutParams = matchWidth() }
             addView(waveformView, matchWidth())
+            val playbackRow = LinearLayout(this@VoiceStudioActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            playbackButton = button("▶  Воспроизвести") { togglePlayback() }.apply { isEnabled = false }
+            playbackRow.addView(playbackButton, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(6) })
+            playbackSpeed = spinner(listOf("1×", "1.5×", "2×"), "voice_playback_speed", 0).apply {
+                onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                    override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+                    override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                        prefs.edit().putInt("voice_playback_speed", position).apply()
+                        player?.let { runCatching { applyPlaybackSpeed(it) } }
+                    }
+                }
+            }
+            playbackRow.addView(playbackSpeed, LinearLayout.LayoutParams(dp(104), dp(42)))
+            addView(playbackRow, matchWidth())
         }, matchWidth())
 
         root.addView(sectionTitle("УЛУЧШЕНИЕ ЗАПИСИ", "Режим фиксируется в начале записи и работает локально до сжатия Opus."))
@@ -659,24 +690,64 @@ class VoiceStudioActivity : Activity() {
         }
     }
 
+    private fun applyPlaybackSpeed(active: MediaPlayer) {
+        val speed = listOf(1f, 1.5f, 2f).getOrElse(playbackSpeed.selectedItemPosition) { 1f }
+        active.playbackParams = active.playbackParams.setSpeed(speed)
+    }
+
+    private fun togglePlayback() {
+        val active = player ?: return
+        if (active.isPlaying) {
+            active.pause()
+            handler.removeCallbacks(playbackTicker)
+            playbackButton.text = "▶  Продолжить"
+            status.text = "Воспроизведение приостановлено"
+        } else {
+            runCatching { applyPlaybackSpeed(active) }
+            active.start()
+            playbackButton.text = "Ⅱ  Пауза"
+            status.text = "Воспроизведение продолжается"
+            handler.post(playbackTicker)
+        }
+    }
+
     private fun play(file: File, label: String = "Воспроизведение") {
+        handler.removeCallbacks(playbackTicker)
         runCatching { player?.release() }
         player = null
+        playbackButton.isEnabled = false
+        playbackButton.text = "▶  Воспроизвести"
+        waveformView.setPeaks(loadWaveform(file).toList())
+        waveformView.setProgress(0f)
+        timer.text = "00:00"
         try {
             player = MediaPlayer().apply {
                 setDataSource(file.absolutePath)
                 setOnPreparedListener {
+                    runCatching { applyPlaybackSpeed(it) }
                     it.start()
+                    playbackButton.isEnabled = true
+                    playbackButton.text = "Ⅱ  Пауза"
                     status.text = "$label: ${file.name}"
+                    handler.post(playbackTicker)
                 }
                 setOnCompletionListener {
+                    handler.removeCallbacks(playbackTicker)
+                    val duration = it.duration.coerceAtLeast(0)
+                    timer.text = String.format(Locale.US, "%02d:%02d", duration / 60_000, (duration / 1_000) % 60)
+                    waveformView.setProgress(1f)
                     it.release()
                     if (player === it) player = null
+                    playbackButton.text = "▶  Воспроизвести"
+                    playbackButton.isEnabled = true
                     status.text = "Воспроизведение завершено"
                 }
                 setOnErrorListener { mp, _, _ ->
+                    handler.removeCallbacks(playbackTicker)
                     mp.release()
                     if (player === mp) player = null
+                    playbackButton.text = "▶  Воспроизвести"
+                    playbackButton.isEnabled = false
                     status.text = "Не удалось воспроизвести запись"
                     true
                 }
@@ -684,6 +755,7 @@ class VoiceStudioActivity : Activity() {
             }
             status.text = "Подготовка воспроизведения…"
         } catch (error: Exception) {
+            playbackButton.isEnabled = false
             status.text = "Ошибка плеера: ${error.message ?: "неизвестно"}"
         }
     }
@@ -821,6 +893,7 @@ class VoiceStudioActivity : Activity() {
 
     override fun onDestroy() {
         handler.removeCallbacks(ticker)
+        handler.removeCallbacks(playbackTicker)
         runCatching { player?.release() }
         player = null
         if (recording) {
