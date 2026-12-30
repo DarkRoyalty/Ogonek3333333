@@ -38,8 +38,6 @@ on:
       - "scripts/validate_startup_tracing.py"
       - "scripts/patch_remove_entry_loading.py"
       - "scripts/validate_remove_entry_loading.py"
-      - "scripts/patch_auth_store_diagnostics.py"
-      - "scripts/validate_auth_store_diagnostics.py"
       - "scripts/patch_purge_deleted_message_data.py"
       - "scripts/validate_purge_deleted_message_data.py"
       - "scripts/migrate_android_package_identity.py"
