@@ -26,5 +26,23 @@ if source.count(anchor) != 1:
     raise SystemExit(f"{path.name}: expected exactly one constructor state anchor, found {source.count(anchor)}")
 if "TEMPORARY STARTUP ISOLATION" in source:
     raise SystemExit("Local storage read bypass is already present")
-path.write_text(source.replace(anchor, replacement, 1), encoding="utf-8")
-print("LocalRepository disk reads bypassed for startup isolation; existing local-v1.bin remains untouched.")
+source = source.replace(anchor, replacement, 1)
+write_anchor = """    if-nez v0, :cond_0
+
+    iget-object v0, p0, Lapp/vkcat/next/storage/LocalRepository;->store:Lapp/vkcat/next/domain/FileSnapshotStore;
+
+    invoke-virtual {v0, p1}, Lapp/vkcat/next/domain/FileSnapshotStore;->save(Lapp/vkcat/next/domain/Snapshot;)V
+
+    .line 51
+    :cond_0"""
+write_replacement = """    if-nez v0, :cond_0
+
+    # TEMPORARY STARTUP ISOLATION: keep updates in memory; do not overwrite local-v1.bin.
+
+    .line 51
+    :cond_0"""
+if source.count(write_anchor) != 1:
+    raise SystemExit(f"{path.name}: expected exactly one update persistence anchor, found {source.count(write_anchor)}")
+source = source.replace(write_anchor, write_replacement, 1)
+path.write_text(source, encoding="utf-8")
+print("LocalRepository is memory-only for this test build: disk reads and writes are bypassed; existing local-v1.bin remains untouched.")
