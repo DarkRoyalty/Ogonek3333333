@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Read-only, redacted trace for login button object identity and Activity resume UI.
 
-Never emits string constants, register values beyond local register names, method
-bodies, credentials, protected auth symbols, or user data. No app files are edited.
+Parses the exact UI method-name instructions without depending on Smali invoke
+format variants. Never emits string constants, credentials, protected auth
+symbols, or user data. No app files are edited.
 """
 from pathlib import Path
 import re
@@ -18,30 +19,18 @@ if len(native_files) != 1:
 protected = re.compile(
     r"(?:secret|client.?key|client.?id|access.?token|refresh.?token|token|session|"
     r"credential|oauth|endpoint|transport|cipher|encrypt|decrypt|keystore|key.?store|"
-    r"saved.?account|account.?store|buildconfig|private.?key|signature.?key)",
-    re.I,
+    r"saved.?account|account.?store|buildconfig|private.?key|signature.?key)", re.I
 )
-invoke_re = re.compile(r"(?:invoke-[^ ]+)\s+\{([^}]*)\},\s*([^ ]+)")
+registers_re = re.compile(r"\{([^}]*)\}")
+first_reg_re = re.compile(r"\b(v\d+|p\d+)\b")
 move_re = re.compile(r"^\s*move-object(?:/from16|/16)?\s+([^,]+),\s*([^,\s]+)")
 result_re = re.compile(r"^\s*move-result-object\s+([^,\s]+)")
 action_re = re.compile(r"SettingsKitKt;->actionButton\(")
-filter_re = re.compile(r"Landroid/view/View;->setFilterTouchesWhenObscured\(Z\)V")
-add_re = re.compile(r"Landroid/view/ViewGroup;->addView\(")
-ui_presenter = re.compile(
-    r"(?:Landroid/widget/Toast;->|Lcom/google/android/material/snackbar/Snackbar;->|"
-    r"Landroid/app/AlertDialog\$Builder;->|Landroid/widget/TextView;->setText\(|"
-    r"Landroid/widget/TextView;->setError\(|Landroid/app/Dialog;->show\(|"
-    r"Landroid/view/View;->setVisibility\()"
+presenter_re = re.compile(
+    r"(?:Toast;->|Snackbar;->|AlertDialog\$Builder;->|TextView;->setText\(|"
+    r"TextView;->setError\(|Dialog;->show\(|View;->setVisibility\()"
 )
-keyguard = re.compile(
-    r"(?:Landroid/app/KeyguardManager;->(?:isDeviceLocked|isKeyguardLocked|"
-    r"requestDismissKeyguard|createConfirmDeviceCredentialIntent)\()"
-)
-safe_activity_ui = re.compile(
-    r"(?:Landroid/view/View;->(?:dispatchTouchEvent|onTouchEvent|"
-    r"setOnClickListener|setOnTouchListener|setFilterTouchesWhenObscured)\(|"
-    r"Landroid/widget/(?:Button|TextView);->(?:setOnClickListener|setEnabled|setClickable)\()"
-)
+keyguard_re = re.compile(r"KeyguardManager;->(?:isDeviceLocked|isKeyguardLocked|requestDismissKeyguard|createConfirmDeviceCredentialIntent)\(")
 
 def read_methods(path):
     lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
@@ -56,7 +45,7 @@ def read_methods(path):
             body.append((no, line.strip()))
 
 print("READ-ONLY LOGIN BUTTON IDENTITY / ACTIVITY RESUME TRACE")
-print("String values, method bodies, protected auth symbols and user data are suppressed.")
+print("String values, protected auth material and user data are suppressed.")
 print("No APK, source, login flow, secret, OAuth configuration, credentials, tokens or sessions were modified.")
 
 for path in native_files:
@@ -66,37 +55,43 @@ for path in native_files:
         aliases = {}
         action_results = []
         filter_rows = []
-        add_rows = []
         for no, line in body:
-            call = invoke_re.search(line)
-            if call:
-                owner = call.group(2)
-                regs = [x.strip() for x in call.group(1).split(",") if x.strip()]
-                if action_re.search(owner):
-                    action_results.append({"line": no, "result": None, "filters": [], "adds": []})
-                elif filter_re.search(owner) and regs:
-                    receiver = regs[0]
+            if action_re.search(line):
+                action_results.append({"line": no, "result": None, "filters": [], "adds": []})
+
+            # Match the method token directly. This handles invoke-virtual,
+            # invoke-virtual/range and other legal Smali invoke forms.
+            if "setFilterTouchesWhenObscured" in line:
+                regs_match = registers_re.search(line)
+                receiver_match = first_reg_re.search(regs_match.group(1)) if regs_match else None
+                if receiver_match:
+                    receiver = receiver_match.group(1)
                     root_reg = aliases.get(receiver, receiver)
                     filter_rows.append((no, receiver, root_reg))
                     for item in action_results:
                         if item["result"] == root_reg:
                             item["filters"].append(no)
-                elif add_re.search(owner) and len(regs) >= 2:
-                    parent, child = regs[0], regs[1]
-                    child_root = aliases.get(child, child)
-                    add_rows.append((no, parent, child, child_root))
+
+            if "ViewGroup;->addView(" in line:
+                regs_match = registers_re.search(line)
+                regs = first_reg_re.findall(regs_match.group(1)) if regs_match else []
+                if len(regs) >= 2:
+                    child_root = aliases.get(regs[1], regs[1])
                     for item in action_results:
                         if item["result"] == child_root:
                             item["adds"].append(no)
+
             result = result_re.match(line)
             if result and action_results and action_results[-1]["result"] is None:
                 reg = result.group(1)
                 action_results[-1]["result"] = reg
                 aliases[reg] = reg
+
             move = move_re.match(line)
             if move:
-                dst, src = move.group(1), move.group(2)
+                dst, src = move.group(1).strip(), move.group(2).strip()
                 aliases[dst] = aliases.get(src, src)
+
         print(f"\nLOGIN_CONSTRUCTOR {declaration}")
         print(f"ACTION_BUTTON_OBJECTS {len(action_results)}")
         for idx, item in enumerate(action_results, 1):
@@ -115,21 +110,20 @@ for path in activity_files:
     for declaration, body in read_methods(path):
         if not re.search(r"\bonResume\(\)V|\bonPostResume\(\)V|\bonWindowFocusChanged\(Z\)V", declaration):
             continue
-        calls = []
-        protected_lines = 0
+        calls, protected_lines = [], 0
         for no, line in body:
-            m = invoke_re.search(line)
-            if not m:
+            if not line.startswith("invoke-"):
                 continue
-            owner = m.group(2)
-            if protected.search(owner):
+            # Keep only safe UI/Keyguard call names; suppress all protected
+            # owner/method names and all method arguments.
+            if protected.search(line):
                 protected_lines += 1
                 continue
-            if keyguard.search(owner) or ui_presenter.search(owner) or safe_activity_ui.search(owner):
-                calls.append((no, owner))
+            if presenter_re.search(line) or keyguard_re.search(line) or "setFilterTouchesWhenObscured" in line:
+                calls.append(no)
         print(f"\nACTIVITY_METHOD {declaration}")
         print(f"PROTECTED_CALL_LINES_SUPPRESSED {protected_lines}")
         print(f"SAFE_UI_OR_KEYGUARD_CALLS {len(calls)}")
-        for no, owner in calls:
-            print(f"  line={no} call={owner}")
+        for no in calls:
+            print(f"  line={no} safe_ui_call=present")
 print("\nTrace completed. Static analysis cannot establish whether a device runtime marks touches as obscured.")
