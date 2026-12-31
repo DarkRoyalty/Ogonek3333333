@@ -23,6 +23,7 @@ on:
       - "scripts/trace_unlock_warning_all_scopes.py"
       - "scripts/trace_auth_ui_control_flow.py"
       - "scripts/trace_login_touch_dispatch.py"
+      - "scripts/trace_login_button_identity_resume.py"
       - "scripts/validate_chat_voice_studio.py"
       - "scripts/validate_voice_studio_chat_bridge.py"
       - "scripts/integrate_yagodka_visual_theme.py"
@@ -118,6 +119,13 @@ jobs:
           set -euo pipefail
           python -m py_compile scripts/trace_login_touch_dispatch.py
           python scripts/trace_login_touch_dispatch.py audit/decoded | tee audit/report/login-touch-dispatch-trace.txt
+
+      - name: Trace login button object identity and Activity resume UI (read-only; redacted)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m py_compile scripts/trace_login_button_identity_resume.py
+          python scripts/trace_login_button_identity_resume.py audit/decoded | tee audit/report/login-button-identity-resume-trace.txt
 
       - name: Trace unlock warning in permitted login UI only (read-only; literals redacted)
         shell: bash
