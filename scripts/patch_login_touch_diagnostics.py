@@ -43,9 +43,10 @@ locals_match = re.search(r"(?m)^\s*\.locals\s+(\d+)\s*$", method)
 if not locals_match:
     raise SystemExit("Login constructor does not use a .locals register declaration")
 old_locals = int(locals_match.group(1))
-probe_register = f"v{old_locals}"
+button_temp_register = f"v{old_locals}"
 listener_register = f"v{old_locals + 1}"
-method = method[:locals_match.start(1)] + str(old_locals + 2) + method[locals_match.end(1):]
+probe_register = f"v{old_locals + 2}"
+method = method[:locals_match.start(1)] + str(old_locals + 3) + method[locals_match.end(1):]
 
 # Re-scan after changing the locals declaration; locate each actionButton result.
 calls = list(re.finditer(
@@ -62,11 +63,12 @@ for ordinal, call in enumerate(calls, start=1):
     absolute_end = call.end() + result.end()
     snippet = (
         f"\n    # {marker}: metadata-only probe; listener returns false.\n"
+        f"    move-object/from16 {button_temp_register}, {button_register}\n"
         f"    new-instance {listener_register}, Lapp/vkcat/next/ui/YagodkaLoginTouchProbe;\n"
-        f"    const/4 {probe_register}, 0x{ordinal:x}\n"
-        f"    invoke-direct {{{listener_register}, {probe_register}}}, "
+        f"    const/16 {probe_register}, 0x{ordinal:x}\n"
+        f"    invoke-direct/range {{{listener_register} .. {probe_register}}}, "
         "Lapp/vkcat/next/ui/YagodkaLoginTouchProbe;-><init>(I)V\n"
-        f"    invoke-virtual {{{button_register}, {listener_register}}}, "
+        f"    invoke-virtual/range {{{button_temp_register} .. {listener_register}}}, "
         "Landroid/view/View;->setOnTouchListener(Landroid/view/View$OnTouchListener;)V\n"
     )
     insertions.append((absolute_end, snippet))
