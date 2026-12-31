@@ -110,7 +110,7 @@ jobs:
           set -euo pipefail
           python scripts/trace_login_button_primitive.py audit/decoded | tee audit/report/login-button-primitive-trace.txt
 
-      - name: Trace SettingsKit actionButton callback wiring (read-only; auth excluded)
+      - name: Trace SettingsKit actionButton and styling helpers (read-only; auth excluded)
         shell: bash
         run: |
           set -euo pipefail
