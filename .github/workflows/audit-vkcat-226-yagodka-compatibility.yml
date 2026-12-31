@@ -13,6 +13,7 @@ on:
       - "scripts/patch_chat_voice_studio.py"
       - "scripts/patch_login_action_buttons.py"
       - "scripts/audit_login_button_touch_hierarchy.py"
+      - "scripts/audit_app_unlock_message.py"
       - "scripts/validate_chat_voice_studio.py"
       - "scripts/validate_voice_studio_chat_bridge.py"
       - "scripts/integrate_yagodka_visual_theme.py"
@@ -86,6 +87,12 @@ jobs:
           print("\\n".join(summary))
           print((report / "archive-inventory.txt").read_text())
           PY
+
+      - name: Locate app-owned unlock message outside authorization code (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/audit_app_unlock_message.py audit/decoded audit/report/app-unlock-message-audit.txt
 
       - name: Inspect login screen touch hierarchy (read-only UI only)
         shell: bash
