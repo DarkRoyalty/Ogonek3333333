@@ -21,7 +21,7 @@ protected = re.compile(
     r"saved.?account|account.?store|buildconfig|private.?key|signature.?key)",
     re.I,
 )
-invoke_re = re.compile(r"invoke-[^ ]+\s+\{([^}]*)\},\s*(L[^;]+;->[^\s]+)")
+invoke_re = re.compile(r"(?:invoke-[^ ]+)\s+\{([^}]*)\},\s*([^ ]+)")
 move_re = re.compile(r"^\s*move-object(?:/from16|/16)?\s+([^,]+),\s*([^,\s]+)")
 result_re = re.compile(r"^\s*move-result-object\s+([^,\s]+)")
 action_re = re.compile(r"SettingsKitKt;->actionButton\(")
