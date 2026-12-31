@@ -10,13 +10,13 @@ if not files:
     raise SystemExit("No UiKit smali files found under the app UI package")
 
 interesting = re.compile(
-    r"(?:^|->)(?:button|actionButton)[^\\s]*\\("
+    r"(?:^|->)(?:button|actionButton)[^\s]*\("
     r"|setOnClickListener|setOnTouchListener|setOnLongClickListener"
     r"|setClickable|setEnabled|setFocusable|setVisibility|addView|removeView"
     r"|performClick|dispatchTouchEvent|onTouchEvent"
 )
 safe_instruction = re.compile(
-    r"^\\s*(?:invoke-|new-instance|check-cast|instance-of|if-|goto|"
+    r"^\s*(?:invoke-|new-instance|check-cast|instance-of|if-|goto|"
     r"const/4|const/16|move|return|sget|iget|iput|throw|monitor-)"
 )
 
@@ -30,11 +30,11 @@ for path in files:
         elif line.startswith(".end method") and start is not None:
             body = lines[start:index + 1]
             declaration = body[0].strip()
-            if not re.search(r"(?:^|\\s)(?:button|actionButton)[^\\s]*\\(", declaration):
+            if not re.search(r"(?:^|\s)(?:button|actionButton)[^\s]*\(", declaration):
                 start = None
                 continue
             found += 1
-            print(f"\\nFILE {path.relative_to(root)}")
+            print(f"\nFILE {path.relative_to(root)}")
             print(declaration)
             emitted = 0
             for offset, instruction in enumerate(body[1:-1], start=start + 2):
