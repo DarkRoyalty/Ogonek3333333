@@ -16,6 +16,7 @@ on:
       - "scripts/audit_app_unlock_message.py"
       - "scripts/trace_app_unlock_warning.py"
       - "scripts/trace_login_button_primitive.py"
+      - "scripts/trace_settings_action_button.py"
       - "scripts/validate_chat_voice_studio.py"
       - "scripts/validate_voice_studio_chat_bridge.py"
       - "scripts/integrate_yagodka_visual_theme.py"
@@ -108,6 +109,12 @@ jobs:
         run: |
           set -euo pipefail
           python scripts/trace_login_button_primitive.py audit/decoded | tee audit/report/login-button-primitive-trace.txt
+
+      - name: Trace SettingsKit actionButton callback wiring (read-only; auth excluded)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/trace_settings_action_button.py audit/decoded | tee audit/report/settings-action-button-trace.txt
 
       - name: Test Voice Studio and voice-message integration against 2.2.6
         shell: bash
