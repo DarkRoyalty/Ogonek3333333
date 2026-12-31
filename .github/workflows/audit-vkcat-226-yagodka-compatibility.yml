@@ -103,7 +103,7 @@ jobs:
           set -euo pipefail
           python scripts/audit_login_button_touch_hierarchy.py audit/decoded | tee audit/report/login-ui-touch-hierarchy.txt
 
-      - name: Trace generic login button primitive (read-only; auth excluded)
+      - name: Trace generic login button primitive (read-only; auth excluded; syntax-checked)
         shell: bash
         run: |
           set -euo pipefail
