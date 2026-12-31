@@ -9,8 +9,8 @@ files = sorted(root.glob("smali*/app/vkcat/next/ui/SettingsKitKt.smali"))
 if len(files) != 1:
     raise SystemExit(f"Expected one SettingsKitKt.smali, found {len(files)}")
 
-safe = re.compile(r"^\\s*(?:invoke-|new-instance|check-cast|instance-of|if-|goto|const/4|const/16|move|return|sget|iget|iput|throw)")
-target = re.compile(r"^\\.method .*\\bactionButton\\(")
+safe = re.compile(r"^\s*(?:invoke-|new-instance|check-cast|instance-of|if-|goto|const/4|const/16|move|return|sget|iget|iput|throw)")
+target = re.compile(r"^\.method .*\bactionButton\(")
 found = 0
 
 for path in files:
@@ -24,7 +24,7 @@ for path in files:
             declaration = body[0].strip()
             if target.search(declaration):
                 found += 1
-                print(f"\\nFILE {path.relative_to(root)}")
+                print(f"\nFILE {path.relative_to(root)}")
                 print(declaration)
                 for offset, instruction in enumerate(body[1:-1], start=start + 2):
                     stripped = instruction.strip()
