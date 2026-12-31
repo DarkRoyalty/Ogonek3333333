@@ -17,6 +17,7 @@ on:
       - "scripts/trace_app_unlock_warning.py"
       - "scripts/trace_login_button_primitive.py"
       - "scripts/trace_settings_action_button.py"
+      - "scripts/trace_login_security_guard.py"
       - "scripts/validate_chat_voice_studio.py"
       - "scripts/validate_voice_studio_chat_bridge.py"
       - "scripts/integrate_yagodka_visual_theme.py"
@@ -90,6 +91,13 @@ jobs:
           print("\\n".join(summary))
           print((report / "archive-inventory.txt").read_text())
           PY
+
+      - name: Trace login security and obscured-touch guards (read-only; secret-bearing classes excluded)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m py_compile scripts/trace_login_security_guard.py
+          python scripts/trace_login_security_guard.py audit/decoded audit/report/login-security-touch-trace.txt
 
       - name: Locate app-owned unlock message outside authorization code (read-only)
         shell: bash
