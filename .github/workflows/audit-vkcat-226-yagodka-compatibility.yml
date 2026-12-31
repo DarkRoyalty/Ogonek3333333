@@ -24,6 +24,7 @@ on:
       - "scripts/trace_auth_ui_control_flow.py"
       - "scripts/trace_login_touch_dispatch.py"
       - "scripts/trace_login_button_identity_resume.py"
+      - "scripts/trace_auth_ui_unlock_warning.py"
       - "scripts/validate_chat_voice_studio.py"
       - "scripts/validate_voice_studio_chat_bridge.py"
       - "scripts/integrate_yagodka_visual_theme.py"
@@ -140,6 +141,13 @@ jobs:
           set -euo pipefail
           python -m py_compile scripts/trace_unlock_warning_all_scopes.py
           python scripts/trace_unlock_warning_all_scopes.py audit/decoded audit/report/unlock-warning-all-scopes.txt
+
+      - name: Trace redacted unlock guards inside auth UI (read-only; no protected values)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m py_compile scripts/trace_auth_ui_unlock_warning.py
+          python scripts/trace_auth_ui_unlock_warning.py audit/decoded audit/report/auth-ui-unlock-warning-trace.txt
 
       - name: Locate app-owned unlock message outside authorization code (read-only)
         shell: bash
