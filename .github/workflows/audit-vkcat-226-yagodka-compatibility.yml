@@ -15,6 +15,7 @@ on:
       - "scripts/audit_login_button_touch_hierarchy.py"
       - "scripts/audit_app_unlock_message.py"
       - "scripts/trace_app_unlock_warning.py"
+      - "scripts/trace_login_button_primitive.py"
       - "scripts/validate_chat_voice_studio.py"
       - "scripts/validate_voice_studio_chat_bridge.py"
       - "scripts/integrate_yagodka_visual_theme.py"
@@ -101,6 +102,12 @@ jobs:
         run: |
           set -euo pipefail
           python scripts/audit_login_button_touch_hierarchy.py audit/decoded | tee audit/report/login-ui-touch-hierarchy.txt
+
+      - name: Trace generic login button primitive (read-only; auth excluded)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/trace_login_button_primitive.py audit/decoded | tee audit/report/login-button-primitive-trace.txt
 
       - name: Test Voice Studio and voice-message integration against 2.2.6
         shell: bash
