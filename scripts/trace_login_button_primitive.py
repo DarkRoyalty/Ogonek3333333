@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only trace of the shared UI button primitive; auth implementation is excluded."""
+"""Read-only trace of shared UI button methods; authorization code is excluded."""
 from pathlib import Path
 import re
 import sys
@@ -9,16 +9,14 @@ files = sorted(root.glob("smali*/app/vkcat/next/ui/UiKit*.smali"))
 if not files:
     raise SystemExit("No UiKit smali files found under the app UI package")
 
-# Only inspect methods owned by the generic UI-kit classes. Never follow or
-# print callback implementations, login screens, auth classes, or call targets.
 interesting = re.compile(
-    r"(?:^|->)(?:button|actionButton)[^\s]*\("
+    r"(?:^|->)(?:button|actionButton)[^\\s]*\\("
     r"|setOnClickListener|setOnTouchListener|setOnLongClickListener"
     r"|setClickable|setEnabled|setFocusable|setVisibility|addView|removeView"
-    r"|performClick|dispatchTouchEvent|onTouchEvent|setOnClickListener"
+    r"|performClick|dispatchTouchEvent|onTouchEvent"
 )
 safe_instruction = re.compile(
-    r"^\s*(?:invoke-|new-instance|check-cast|instance-of|if-|goto|"
+    r"^\\s*(?:invoke-|new-instance|check-cast|instance-of|if-|goto|"
     r"const/4|const/16|move|return|sget|iget|iput|throw|monitor-)"
 )
 
@@ -32,19 +30,18 @@ for path in files:
         elif line.startswith(".end method") and start is not None:
             body = lines[start:index + 1]
             declaration = body[0].strip()
-            if not re.search(r"(?:^|\s)(?:button|actionButton)[^\s]*\(", declaration):
+            if not re.search(r"(?:^|\\s)(?:button|actionButton)[^\\s]*\\(", declaration):
                 start = None
                 continue
             found += 1
-            print(f"\nFILE {path.relative_to(root)}")
+            print(f"\\nFILE {path.relative_to(root)}")
             print(declaration)
             emitted = 0
             for offset, instruction in enumerate(body[1:-1], start=start + 2):
                 stripped = instruction.strip()
-                if not stripped or stripped.startswith((".", ":", "#)):
+                if not stripped or stripped[0] in ".:#":
                     continue
                 if interesting.search(stripped) or safe_instruction.match(instruction):
-                    # Suppress literal payloads and callback method bodies.
                     if stripped.startswith("const-string"):
                         continue
                     print(f"{offset}: {stripped}")
