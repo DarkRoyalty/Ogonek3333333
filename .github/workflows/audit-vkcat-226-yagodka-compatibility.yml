@@ -21,6 +21,7 @@ on:
       - "scripts/trace_unlock_guard_full.py"
       - "scripts/trace_login_ui_unlock_warning.py"
       - "scripts/trace_unlock_warning_all_scopes.py"
+      - "scripts/trace_auth_ui_control_flow.py"
       - "scripts/validate_chat_voice_studio.py"
       - "scripts/validate_voice_studio_chat_bridge.py"
       - "scripts/integrate_yagodka_visual_theme.py"
@@ -102,6 +103,13 @@ jobs:
           python -m py_compile scripts/trace_login_security_guard.py
           python scripts/trace_login_security_guard.py audit/decoded audit/report/login-security-touch-trace.txt
           python scripts/trace_unlock_guard_full.py audit/decoded audit/report/full-unlock-guard-trace.txt
+
+      - name: Map auth UI control flow (read-only; secret-bearing methods excluded)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m py_compile scripts/trace_auth_ui_control_flow.py
+          python scripts/trace_auth_ui_control_flow.py audit/decoded audit/report/auth-ui-control-flow.txt
 
       - name: Trace unlock warning in permitted login UI only (read-only; literals redacted)
         shell: bash
