@@ -20,6 +20,7 @@ on:
       - "scripts/trace_login_security_guard.py"
       - "scripts/trace_unlock_guard_full.py"
       - "scripts/trace_login_ui_unlock_warning.py"
+      - "scripts/trace_unlock_warning_all_scopes.py"
       - "scripts/validate_chat_voice_studio.py"
       - "scripts/validate_voice_studio_chat_bridge.py"
       - "scripts/integrate_yagodka_visual_theme.py"
@@ -108,6 +109,13 @@ jobs:
           set -euo pipefail
           python -m py_compile scripts/trace_login_ui_unlock_warning.py
           python scripts/trace_login_ui_unlock_warning.py audit/decoded | tee audit/report/login-ui-unlock-warning-trace.txt
+
+      - name: Search unlock warning across permitted code/resources (read-only; literals hashed)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m py_compile scripts/trace_unlock_warning_all_scopes.py
+          python scripts/trace_unlock_warning_all_scopes.py audit/decoded audit/report/unlock-warning-all-scopes.txt
 
       - name: Locate app-owned unlock message outside authorization code (read-only)
         shell: bash
