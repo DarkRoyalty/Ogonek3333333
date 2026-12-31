@@ -68,9 +68,14 @@ for path in native_files:
                     receiver = receiver_match.group(1)
                     root_reg = aliases.get(receiver, receiver)
                     filter_rows.append((no, receiver, root_reg))
-                    for item in action_results:
-                        if item["result"] == root_reg:
+                    # Dalvik registers are reused. Associate a filter only
+                    # with the most recent actionButton result still held in
+                    # this receiver register, never with older objects that
+                    # previously occupied the same register.
+                    for item in reversed(action_results):
+                        if item["result"] == root_reg and not item["filters"]:
                             item["filters"].append(no)
+                            break
 
             if "ViewGroup;->addView(" in line:
                 regs_match = registers_re.search(line)
