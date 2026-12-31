@@ -22,6 +22,7 @@ on:
       - "scripts/trace_login_ui_unlock_warning.py"
       - "scripts/trace_unlock_warning_all_scopes.py"
       - "scripts/trace_auth_ui_control_flow.py"
+      - "scripts/trace_login_touch_dispatch.py"
       - "scripts/validate_chat_voice_studio.py"
       - "scripts/validate_voice_studio_chat_bridge.py"
       - "scripts/integrate_yagodka_visual_theme.py"
@@ -110,6 +111,13 @@ jobs:
           set -euo pipefail
           python -m py_compile scripts/trace_auth_ui_control_flow.py
           python scripts/trace_auth_ui_control_flow.py audit/decoded audit/report/auth-ui-control-flow.txt
+
+      - name: Trace login touch dispatch and exact filtered views (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m py_compile scripts/trace_login_touch_dispatch.py
+          python scripts/trace_login_touch_dispatch.py audit/decoded | tee audit/report/login-touch-dispatch-trace.txt
 
       - name: Trace unlock warning in permitted login UI only (read-only; literals redacted)
         shell: bash
