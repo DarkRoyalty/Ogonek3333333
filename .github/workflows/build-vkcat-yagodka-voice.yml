@@ -10,8 +10,6 @@ on:
       - "scripts/patch_chat_voice_recording.py"
       - "scripts/patch_chat_voice_studio.py"
       - "scripts/patch_login_action_buttons.py"
-      - "scripts/patch_login_touch_diagnostics.py"
-      - "scripts/patch_login_click_diagnostics.py"
       - "scripts/validate_chat_voice_studio.py"
       - "scripts/validate_voice_studio_chat_bridge.py"
       - "scripts/integrate_yagodka_visual_theme.py"
@@ -186,8 +184,6 @@ jobs:
           fi
           python scripts/integrate_voice_studio.py work/decoded
           python scripts/patch_login_action_buttons.py work/decoded
-          python scripts/patch_login_touch_diagnostics.py work/decoded
-          python scripts/patch_login_click_diagnostics.py work/decoded
           python scripts/patch_chat_voice_recording.py work/decoded
           python scripts/patch_chat_voice_studio.py work/decoded
           python scripts/validate_chat_voice_studio.py work/decoded
