@@ -42,6 +42,18 @@ CI can validate Kotlin compilation, unit tests, native library packaging, DEX in
 Those remain explicit device acceptance tests. No data-clearing, logout or reinstall step is part of this repair plan.
 
 
+
+## Login warning — read-only finding, no auth changes
+
+The compatibility audit was run in read-only mode with secret-bearing/auth implementation bodies and values excluded.
+
+- Device-side `YAGODKA_LOGIN_CLICK` logs from build #366 confirmed that the shared click bridge is entered. The remaining login problem is therefore not simply that Android never delivers a button click.
+- The exact “saved login temporarily unavailable / unlock device” banner was not found in non-auth resources or permitted login UI Smali.
+- Redacted text fingerprints were found in methods of `AndroidSavedAccountStore`, `AndroidSavedAccountStoreKt` and `VKAuthAnonymousTokenBarrier`. The trace did not expose string values or method bodies; it also found no direct Keyguard API call in those correlated methods.
+- This points toward the protected saved-account / auth-barrier error path, but it does not prove which condition is failing. A precise cause would require inspecting protected auth internals or adding runtime instrumentation there; both remain outside this repair mandate.
+
+No authentication code, secret, OAuth configuration, token/session handling or saved-account storage was modified. The login warning remains explicitly unresolved rather than being “fixed” by guessing.
+
 ## Device acceptance
 
 The manual, non-destructive tablet test matrix is maintained in [DEVICE-ACCEPTANCE-TESTS.md](DEVICE-ACCEPTANCE-TESTS.md). It explicitly avoids logout, clearing app data, uninstalling or resetting the device. CI success does not replace these runtime checks.
