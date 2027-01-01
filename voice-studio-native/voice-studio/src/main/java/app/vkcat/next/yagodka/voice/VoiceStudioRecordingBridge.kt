@@ -110,7 +110,7 @@ object VoiceStudioRecordingBridge {
             .setAction(VoiceRecordingKeepAliveService.ACTION_START)
         try {
             ContextCompat.startForegroundService(context, serviceIntent)
-            recorder.start(file, profile, config, context, keepOriginalPreview = false)
+            recorder.start(file, profile, config, context, keepOriginalPreview = false, recoverOriginalOnFailure = true)
             field(adapter, "output").set(adapter, file)
             field(adapter, "recording").setBoolean(adapter, true)
             val capture = Capture(recorder, file, generation, limitReached)
