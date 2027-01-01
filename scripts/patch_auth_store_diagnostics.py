@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Add safe diagnostics at the encrypted account ciphertext file boundary."""
+"""Inject read-only, privacy-minimal saved-account storage diagnostics into decoded APK smali.
+
+Logs only fixed diagnostic tags, file existence/byte lengths, key present/missing state,
+and exception class simple names. Never logs paths, aliases, messages, stack traces,
+ciphertext, credentials, account identifiers, tokens, cookies, or OAuth values.
+"""
 from pathlib import Path
 import sys
 
@@ -11,165 +16,270 @@ def locate(name):
         raise SystemExit(f"Expected one {name}.smali, found {len(matches)}")
     return matches[0]
 
-def instrument_file_boundary(path):
-    source = path.read_text(encoding="utf-8")
-    helper_name = "logStorageFailure"
-    helper_signature = f".method private static {helper_name}(Ljava/lang/Throwable;)V"
-    if helper_signature not in source:
-        helper = """.method private static logStorageFailure(Ljava/lang/Throwable;)V
-    .locals 2
-    const-string v0, "YAGODKA_AUTH_STORE"
-    const-string v1, "Encrypted account file operation failed"
-    invoke-static {v0, v1, p0}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
-    move-result v0
-    return-void
-.end method
-
-"""
-        pos = source.find(".method ")
-        if pos < 0:
-            raise SystemExit(f"No methods found in {path.name}")
-        source = source[:pos] + helper + source[pos:]
-    signature = ".method public replace([B)Z"
+def method_region(source, signature):
     start = source.find(signature)
     end = source.find(".end method", start)
     if start < 0 or end < 0:
         raise SystemExit(f"Method not found: {signature}")
-    method = source[start:end]
-    lines = method.splitlines(keepends=True)
-    count = 0
-    for i, line in enumerate(lines):
-        if not line.strip().startswith(".catch"):
-            continue
-        # The handler label is the final token of the catch directive.
-        handler = line.rsplit(" ", 1)[-1].strip()
-        label_index = next((j for j, candidate in enumerate(lines) if candidate.strip() == handler), None)
-        if label_index is None:
-            continue
-        exception_index = next((j for j in range(label_index + 1, min(label_index + 4, len(lines)))
-                                if lines[j].strip().startswith("move-exception ")), None)
-        if exception_index is None:
-            continue
-        register = lines[exception_index].strip().split()[1]
-        if helper_name not in "".join(lines[exception_index + 1:exception_index + 3]):
-            lines.insert(exception_index + 1,
-                         f"    invoke-static {{{register}}}, Lapp/vkcat/next/auth/AndroidAccountCiphertextFile;->{helper_name}(Ljava/lang/Throwable;)V\n")
-        count += 1
-    if count == 0:
-        raise SystemExit("No actual .catch handler found in AndroidAccountCiphertextFile.replace([B)Z")
-    method = "".join(lines)
-    source = source[:start] + method + source[end:]
-    path.write_text(source, encoding="utf-8")
-    print(f"Instrumented {count} actual ciphertext-file exception handler(s).")
+    return start, end, source[start:end]
 
-
-def instrument_encrypted_store(path):
+def add_helpers(path, helpers, marker):
     source = path.read_text(encoding="utf-8")
-    read_marker = "# yagodka_auth_store_read_diagnostics_v1"
-    persist_marker = "# yagodka_auth_store_persist_diagnostics_v1"
-    replace_marker = "# yagodka_auth_store_replace_result_v1"
-    verify_marker = "# yagodka_auth_store_readback_result_v1"
+    if marker in source:
+        return source
+    pos = source.find(".method ")
+    if pos < 0:
+        raise SystemExit(f"No methods found in {path.name}")
+    return source[:pos] + helpers + source[pos:]
 
-    if read_marker not in source:
-        signature = ".method public read()Lapp/vkcat/next/auth/AccountStoreRead;"
-        start = source.find(signature)
-        end = source.find(".end method", start)
-        if start < 0 or end < 0:
-            raise SystemExit("EncryptedSavedAccountStore.read() was not found")
-        method = source[start:end]
-        anchor = "    :catch_0\n    :try_start_9\n"
-        if method.count(anchor) != 1:
-            raise SystemExit("Could not locate the exact account-store read failure handler")
+def replace_once(method, anchor, replacement, description):
+    count = method.count(anchor)
+    if count != 1:
+        raise SystemExit(f"Expected one anchor for {description}, found {count}")
+    return method.replace(anchor, replacement, 1)
+
+def update_method(path, signature, transform):
+    source = path.read_text(encoding="utf-8")
+    start, end, method = method_region(source, signature)
+    updated = transform(method)
+    if updated != method:
+        source = source[:start] + updated + source[end:]
+        path.write_text(source, encoding="utf-8")
+
+FILE_HELPERS = """.method public static logFailure(Ljava/lang/String;Ljava/lang/Throwable;)V
+    .locals 1
+    invoke-virtual {p1}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
+    move-result-object v0
+    invoke-virtual {v0}, Ljava/lang/Class;->getSimpleName()Ljava/lang/String;
+    move-result-object v0
+    invoke-static {p0, v0}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+    move-result v0
+    return-void
+.end method
+
+.method public static logFileState(Ljava/io/File;Ljava/lang/String;)V
+    .locals 2
+    invoke-virtual {p0}, Ljava/io/File;->exists()Z
+    move-result v0
+    if-eqz v0, :yagodka_file_missing
+    invoke-virtual {p0}, Ljava/io/File;->length()J
+    move-result-wide v0
+    invoke-static {v0, v1}, Ljava/lang/Long;->toString(J)Ljava/lang/String;
+    move-result-object v0
+    invoke-static {p1, v0}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+    move-result v0
+    return-void
+    :yagodka_file_missing
+    const-string v0, "MISSING"
+    invoke-static {p1, v0}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+    move-result v0
+    return-void
+.end method
+
+.method public static logSiblingFileState(Ljava/io/File;Ljava/lang/String;Ljava/lang/String;)V
+    .locals 3
+    invoke-virtual {p0}, Ljava/io/File;->getPath()Ljava/lang/String;
+    move-result-object v0
+    new-instance v1, Ljava/lang/StringBuilder;
+    invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V
+    invoke-virtual {v1, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v0
+    invoke-virtual {v0, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v0
+    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    move-result-object v0
+    new-instance v1, Ljava/io/File;
+    invoke-direct {v1, v0}, Ljava/io/File;-><init>(Ljava/lang/String;)V
+    invoke-static {v1, p2}, Lapp/vkcat/next/auth/AndroidAccountCiphertextFile;->logFileState(Ljava/io/File;Ljava/lang/String;)V
+    return-void
+.end method
+
+"""
+
+def instrument_ciphertext_file():
+    path = locate("AndroidAccountCiphertextFile")
+    source = add_helpers(path, FILE_HELPERS, ".method public static logFailure(")
+    path.write_text(source, encoding="utf-8")
+
+    def read_transform(method):
+        marker = "# yagodka_auth_inventory_v1"
+        if marker in method:
+            return method
+        anchor = "    invoke-direct {p0}, Lapp/vkcat/next/auth/AndroidAccountCiphertextFile;->recover()V\n"
         diagnostic = (
+            anchor +
+            f"    {marker}\n"
+            "    iget-object v0, p0, Lapp/vkcat/next/auth/AndroidAccountCiphertextFile;->file:Ljava/io/File;\n"
+            '    const-string v1, "YAGODKA_AUTH_V2_FILE_BYTES"\n'
+            "    invoke-static {v0, v1}, Lapp/vkcat/next/auth/AndroidAccountCiphertextFile;->logFileState(Ljava/io/File;Ljava/lang/String;)V\n"
+            "    iget-object v0, p0, Lapp/vkcat/next/auth/AndroidAccountCiphertextFile;->rollback:Ljava/io/File;\n"
+            '    const-string v1, "YAGODKA_AUTH_V2_ROLLBACK_BYTES"\n'
+            "    invoke-static {v0, v1}, Lapp/vkcat/next/auth/AndroidAccountCiphertextFile;->logFileState(Ljava/io/File;Ljava/lang/String;)V\n"
+            "    iget-object v0, p0, Lapp/vkcat/next/auth/AndroidAccountCiphertextFile;->file:Ljava/io/File;\n"
+            '    const-string v1, ".new"\n'
+            '    const-string v2, "YAGODKA_AUTH_V2_NEW_BYTES"\n'
+            "    invoke-static {v0, v1, v2}, Lapp/vkcat/next/auth/AndroidAccountCiphertextFile;->logSiblingFileState(Ljava/io/File;Ljava/lang/String;Ljava/lang/String;)V\n"
+        )
+        return replace_once(method, anchor, diagnostic, "v2 ciphertext inventory")
+
+    update_method(path, ".method public read()[B", read_transform)
+
+    def replace_transform(method):
+        marker = "logFailure"
+        if marker in method:
+            return method
+        lines = method.splitlines(keepends=True)
+        count = 0
+        for i, line in enumerate(lines):
+            if not line.strip().startswith(".catch"):
+                continue
+            handler = line.rsplit(" ", 1)[-1].strip()
+            label_index = next((j for j, candidate in enumerate(lines) if candidate.strip() == handler), None)
+            if label_index is None:
+                continue
+            exception_index = next((j for j in range(label_index + 1, min(label_index + 4, len(lines)))
+                                    if lines[j].strip().startswith("move-exception ")), None)
+            if exception_index is None:
+                continue
+            register = lines[exception_index].strip().split()[1]
+            call = (
+                '    const-string v10, "YAGODKA_AUTH_FILE_REPLACE"\n'
+                f"    invoke-static {{v10, {register}}}, Lapp/vkcat/next/auth/AndroidAccountCiphertextFile;->logFailure(Ljava/lang/String;Ljava/lang/Throwable;)V\n"
+            )
+            if "logFailure" not in "".join(lines[exception_index + 1:exception_index + 4]):
+                lines.insert(exception_index + 1, call)
+            count += 1
+        if count == 0:
+            raise SystemExit("No ciphertext replace exception handler found")
+        return "".join(lines)
+
+    update_method(path, ".method public replace([B)Z", replace_transform)
+    print("Ciphertext file inventory and class-only replace diagnostics installed.")
+
+def instrument_key():
+    path = locate("AndroidAccountKey")
+    def transform(method):
+        marker = "# yagodka_auth_key_presence_v1"
+        if marker in method:
+            return method
+        anchor = (
+            "    move-result-object v1\n\n"
+            "    if-eqz v1, :cond_0\n"
+        )
+        diagnostic = (
+            "    move-result-object v1\n"
+            f"    {marker}\n"
+            "    iget-object v3, p0, Lapp/vkcat/next/auth/AndroidAccountKey;->alias:Ljava/lang/String;\n"
+            '    const-string v4, "app.vkcat.next.saved-accounts.v2"\n'
+            "    invoke-virtual {v3, v4}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\n"
+            "    move-result v3\n"
+            "    if-eqz v3, :yagodka_key_v1_tag\n"
+            '    const-string v3, "YAGODKA_AUTH_KEY_V2"\n'
+            "    goto :yagodka_key_tag_ready\n"
+            "    :yagodka_key_v1_tag\n"
+            '    const-string v3, "YAGODKA_AUTH_KEY_V1"\n'
+            "    :yagodka_key_tag_ready\n"
+            "    if-eqz v1, :yagodka_key_missing\n"
+            '    const-string v4, "PRESENT"\n'
+            "    goto :yagodka_key_log\n"
+            "    :yagodka_key_missing\n"
+            '    const-string v4, "MISSING"\n'
+            "    :yagodka_key_log\n"
+            "    invoke-static {v3, v4}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I\n"
+            "    move-result v3\n\n"
+            "    if-eqz v1, :cond_0\n"
+        )
+        return replace_once(method, anchor, diagnostic, "keystore key presence")
+    update_method(path, ".method public key(Z)Ljavax/crypto/SecretKey;", transform)
+    print("Keystore key presence diagnostics installed (aliases are never logged).")
+
+def instrument_legacy():
+    path = locate("AndroidLegacyAccountSource")
+    def transform(method):
+        marker = "# yagodka_auth_legacy_inventory_v1"
+        if marker not in method:
+            anchor = "    invoke-static {}, Lapp/vkcat/next/auth/AndroidSavedAccountStoreKt;->accountWorkerOnly()V\n"
+            diagnostic = (
+                anchor +
+                f"    {marker}\n"
+                "    iget-object v0, p0, Lapp/vkcat/next/auth/AndroidLegacyAccountSource;->file:Ljava/io/File;\n"
+                '    const-string v1, "YAGODKA_AUTH_V1_FILE_BYTES"\n'
+                "    invoke-static {v0, v1}, Lapp/vkcat/next/auth/AndroidAccountCiphertextFile;->logFileState(Ljava/io/File;Ljava/lang/String;)V\n"
+                "    iget-object v0, p0, Lapp/vkcat/next/auth/AndroidLegacyAccountSource;->file:Ljava/io/File;\n"
+                '    const-string v1, ".bak"\n'
+                '    const-string v2, "YAGODKA_AUTH_V1_BAK_BYTES"\n'
+                "    invoke-static {v0, v1, v2}, Lapp/vkcat/next/auth/AndroidAccountCiphertextFile;->logSiblingFileState(Ljava/io/File;Ljava/lang/String;Ljava/lang/String;)V\n"
+                "    iget-object v0, p0, Lapp/vkcat/next/auth/AndroidLegacyAccountSource;->file:Ljava/io/File;\n"
+                '    const-string v1, ".new"\n'
+                '    const-string v2, "YAGODKA_AUTH_V1_NEW_BYTES"\n'
+                "    invoke-static {v0, v1, v2}, Lapp/vkcat/next/auth/AndroidAccountCiphertextFile;->logSiblingFileState(Ljava/io/File;Ljava/lang/String;Ljava/lang/String;)V\n"
+            )
+            method = replace_once(method, anchor, diagnostic, "legacy file inventory")
+        catch_anchor = "    :catch_0\n    sget-object v0, Lapp/vkcat/next/domain/service/SessionRead$Unavailable;->INSTANCE:Lapp/vkcat/next/domain/service/SessionRead$Unavailable;"
+        if "# yagodka_auth_legacy_exception_v1" not in method:
+            catch_replacement = (
+                "    :catch_0\n"
+                "    move-exception v1\n"
+                "    # yagodka_auth_legacy_exception_v1\n"
+                '    const-string v2, "YAGODKA_AUTH_V1_READ"\n'
+                "    invoke-static {v2, v1}, Lapp/vkcat/next/auth/AndroidAccountCiphertextFile;->logFailure(Ljava/lang/String;Ljava/lang/Throwable;)V\n"
+                "    sget-object v0, Lapp/vkcat/next/domain/service/SessionRead$Unavailable;->INSTANCE:Lapp/vkcat/next/domain/service/SessionRead$Unavailable;"
+            )
+            method = replace_once(method, catch_anchor, catch_replacement, "legacy read exception")
+        return method
+    update_method(path, ".method public load()Lapp/vkcat/next/domain/service/SessionRead;", transform)
+    print("Legacy file and read diagnostics installed.")
+
+def instrument_store():
+    path = locate("EncryptedSavedAccountStore")
+    source = path.read_text(encoding="utf-8")
+    def read_transform(method):
+        if "# yagodka_auth_store_read_v1" in method:
+            return method
+        anchor = "    :catch_0\n    :try_start_9\n"
+        replacement = (
             "    :catch_0\n"
-            "    move-exception v0\n"
-            f"    {read_marker}\n"
-            '    const-string v2, "YAGODKA_AUTH_STORE"\n'
-            '    const-string v3, "Encrypted account store read/decrypt/decode failed"\n'
-            "    invoke-static {v2, v3, v0}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I\n"
-            "    move-result v2\n"
+            "    move-exception v2\n"
+            "    # yagodka_auth_store_read_v1\n"
+            '    const-string v3, "YAGODKA_AUTH_STORE_READ"\n'
+            "    invoke-static {v3, v2}, Lapp/vkcat/next/auth/AndroidAccountCiphertextFile;->logFailure(Ljava/lang/String;Ljava/lang/Throwable;)V\n"
             "    :try_start_9\n"
         )
-        method = method.replace(anchor, diagnostic, 1)
-        source = source[:start] + method + source[end:]
+        return replace_once(method, anchor, replacement, "v2 store read exception")
+    update_method(path, ".method public read()Lapp/vkcat/next/auth/AccountStoreRead;", read_transform)
 
-    if persist_marker not in source:
-        signature = ".method private final persist(Lapp/vkcat/next/auth/AccountSnapshot;)Z"
-        start = source.find(signature)
-        end = source.find(".end method", start)
-        if start < 0 or end < 0:
-            raise SystemExit("EncryptedSavedAccountStore.persist() was not found")
-        method = source[start:end]
+    def persist_transform(method):
+        if "# yagodka_auth_store_persist_v1" in method:
+            return method
         anchor = "    :catch_0\n    return v2\n"
-        if method.count(anchor) != 1:
-            raise SystemExit("Could not locate the exact account-store persist exception handler")
-        diagnostic = (
+        replacement = (
             "    :catch_0\n"
             "    move-exception v0\n"
-            f"    {persist_marker}\n"
-            '    const-string v1, "YAGODKA_AUTH_STORE"\n'
-            '    const-string v2, "Encrypted account store encode/key/encrypt/persist failed"\n'
-            "    invoke-static {v1, v2, v0}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I\n"
-            "    move-result v1\n"
-            "    const/4 v2, 0x0\n"
+            "    # yagodka_auth_store_persist_v1\n"
+            '    const-string v4, "YAGODKA_AUTH_STORE_PERSIST"\n'
+            "    invoke-static {v4, v0}, Lapp/vkcat/next/auth/AndroidAccountCiphertextFile;->logFailure(Ljava/lang/String;Ljava/lang/Throwable;)V\n"
             "    return v2\n"
         )
-        method = method.replace(anchor, diagnostic, 1)
-        source = source[:start] + method + source[end:]
+        method = replace_once(method, anchor, replacement, "v2 store persist exception")
+        if "# yagodka_auth_store_replace_false_v1" not in method:
+            anchor = (
+                "    if-nez v0, :cond_0\n"
+            )
+            replacement = (
+                "    if-nez v0, :cond_0\n"
+                "    # yagodka_auth_store_replace_false_v1\n"
+                '    const-string v4, "YAGODKA_AUTH_STORE_PERSIST"\n'
+                '    const-string v5, "FILE_REPLACE_FALSE"\n'
+                "    invoke-static {v4, v5}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I\n"
+                "    move-result v4\n"
+            )
+            method = replace_once(method, anchor, replacement, "ciphertext replace false")
+        return method
+    update_method(path, ".method private final persist(Lapp/vkcat/next/auth/AccountSnapshot;)Z", persist_transform)
+    print("Encrypted store read/persist exception diagnostics installed.")
 
-    if replace_marker not in source:
-        signature = ".method private final persist(Lapp/vkcat/next/auth/AccountSnapshot;)Z"
-        start = source.find(signature)
-        end = source.find(".end method", start)
-        method = source[start:end]
-        anchor = (
-            "    invoke-interface {v0, v10}, Lapp/vkcat/next/auth/AccountCiphertextFile;->replace([B)Z\n"
-            "\n"
-            "    move-result v0\n"
-            "\n"
-            "    if-nez v0, :cond_0\n"
-        )
-        if method.count(anchor) != 1:
-            raise SystemExit("Could not locate the ciphertext replace result branch")
-        diagnostic = (
-            "    invoke-interface {v0, v10}, Lapp/vkcat/next/auth/AccountCiphertextFile;->replace([B)Z\n"
-            "\n"
-            "    move-result v0\n"
-            "\n"
-            "    if-nez v0, :cond_0\n"
-            f"    {replace_marker}\n"
-            '    const-string v4, "YAGODKA_AUTH_STORE"\n'
-            '    const-string v5, "Ciphertext file replace returned false (unavailable or size guard)"\n'
-            "    invoke-static {v4, v5}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I\n"
-            "    move-result v4\n"
-        )
-        method = method.replace(anchor, diagnostic, 1)
-        source = source[:start] + method + source[end:]
-
-    if verify_marker not in source:
-        signature = ".method private final persist(Lapp/vkcat/next/auth/AccountSnapshot;)Z"
-        start = source.find(signature)
-        end = source.find(".end method", start)
-        method = source[start:end]
-        anchor = "    :cond_2\n    move v9, v2\n"
-        if method.count(anchor) != 1:
-            raise SystemExit("Could not locate the ciphertext read-back verification failure branch")
-        diagnostic = (
-            f"    :cond_2\n"
-            f"    {verify_marker}\n"
-            '    const-string v4, "YAGODKA_AUTH_STORE"\n'
-            '    const-string v5, "Ciphertext file read-back verification failed"\n'
-            "    invoke-static {v4, v5}, Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;)I\n"
-            "    move-result v4\n"
-            "    move v9, v2\n"
-        )
-        method = method.replace(anchor, diagnostic, 1)
-        source = source[:start] + method + source[end:]
-
-    path.write_text(source, encoding="utf-8")
-    print("Account-store read, encode/encrypt, file-replace and read-back failure diagnostics installed.")
-
-
-instrument_file_boundary(locate("AndroidAccountCiphertextFile"))
-instrument_encrypted_store(locate("EncryptedSavedAccountStore"))
-print("Auth diagnostics are limited to the confirmed encrypted-file boundary; no guessed store-method signature is used.")
+instrument_ciphertext_file()
+instrument_key()
+instrument_legacy()
+instrument_store()
+print("Diagnostics are read-only: no file writes, key creation, alias changes, or auth-flow changes were added.")
