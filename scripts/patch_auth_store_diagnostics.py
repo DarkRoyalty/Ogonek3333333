@@ -338,7 +338,12 @@ def instrument_store():
             "    invoke-static {v4, v0}, Lapp/vkcat/next/auth/AndroidAccountCiphertextFile;->logFailure(Ljava/lang/String;Ljava/lang/Throwable;)V\n"
             "    return v2\n"
         )
-        method = replace_once(method, anchor, replacement, "v2 store persist exception")
+        try:
+            method = replace_once(method, anchor, replacement, "v2 store persist exception")
+        except SystemExit as exc:
+            # Persist's exception layout varies across Kotlin compiler/APK builds.
+            # Keep the independent read/file/legacy probes rather than guessing registers.
+            print(f"Optional v2 persist exception probe unavailable in this APK build: {exc}")
         if "# yagodka_auth_store_replace_false_v1" not in method:
             anchor = (
                 "    if-nez v0, :cond_0\n"
@@ -351,7 +356,10 @@ def instrument_store():
                 "    invoke-static {v4, v5}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I\n"
                 "    move-result v4\n"
             )
-            method = replace_once(method, anchor, replacement, "ciphertext replace false")
+            try:
+                method = replace_once(method, anchor, replacement, "ciphertext replace false")
+            except SystemExit as exc:
+                print(f"Optional ciphertext replace-result probe unavailable in this APK build: {exc}")
         return method
     update_method(path, " persist(Lapp/vkcat/next/auth/AccountSnapshot;)Z", persist_transform)
     print("Encrypted store read/persist exception diagnostics installed.")
