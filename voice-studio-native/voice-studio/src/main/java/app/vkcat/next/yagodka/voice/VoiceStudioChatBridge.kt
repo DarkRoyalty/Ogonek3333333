@@ -50,23 +50,23 @@ object VoiceStudioChatBridge {
 
             val peer = field(page, "peer").getLong(page)
             if (expectedPeerId == 0L || peer != expectedPeerId) {
-                Toast.makeText(host, "Диалог изменился. Запись не отправлена; открой исходный чат.", Toast.LENGTH_LONG).show()
+                host?.let { Toast.makeText(it, "Диалог изменился. Запись не отправлена; открой исходный чат.", Toast.LENGTH_LONG).show() }
                 return false
             }
             val uploadScope = field(page, "recorderScope").get(page) ?: run {
-                Toast.makeText(host, "Исходный диалог больше не готов к отправке. Запись сохранена.", Toast.LENGTH_LONG).show()
+                host?.let { Toast.makeText(it, "Исходный диалог больше не готов к отправке. Запись сохранена.", Toast.LENGTH_LONG).show() }
                 return false
             }
             val scopePeer = uploadScope.javaClass.getMethod("getPeer").invoke(uploadScope) as? Long
                 ?: return false
             if (scopePeer != peer) {
-                Toast.makeText(host, "Область отправки изменилась. Запись не отправлена.", Toast.LENGTH_LONG).show()
+                host?.let { Toast.makeText(it, "Область отправки изменилась. Запись не отправлена.", Toast.LENGTH_LONG).show() }
                 return false
             }
             val owner = uploadScope.javaClass.getMethod("getOwner").invoke(uploadScope) as? String
                 ?: return false
             if (owner.isBlank() || peer == 0L) {
-                Toast.makeText(host, "Не удалось подтвердить владельца исходного диалога.", Toast.LENGTH_LONG).show()
+                host?.let { Toast.makeText(it, "Не удалось подтвердить владельца исходного диалога.", Toast.LENGTH_LONG).show() }
                 return false
             }
 
