@@ -78,12 +78,14 @@ object VoiceStudioChatBridge {
                 waveform?.take(512)?.map { it.coerceIn(0, 32_768) } ?: emptyList<Int>(),
             )
 
+            var deliveryCompleted = false
             val callback = Proxy.newProxyInstance(
                 Function1::class.java.classLoader,
                 arrayOf(Function1::class.java),
             ) { proxy, method, args ->
                 when (method.name) {
                     "invoke" -> {
+                        deliveryCompleted = true
                         val delivery = args?.firstOrNull()?.toString()
                         val message = when (delivery) {
                             "SENT" -> "Голосовое сообщение отправлено."
@@ -112,7 +114,9 @@ object VoiceStudioChatBridge {
             ).apply { isAccessible = true }
                 .invoke(page, recordingScope, media, callback)
 
-            Toast.makeText(host, "Отправка голосовой записи начата…", Toast.LENGTH_SHORT).show()
+            if (!deliveryCompleted) {
+                Toast.makeText(host, "Запись передана в очередь отправки…", Toast.LENGTH_SHORT).show()
+            }
             true
         } catch (_: Throwable) {
             host?.let {
