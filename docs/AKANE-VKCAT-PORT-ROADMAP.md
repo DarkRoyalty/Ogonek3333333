@@ -1,3 +1,5 @@
+> Historical planning document — superseded for the current YAGODKA NEXT release. The active project is based on VK CAT 2.2.6, with the scope and protected-authentication boundary in [README](../README.md). Voice Studio repairs and their verification state are tracked in [Voice Studio quality audit](VOICE-STUDIO-QUALITY-AUDIT.md). Do not use this roadmap as the current implementation mandate.
+
 # Akane VK → VK CAT: implementation roadmap
 
 ## Goal
