@@ -57,7 +57,7 @@ write(CHAT, chat)
 main = read(MAIN)
 method_pattern = r"(?m)(^\.method protected onActivityResult\(IILandroid/content/Intent;\)V\n[ \t]+\.locals )\d+"
 method_anchor_match = re.search(method_pattern, main)
-locals_replacement = method_anchor_match.group(1) + "11" if method_anchor_match else None
+locals_replacement = method_anchor_match.group(1) + "12" if method_anchor_match else None
 annotation_anchor = """    .end annotation
 
     const/16 v0, 0x1cb7"""
@@ -107,10 +107,10 @@ result_handler = """    .end annotation
     move-result-object v7
 
     const-string v8, "app.vkcat.next.yagodka.extra.VOICE_TARGET_PEER"
-    const-wide/16 v9, 0x0
-    invoke-virtual {p3, v8, v9, v10}, Landroid/content/Intent;->getLongExtra(Ljava/lang/String;J)J
-    move-result-wide v9
-    move-wide v8, v9
+    const-wide/16 v10, 0x0
+    invoke-virtual {p3, v8, v10, v11}, Landroid/content/Intent;->getLongExtra(Ljava/lang/String;J)J
+    move-result-wide v10
+    move-wide v8, v10
 
     invoke-static/range {v3 .. v9}, Lapp/vkcat/next/yagodka/voice/VoiceStudioChatBridge;->sendToChat(Ljava/lang/Object;Ljava/io/File;J[IJ)Z
 
