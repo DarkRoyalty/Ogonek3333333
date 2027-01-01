@@ -361,7 +361,6 @@ def instrument_v2_key_probe():
     )
     print("V2 Keystore presence probe installed without key creation.")
 
-instrument_v2_key_probe()
 instrument_ciphertext_file()
 instrument_key()
 instrument_legacy()
