@@ -34,12 +34,28 @@ required_recording_source = [
     "ContextCompat.startForegroundService(context, serviceIntent)",
     "context.stopService(serviceIntent)",
     "context.stopService(Intent(context, VoiceRecordingKeepAliveService::class.java))",
+    "recoverOriginalOnFailure = true",
 ]
 missing_recording = [item for item in required_recording_source if item not in recording_source]
 if missing_recording:
     raise SystemExit("Voice Studio chat capture foreground-service lifecycle is incomplete: " + repr(missing_recording))
 if 'page.javaClass.getMethod(\n                "recordedFile"' in source:
     raise SystemExit("recordedFile is private; public-only getMethod() must not be used")
+
+recorder_source = Path("voice-studio-native/voice-studio/src/main/java/app/vkcat/next/yagodka/voice/VoiceRecorder.kt").read_text(encoding="utf-8")
+profile_source = Path("voice-studio-native/voice-studio/src/main/java/app/vkcat/next/yagodka/voice/VoiceRecordingProfile.kt").read_text(encoding="utf-8")
+activity_source = Path("voice-studio-native/voice-studio/src/main/java/app/vkcat/next/yagodka/voice/VoiceStudioActivity.kt").read_text(encoding="utf-8")
+processor_source = Path("voice-studio-native/voice-studio/src/main/java/app/vkcat/next/yagodka/voice/PcmAudioProcessor.kt").read_text(encoding="utf-8")
+quality_contracts = [
+    ("built-in microphone is preferred", "TYPE_BUILTIN_MIC" in recorder_source and "setPreferredDevice(builtInMicrophone)" in recorder_source),
+    ("chat capture keeps a raw recovery stream", "recoverOriginalOnFailure: Boolean = false" in recorder_source and "keepOriginalPreview || recoverOriginalOnFailure" in recorder_source),
+    ("Clean and Studio have distinct effective DSP", "fun effectiveDsp()" in profile_source and "VoiceRecordingProfile.CLEAN -> dsp.copy(" in profile_source),
+    ("Bluetooth input is excluded in the Studio UI", "Bluetooth- и USB-микрофоны не выбираются" in activity_source and "inputRouteOptions" not in activity_source),
+    ("DPDFNet fallback commits completed hops only", "Commit only completed DPDFNet hops" in processor_source),
+]
+for ok_name, ok in quality_contracts:
+    if not ok:
+        raise SystemExit("Voice Studio quality contract failed: " + ok_name)
 
 def one_smali(relative: str) -> str:
     matches = list(root.glob(f"smali*/{relative}"))
