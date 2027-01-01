@@ -1,3 +1,5 @@
+> Historical recovery note. The active APK baseline is now `VK CAT 2.2.6.apk`; current scope, package identity and Voice Studio behavior are documented in [README](../README.md) and [Voice Studio quality audit](VOICE-STUDIO-QUALITY-AUDIT.md). This document records the earlier source-recovery stage and is not the active build specification.
+
 # YAGODKA NEXT source recovery — scope and guardrails
 
 - Base APK: base/YAGODKA-NEXT-base.apk (original VK CAT 2.2.4 test base; bytes preserved).
