@@ -233,6 +233,7 @@ def instrument_legacy():
         marker = "# yagodka_auth_legacy_constructor_probe_v1"
         if marker in method:
             return method
+        method = method.replace(".locals 2", ".locals 3", 1)
         anchor = "    iput-object p1, p0, Lapp/vkcat/next/auth/AndroidLegacyAccountSource;->atomic:Landroid/util/AtomicFile;\\n\\n    return-void\\n"
         diagnostic = (
             "    iput-object p1, p0, Lapp/vkcat/next/auth/AndroidLegacyAccountSource;->atomic:Landroid/util/AtomicFile;\\n"
