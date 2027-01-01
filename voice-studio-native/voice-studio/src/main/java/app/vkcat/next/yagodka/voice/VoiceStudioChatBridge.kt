@@ -49,14 +49,26 @@ object VoiceStudioChatBridge {
             if (!canonicalFile.path.startsWith(studioRoot.path + File.separator)) return false
 
             val peer = field(page, "peer").getLong(page)
-            if (expectedPeerId == 0L || peer != expectedPeerId) return false
-            val uploadScope = field(page, "recorderScope").get(page) ?: return false
+            if (expectedPeerId == 0L || peer != expectedPeerId) {
+                Toast.makeText(host, "Диалог изменился. Запись не отправлена; открой исходный чат.", Toast.LENGTH_LONG).show()
+                return false
+            }
+            val uploadScope = field(page, "recorderScope").get(page) ?: run {
+                Toast.makeText(host, "Исходный диалог больше не готов к отправке. Запись сохранена.", Toast.LENGTH_LONG).show()
+                return false
+            }
             val scopePeer = uploadScope.javaClass.getMethod("getPeer").invoke(uploadScope) as? Long
                 ?: return false
-            if (scopePeer != peer) return false
+            if (scopePeer != peer) {
+                Toast.makeText(host, "Область отправки изменилась. Запись не отправлена.", Toast.LENGTH_LONG).show()
+                return false
+            }
             val owner = uploadScope.javaClass.getMethod("getOwner").invoke(uploadScope) as? String
                 ?: return false
-            if (owner.isBlank() || peer == 0L) return false
+            if (owner.isBlank() || peer == 0L) {
+                Toast.makeText(host, "Не удалось подтвердить владельца исходного диалога.", Toast.LENGTH_LONG).show()
+                return false
+            }
 
             val recordingScopeClass = Class.forName("app.vkcat.next.domain.recording.RecordingScope")
             val recordingScope = recordingScopeClass
