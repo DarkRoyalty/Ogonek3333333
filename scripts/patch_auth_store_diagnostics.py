@@ -122,7 +122,7 @@ def instrument_ciphertext_file():
         )
         return replace_once(method, anchor, diagnostic, "v2 ciphertext inventory")
 
-    update_method(path, ".method public read()[B", read_transform)
+    update_method(path, " read()[B", read_transform)
 
     def replace_transform(method):
         marker = "logFailure"
@@ -154,7 +154,7 @@ def instrument_ciphertext_file():
             raise SystemExit("No ciphertext replace exception handler found")
         return "".join(lines)
 
-    update_method(path, ".method public replace([B)Z", replace_transform)
+    update_method(path, " replace([B)Z", replace_transform)
     print("Ciphertext file inventory and class-only replace diagnostics installed.")
 
 def instrument_key():
@@ -191,7 +191,7 @@ def instrument_key():
             "    if-eqz v1, :cond_0\n"
         )
         return replace_once(method, anchor, diagnostic, "keystore key presence")
-    update_method(path, ".method public key(Z)Ljavax/crypto/SecretKey;", transform)
+    update_method(path, " key(Z)Ljavax/crypto/SecretKey;", transform)
     print("Keystore key presence diagnostics installed (aliases are never logged).")
 
 def instrument_legacy():
@@ -229,7 +229,7 @@ def instrument_legacy():
             )
             method = replace_once(method, catch_anchor, catch_replacement, "legacy read exception")
         return method
-    update_method(path, ".method public load()Lapp/vkcat/next/domain/service/SessionRead;", transform)
+    update_method(path, " load()Lapp/vkcat/next/domain/service/SessionRead;", transform)
     def constructor_transform(method):
         marker = "# yagodka_auth_legacy_constructor_probe_v1"
         if marker in method:
@@ -269,7 +269,7 @@ def instrument_legacy():
         )
         return replace_once(method, anchor, diagnostic, "legacy constructor file/key inventory")
 
-    update_method(path, ".method public constructor <init>(Ljava/io/File;)V", constructor_transform)
+    update_method(path, " constructor <init>(Ljava/io/File;)V", constructor_transform)
     print("Legacy file and read diagnostics installed.")
 
 def instrument_store():
@@ -317,7 +317,7 @@ def instrument_store():
             )
             method = replace_once(method, anchor, replacement, "ciphertext replace false")
         return method
-    update_method(path, ".method private final persist(Lapp/vkcat/next/auth/AccountSnapshot;)Z", persist_transform)
+    update_method(path, " persist(Lapp/vkcat/next/auth/AccountSnapshot;)Z", persist_transform)
     print("Encrypted store read/persist exception diagnostics installed.")
 
 def instrument_v2_key_probe():
