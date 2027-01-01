@@ -26,7 +26,7 @@ data class VoiceRecordingConfig(
     val noiseSuppression: Boolean = true,
     val echoCancellation: Boolean = true,
     val automaticGainControl: Boolean = false,
-    val inputRoute: VoiceInputRoute = VoiceInputRoute.AUTOMATIC,
+    val inputRoute: VoiceInputRoute = VoiceInputRoute.PHONE_MICROPHONE,
     val dsp: VoiceDspSettings = VoiceDspSettings(),
 ) {
     /** Clean is a conservative speech preset; Studio applies the full user DSP chain. */
