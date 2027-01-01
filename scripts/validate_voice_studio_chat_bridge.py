@@ -48,7 +48,7 @@ activity_source = Path("voice-studio-native/voice-studio/src/main/java/app/vkcat
 processor_source = Path("voice-studio-native/voice-studio/src/main/java/app/vkcat/next/yagodka/voice/PcmAudioProcessor.kt").read_text(encoding="utf-8")
 quality_contracts = [
     ("built-in microphone is preferred", "TYPE_BUILTIN_MIC" in recorder_source and "setPreferredDevice(builtInMicrophone)" in recorder_source),
-    ("chat capture keeps a raw recovery stream", "recoverOriginalOnFailure: Boolean = false" in recorder_source and "keepOriginalPreview || recoverOriginalOnFailure" in recorder_source),
+    ("chat capture keeps a raw recovery stream", "recoverOriginalOnFailure: Boolean = false" in recorder_source and "keepOriginalPreview || recoverOriginalOnFailure" in recorder_source and "private var keepOriginalPreviewValue = false" in recorder_source and "if (!keepOriginalPreviewValue) originalFileValue?.delete()" in recorder_source),
     ("Clean and Studio have distinct effective DSP", "fun effectiveDsp()" in profile_source and "VoiceRecordingProfile.CLEAN -> dsp.copy(" in profile_source),
     ("Bluetooth input is excluded in the Studio UI", "Bluetooth- и USB-микрофоны не выбираются" in activity_source and "inputRouteOptions" not in activity_source),
     ("DPDFNet fallback commits completed hops only", "Commit only completed DPDFNet hops" in processor_source),
