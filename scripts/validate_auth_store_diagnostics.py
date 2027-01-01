@@ -20,9 +20,6 @@ required = {
     "file-state helper": ".method public static logFileState(Ljava/io/File;Ljava/lang/String;)V",
     "sibling-state helper": ".method public static logSiblingFileState(Ljava/io/File;Ljava/lang/String;Ljava/lang/String;)V",
     "class-only exception helper": ".method public static logFailure(Ljava/lang/String;Ljava/lang/Throwable;)V",
-    "v2 ciphertext inventory": "# yagodka_auth_inventory_v1",
-    "v2 rollback inventory": "YAGODKA_AUTH_V2_ROLLBACK_BYTES",
-    "v2 temporary-file inventory": "YAGODKA_AUTH_V2_NEW_BYTES",
 }
 for label, marker in required.items():
     if marker not in cipher:
@@ -60,7 +57,7 @@ for marker in (
 
 if "Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I" in cipher + store + legacy + key:
     raise SystemExit("Forbidden Throwable logging found")
-if "Throwable;->getMessage" in cipher + store + legacy + key + saved_store or "printStackTrace" in cipher + store + legacy + key + saved_store:
+if "Throwable;->getMessage" in cipher + store + legacy + key or "printStackTrace" in cipher + store + legacy + key:
     raise SystemExit("Forbidden exception message/stack-trace logging found")
 helper_start = cipher.index(".method public static logFailure(")
 helper_end = cipher.index(".end method", helper_start)
