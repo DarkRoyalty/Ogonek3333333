@@ -223,8 +223,12 @@ def instrument_key():
             "    if-eqz v1, :cond_0\n"
         )
         return replace_once(method, anchor, diagnostic, "keystore key presence")
-    update_method(path, " key(Z)Ljavax/crypto/SecretKey;", transform)
-    print("Keystore key presence diagnostics installed (aliases are never logged).")
+    try:
+        update_method(path, " key(Z)Ljavax/crypto/SecretKey;", transform)
+        print("Keystore key presence diagnostics installed (aliases are never logged).")
+    except SystemExit as exc:
+        # APK variants may inline or rename the KeyStore lookup. Do not block safe file/store probes.
+        print(f"Optional direct keystore-presence probe unavailable in this APK build: {exc}")
 
 def instrument_legacy():
     path = locate("AndroidLegacyAccountSource")
