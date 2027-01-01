@@ -54,7 +54,6 @@ class VoiceStudioActivity : Activity() {
     private lateinit var customPresets: LinearLayout
     private lateinit var profileOptions: RadioGroup
     private lateinit var bitrate: Spinner
-    private lateinit var inputRouteOptions: RadioGroup
     private lateinit var noise: Switch
     private lateinit var echo: Switch
     private lateinit var agc: Switch
@@ -255,17 +254,12 @@ class VoiceStudioActivity : Activity() {
         agc = switchRow(capture, "Системный Auto Gain", "Автоматически подстраивает входной уровень. Можно отключить при ручной настройке.", "voice_agc", false)
         root.addView(capture, matchWidth())
 
-        root.addView(sectionTitle("ИСТОЧНИК ЗАПИСИ", "Выбор применяется только к новому голосовому сообщению и не меняет маршрут звонков."))
+        root.addView(sectionTitle("ИСТОЧНИК ЗАПИСИ", "Фиксированный безопасный маршрут для голосовых сообщений."))
         val source = card()
-        inputRouteOptions = radioOptions(
-            listOf(
-                "Автоматически" to "Android выбирает доступный микрофон как обычно.",
-                "Микрофон телефона" to "Предпочитать встроенный микрофон для голосового сообщения.",
-            ),
-            "voice_input_route", 0,
-        )
-        source.addView(inputRouteOptions, matchWidth())
-        source.addView(label("Режим телефона задаёт предпочтение встроенному микрофону. Фактический маршрут зависит от поддержки устройства и Android.", 11f, false, C_MUTED))
+        source.addView(label(
+            "Используется встроенный микрофон устройства. Bluetooth- и USB-микрофоны не выбираются; маршруты звонков не меняются.",
+            12f, false, C_MUTED,
+        ))
         root.addView(source, matchWidth())
 
         root.addView(sectionTitle("КАЧЕСТВО ФАЙЛА", "Формат для голосовых сообщений"))
@@ -570,7 +564,7 @@ class VoiceStudioActivity : Activity() {
             noiseSuppression = selected != VoiceRecordingProfile.ORIGINAL && noise.isChecked,
             echoCancellation = selected != VoiceRecordingProfile.ORIGINAL && echo.isChecked,
             automaticGainControl = selected != VoiceRecordingProfile.ORIGINAL && agc.isChecked,
-            inputRoute = VoiceInputRoute.fromId((inputRouteOptions.checkedRadioButtonId - 1).coerceIn(0, 1)),
+            inputRoute = VoiceInputRoute.PHONE_MICROPHONE,
             dsp = currentDsp(),
         )
         val file = File(folder, "voice_${System.currentTimeMillis()}.ogg")
