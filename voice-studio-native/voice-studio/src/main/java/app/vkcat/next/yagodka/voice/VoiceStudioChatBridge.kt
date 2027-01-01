@@ -38,7 +38,7 @@ object VoiceStudioChatBridge {
      * Reflection deliberately keeps the standalone DEX independent from VK CAT classes.
      */
     @JvmStatic
-    fun sendToChat(page: Any, file: File, durationMs: Long, waveform: IntArray?): Boolean {
+    fun sendToChat(page: Any, file: File, durationMs: Long, waveform: IntArray?, expectedPeerId: Long): Boolean {
         var host: Activity? = null
         return try {
             if (!file.isFile || file.length() <= 0L || durationMs <= 0L) return false
@@ -49,6 +49,7 @@ object VoiceStudioChatBridge {
             if (!canonicalFile.path.startsWith(studioRoot.path + File.separator)) return false
 
             val peer = field(page, "peer").getLong(page)
+            if (expectedPeerId == 0L || peer != expectedPeerId) return false
             val uploadScope = field(page, "recorderScope").get(page) ?: return false
             val scopePeer = uploadScope.javaClass.getMethod("getPeer").invoke(uploadScope) as? Long
                 ?: return false
@@ -82,7 +83,18 @@ object VoiceStudioChatBridge {
                 arrayOf(Function1::class.java),
             ) { proxy, method, args ->
                 when (method.name) {
-                    "invoke" -> Unit
+                    "invoke" -> {
+                        val delivery = args?.firstOrNull()?.toString()
+                        val message = when (delivery) {
+                            "SENT" -> "Голосовое сообщение отправлено."
+                            "RETRYABLE" -> "VK не подтвердил отправку. Запись сохранена для повтора."
+                            "UNCERTAIN" -> "Нет подтверждения отправки. Проверь чат перед повтором."
+                            "DISCARDED" -> "Отправка отклонена: исходный диалог больше не активен."
+                            else -> "Статус отправки неизвестен. Проверь чат."
+                        }
+                        host?.let { Toast.makeText(it, message, Toast.LENGTH_LONG).show() }
+                        Unit
+                    }
                     "toString" -> "VoiceStudioDeliveryCallback"
                     "hashCode" -> System.identityHashCode(proxy)
                     "equals" -> proxy === args?.firstOrNull()
@@ -100,7 +112,7 @@ object VoiceStudioChatBridge {
             ).apply { isAccessible = true }
                 .invoke(page, recordingScope, media, callback)
 
-            Toast.makeText(host, "Запись передана в отправку…", Toast.LENGTH_SHORT).show()
+            Toast.makeText(host, "Отправка голосовой записи начата…", Toast.LENGTH_SHORT).show()
             true
         } catch (_: Throwable) {
             host?.let {
