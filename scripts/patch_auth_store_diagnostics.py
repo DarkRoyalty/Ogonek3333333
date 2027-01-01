@@ -107,7 +107,6 @@ def instrument_ciphertext_file():
             return method
         anchor = "    invoke-direct {p0}, Lapp/vkcat/next/auth/AndroidAccountCiphertextFile;->recover()V\n"
         diagnostic = (
-            anchor +
             f"    {marker}\n"
             "    iget-object v0, p0, Lapp/vkcat/next/auth/AndroidAccountCiphertextFile;->file:Ljava/io/File;\n"
             '    const-string v1, "YAGODKA_AUTH_V2_FILE_BYTES"\n'
@@ -119,6 +118,7 @@ def instrument_ciphertext_file():
             '    const-string v1, ".new"\n'
             '    const-string v2, "YAGODKA_AUTH_V2_NEW_BYTES"\n'
             "    invoke-static {v0, v1, v2}, Lapp/vkcat/next/auth/AndroidAccountCiphertextFile;->logSiblingFileState(Ljava/io/File;Ljava/lang/String;Ljava/lang/String;)V\n"
+            + anchor
         )
         return replace_once(method, anchor, diagnostic, "v2 ciphertext inventory")
 
@@ -128,6 +128,7 @@ def instrument_ciphertext_file():
         marker = "logFailure"
         if marker in method:
             return method
+        method = method.replace(".locals 11", ".locals 12", 1)
         lines = method.splitlines(keepends=True)
         count = 0
         for i, line in enumerate(lines):
@@ -144,7 +145,7 @@ def instrument_ciphertext_file():
             register = lines[exception_index].strip().split()[1]
             call = (
                 '    const-string v10, "YAGODKA_AUTH_FILE_REPLACE"\n'
-                f"    invoke-static {{v10, {register}}}, Lapp/vkcat/next/auth/AndroidAccountCiphertextFile;->logFailure(Ljava/lang/String;Ljava/lang/Throwable;)V\n"
+                f"    invoke-static {{v11, {register}}}, Lapp/vkcat/next/auth/AndroidAccountCiphertextFile;->logFailure(Ljava/lang/String;Ljava/lang/Throwable;)V\n"
             )
             if "logFailure" not in "".join(lines[exception_index + 1:exception_index + 4]):
                 lines.insert(exception_index + 1, call)
@@ -228,6 +229,45 @@ def instrument_legacy():
             method = replace_once(method, catch_anchor, catch_replacement, "legacy read exception")
         return method
     update_method(path, ".method public load()Lapp/vkcat/next/domain/service/SessionRead;", transform)
+    def constructor_transform(method):
+        marker = "# yagodka_auth_legacy_constructor_probe_v1"
+        if marker in method:
+            return method
+        anchor = "    iput-object p1, p0, Lapp/vkcat/next/auth/AndroidLegacyAccountSource;->atomic:Landroid/util/AtomicFile;\\n\\n    return-void\\n"
+        diagnostic = (
+            "    iput-object p1, p0, Lapp/vkcat/next/auth/AndroidLegacyAccountSource;->atomic:Landroid/util/AtomicFile;\\n"
+            f"    {marker}\\n"
+            "    iget-object v0, p0, Lapp/vkcat/next/auth/AndroidLegacyAccountSource;->file:Ljava/io/File;\\n"
+            '    const-string v1, "YAGODKA_AUTH_V1_FILE_BYTES"\\n'
+            "    invoke-static {v0, v1}, Lapp/vkcat/next/auth/AndroidAccountCiphertextFile;->logFileState(Ljava/io/File;Ljava/lang/String;)V\\n"
+            "    iget-object v0, p0, Lapp/vkcat/next/auth/AndroidLegacyAccountSource;->file:Ljava/io/File;\\n"
+            '    const-string v1, ".bak"\\n'
+            '    const-string v2, "YAGODKA_AUTH_V1_BAK_BYTES"\\n'
+            "    invoke-static {v0, v1, v2}, Lapp/vkcat/next/auth/AndroidAccountCiphertextFile;->logSiblingFileState(Ljava/io/File;Ljava/lang/String;Ljava/lang/String;)V\\n"
+            "    iget-object v0, p0, Lapp/vkcat/next/auth/AndroidLegacyAccountSource;->file:Ljava/io/File;\\n"
+            '    const-string v1, ".new"\\n'
+            '    const-string v2, "YAGODKA_AUTH_V1_NEW_BYTES"\\n'
+            "    invoke-static {v0, v1, v2}, Lapp/vkcat/next/auth/AndroidAccountCiphertextFile;->logSiblingFileState(Ljava/io/File;Ljava/lang/String;Ljava/lang/String;)V\\n"
+            "    :try_start_yagodka_v1_key_probe\\n"
+            "    new-instance v0, Lapp/vkcat/next/auth/AndroidAccountKey;\\n"
+            '    const-string v1, "app.vkcat.next.live-session.v1"\\n'
+            "    invoke-direct {v0, v1}, Lapp/vkcat/next/auth/AndroidAccountKey;-><init>(Ljava/lang/String;)V\\n"
+            "    const/4 v1, 0x0\\n"
+            "    invoke-virtual {v0, v1}, Lapp/vkcat/next/auth/AndroidAccountKey;->key(Z)Ljavax/crypto/SecretKey;\\n"
+            "    move-result-object v0\\n"
+            "    :try_end_yagodka_v1_key_probe\\n"
+            "    goto :yagodka_v1_key_probe_done\\n"
+            "    :catch_yagodka_v1_key_probe\\n"
+            "    move-exception v0\\n"
+            '    const-string v1, "YAGODKA_AUTH_V1_KEY_PROBE"\\n'
+            "    invoke-static {v1, v0}, Lapp/vkcat/next/auth/AndroidAccountCiphertextFile;->logFailure(Ljava/lang/String;Ljava/lang/Throwable;)V\\n"
+            "    :yagodka_v1_key_probe_done\\n"
+            "    return-void\\n"
+            "    .catch Ljava/lang/Exception; {:try_start_yagodka_v1_key_probe .. :try_end_yagodka_v1_key_probe} :catch_yagodka_v1_key_probe\\n"
+        )
+        return replace_once(method, anchor, diagnostic, "legacy constructor file/key inventory")
+
+    update_method(path, ".method public constructor <init>(Ljava/io/File;)V", constructor_transform)
     print("Legacy file and read diagnostics installed.")
 
 def instrument_store():
