@@ -9,7 +9,7 @@ Android VK client derived from the VK CAT 2.2.6 baseline.
 - Android application ID: `com.vknofeelings.app`.
 - Test package version: `VK CAT 2.2.4-test`; versionCode must remain at least 19.
 - Minimum Android: API 26; target SDK: 35.
-- APK updates must use the existing signing certificate. Never replace or regenerate the user's signing key.
+- APK updates must use the existing signing certificate. Expected SHA-256 certificate fingerprint: `72b7f9cecb7d162a29ecb24779d05d2ac6d749d4dafd88d388c7fbd9cf87cd`. Never replace or regenerate the user's signing key.
 
 ## Protected authentication boundary
 
