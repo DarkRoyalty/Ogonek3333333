@@ -17,7 +17,7 @@ Authentication is explicitly out of scope. No OAuth, VK application configuratio
 | Chat handoff did not carry an immutable source peer | Studio result now returns the original peer ID; the bridge compares it to the active chat peer and upload scope | Switch chats while Studio is open, then attempt handoff |
 | Clean and Studio shared almost all processing settings | Clean now uses a conservative effective DSP configuration; Studio retains the full user configuration | Listening test with identical source speech |
 | Automatic input could select a Bluetooth microphone | AudioRecord prefers the built-in microphone and fails clearly if it cannot be selected | Device routing tests with Bluetooth connected/disconnected |
-| AudioRecord capture failure could leave the UI timer running | Studio ticker detects recorder termination, invokes finalization and surfaces the capture failure/recovery result | Injected read failure and real interruption tests |
+| AudioRecord capture failure could leave the UI timer running | Studio ticker detects recorder termination, invokes finalization and surfaces the capture failure/recovery result; chat capture now also maintains a raw OGG recovery stream which is deleted after successful DSP finalization | Injected read failure and real interruption tests |
 | DPDFNet failure could reprocess already-completed input in the RNNoise fallback | Processing now commits completed DPDFNet hops and applies RNNoise only to the failed hop and remaining input; the FIFO frame buffer retains sequence order | Forced DPDFNet failure at first and later hops |
 | Runtime coverage was incomplete | Added/extended unit checks for Clean/Studio behavior and FIFO packet ordering; CI includes DSP tests and native APM smoke test | Full physical-device matrix |
 
@@ -40,3 +40,8 @@ CI can validate Kotlin compilation, unit tests, native library packaging, DEX in
 - that VK accepted and persisted a voice message in the intended conversation.
 
 Those remain explicit device acceptance tests. No data-clearing, logout or reinstall step is part of this repair plan.
+
+
+## Device acceptance
+
+The manual, non-destructive tablet test matrix is maintained in [DEVICE-ACCEPTANCE-TESTS.md](DEVICE-ACCEPTANCE-TESTS.md). It explicitly avoids logout, clearing app data, uninstalling or resetting the device. CI success does not replace these runtime checks.
