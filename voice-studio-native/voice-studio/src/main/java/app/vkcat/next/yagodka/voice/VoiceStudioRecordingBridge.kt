@@ -102,7 +102,7 @@ object VoiceStudioRecordingBridge {
             noiseSuppression = profile != VoiceRecordingProfile.ORIGINAL && suppressNoise && preferences.getBoolean("voice_noise", true),
             echoCancellation = profile != VoiceRecordingProfile.ORIGINAL && preferences.getBoolean("voice_echo", true),
             automaticGainControl = profile != VoiceRecordingProfile.ORIGINAL && preferences.getBoolean("voice_agc", false),
-            inputRoute = VoiceInputRoute.fromId(preferences.getInt("voice_input_route", VoiceInputRoute.AUTOMATIC.id)),
+            inputRoute = VoiceInputRoute.PHONE_MICROPHONE,
             dsp = dsp,
         )
         val recorder = VoiceRecorder()
