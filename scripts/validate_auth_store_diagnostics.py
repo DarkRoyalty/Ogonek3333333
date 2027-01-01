@@ -15,6 +15,7 @@ cipher = read("AndroidAccountCiphertextFile")
 key = read("AndroidAccountKey")
 legacy = read("AndroidLegacyAccountSource")
 store = read("EncryptedSavedAccountStore")
+saved_store = read("AndroidSavedAccountStore")
 
 required = {
     "file-state helper": ".method public static logFileState(Ljava/io/File;Ljava/lang/String;)V",
@@ -27,6 +28,11 @@ required = {
 for label, marker in required.items():
     if marker not in cipher:
         raise SystemExit("Missing " + label)
+
+if "# yagodka_auth_v2_key_probe_v1" not in saved_store:
+    raise SystemExit("Missing non-creating v2 Keystore presence probe")
+if "key(Z)Ljavax/crypto/SecretKey;" not in saved_store:
+    raise SystemExit("V2 key probe must call key(false), never key(true)")
 
 for marker in (
     "# yagodka_auth_key_presence_v1",
@@ -58,9 +64,9 @@ for marker in (
     if marker not in store:
         raise SystemExit("Missing encrypted-store diagnostic: " + marker)
 
-if "Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I" in cipher + store + legacy + key:
+if "Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I" in cipher + store + legacy + key + saved_store:
     raise SystemExit("Forbidden Throwable logging found")
-if "Throwable;->getMessage" in cipher + store + legacy + key or "printStackTrace" in cipher + store + legacy + key:
+if "Throwable;->getMessage" in cipher + store + legacy + key + saved_store or "printStackTrace" in cipher + store + legacy + key + saved_store:
     raise SystemExit("Forbidden exception message/stack-trace logging found")
 helper_start = cipher.index(".method public static logFailure(")
 helper_end = cipher.index(".end method", helper_start)
