@@ -40,6 +40,8 @@ for marker in (
 
 for marker in (
     "# yagodka_auth_legacy_inventory_v1",
+    "# yagodka_auth_legacy_constructor_probe_v1",
+    "key(Z)Ljavax/crypto/SecretKey;",
     "YAGODKA_AUTH_V1_FILE_BYTES",
     "YAGODKA_AUTH_V1_BAK_BYTES",
     "YAGODKA_AUTH_V1_NEW_BYTES",
@@ -56,9 +58,9 @@ for marker in (
     if marker not in store:
         raise SystemExit("Missing encrypted-store diagnostic: " + marker)
 
-if "Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I" in cipher + store + legacy:
+if "Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I" in cipher + store + legacy + key:
     raise SystemExit("Forbidden Throwable logging found")
-if "Throwable;->getMessage" in cipher + store + legacy or "printStackTrace" in cipher + store + legacy:
+if "Throwable;->getMessage" in cipher + store + legacy + key or "printStackTrace" in cipher + store + legacy + key:
     raise SystemExit("Forbidden exception message/stack-trace logging found")
 helper_start = cipher.index(".method public static logFailure(")
 helper_end = cipher.index(".end method", helper_start)
