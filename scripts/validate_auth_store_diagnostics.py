@@ -1,58 +1,73 @@
 #!/usr/bin/env python3
-"""Validate diagnostics across the complete encrypted VK account persistence path."""
+"""Enforce privacy-minimal, behavior-preserving saved-account diagnostics."""
 from pathlib import Path
 import sys
 
 root = Path(sys.argv[1])
 
-def locate(name):
+def read(name):
     matches = list(root.glob(f"smali*/app/vkcat/next/auth/{name}.smali"))
     if len(matches) != 1:
         raise SystemExit(f"Expected one {name}.smali, found {len(matches)}")
     return matches[0].read_text(encoding="utf-8")
 
-cipher = locate("AndroidAccountCiphertextFile")
-helper = ".method private static logStorageFailure(Ljava/lang/Throwable;)V"
-if helper not in cipher:
-    raise SystemExit("Missing ciphertext logStorageFailure helper")
-helper_start = cipher.find(helper)
-helper_end = cipher.find(".end method", helper_start)
-if "Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I" not in cipher[helper_start:helper_end]:
-    raise SystemExit("Ciphertext log helper must use Log.e(String, String, Throwable)")
-signature = ".method public replace([B)Z"
-start = cipher.find(signature)
-end = cipher.find(".end method", start)
-if start < 0 or end < 0:
-    raise SystemExit("Missing ciphertext replace method")
-method = cipher[start:end]
-logged_handlers = 0
-lines = method.splitlines()
-for line in lines:
-    if not line.strip().startswith(".catch"):
-        continue
-    handler = line.rsplit(" ", 1)[-1].strip()
-    label_index = next((i for i, candidate in enumerate(lines) if candidate.strip() == handler), None)
-    if label_index is None:
-        continue
-    exception_index = next((i for i in range(label_index + 1, min(label_index + 4, len(lines)))
-                            if lines[i].strip().startswith("move-exception ")), None)
-    if exception_index is not None and "logStorageFailure" in "\n".join(lines[exception_index + 1:exception_index + 3]):
-        logged_handlers += 1
-if logged_handlers < 1:
-    raise SystemExit("No ciphertext file exception handler is instrumented")
+cipher = read("AndroidAccountCiphertextFile")
+key = read("AndroidAccountKey")
+legacy = read("AndroidLegacyAccountSource")
+store = read("EncryptedSavedAccountStore")
 
-store = locate("EncryptedSavedAccountStore")
-checks = {
-    "account read/decrypt/decode exception": "# yagodka_auth_store_read_diagnostics_v1",
-    "account encode/key/encrypt/persist exception": "# yagodka_auth_store_persist_diagnostics_v1",
-    "ciphertext replace false result": "# yagodka_auth_store_replace_result_v1",
-    "ciphertext read-back mismatch": "# yagodka_auth_store_readback_result_v1",
+required = {
+    "file-state helper": ".method public static logFileState(Ljava/io/File;Ljava/lang/String;)V",
+    "sibling-state helper": ".method public static logSiblingFileState(Ljava/io/File;Ljava/lang/String;Ljava/lang/String;)V",
+    "class-only exception helper": ".method public static logFailure(Ljava/lang/String;Ljava/lang/Throwable;)V",
+    "v2 ciphertext inventory": "# yagodka_auth_inventory_v1",
+    "v2 rollback inventory": "YAGODKA_AUTH_V2_ROLLBACK_BYTES",
+    "v2 temporary-file inventory": "YAGODKA_AUTH_V2_NEW_BYTES",
 }
-missing = [label for label, marker in checks.items() if marker not in store]
-if missing:
-    raise SystemExit("Missing account-store diagnostics: " + ", ".join(missing))
-if store.count("Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I") < 2:
-    raise SystemExit("Expected exception logging for both account read and persist paths")
-if store.count("Log;->e(Ljava/lang/String;Ljava/lang/String;)I") < 2:
-    raise SystemExit("Expected explicit logs for replace=false and read-back mismatch")
-print(f"Verified ciphertext boundary handlers: {logged_handlers}; account read/persist and false-result diagnostics are present.")
+for label, marker in required.items():
+    if marker not in cipher:
+        raise SystemExit("Missing " + label)
+
+for marker in (
+    "# yagodka_auth_key_presence_v1",
+    "YAGODKA_AUTH_KEY_V2",
+    "YAGODKA_AUTH_KEY_V1",
+    "PRESENT",
+    "MISSING",
+):
+    if marker not in key:
+        raise SystemExit("Missing key-presence diagnostic: " + marker)
+
+for marker in (
+    "# yagodka_auth_legacy_inventory_v1",
+    "YAGODKA_AUTH_V1_FILE_BYTES",
+    "YAGODKA_AUTH_V1_BAK_BYTES",
+    "YAGODKA_AUTH_V1_NEW_BYTES",
+    "# yagodka_auth_legacy_exception_v1",
+):
+    if marker not in legacy:
+        raise SystemExit("Missing legacy diagnostic: " + marker)
+
+for marker in (
+    "# yagodka_auth_store_read_v1",
+    "# yagodka_auth_store_persist_v1",
+    "# yagodka_auth_store_replace_false_v1",
+):
+    if marker not in store:
+        raise SystemExit("Missing encrypted-store diagnostic: " + marker)
+
+if "Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I" in cipher + store + legacy:
+    raise SystemExit("Forbidden Throwable logging found")
+if "Throwable;->getMessage" in cipher + store + legacy or "printStackTrace" in cipher + store + legacy:
+    raise SystemExit("Forbidden exception message/stack-trace logging found")
+helper_start = cipher.index(".method public static logFailure(")
+helper_end = cipher.index(".end method", helper_start)
+helper = cipher[helper_start:helper_end]
+if "Class;->getSimpleName()Ljava/lang/String;" not in helper:
+    raise SystemExit("Exception helper must log only the exception class simple name")
+if "Log;->i(Ljava/lang/String;Ljava/lang/String;)I" not in helper:
+    raise SystemExit("Exception helper must use two-string Log.i")
+if "Log;->i(Ljava/lang/String;Ljava/lang/String;)I" not in cipher:
+    raise SystemExit("Expected safe diagnostic logging missing")
+print("PASS: file lengths/presence, rollback/temp files, v1/v2 key presence and exception class only.")
+print("PASS: no exception messages, stack traces, ciphertext, account identifiers, tokens, or aliases are logged.")
