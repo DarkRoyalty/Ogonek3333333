@@ -80,4 +80,10 @@ The existing `scripts/patch_auth_store_diagnostics.py` is not suitable for the m
 - Legacy-to-v2 migration and legacy retirement behavior inspected.
 - No APK, app data, Keystore key, OAuth configuration, VK secret, token, or session data modified.
 - Exact state on the tablet remains unknown; repository inspection cannot reveal whether either key or ciphertext file currently exists.
-- Next safe step: obtain user-authorized, minimal, non-mutating on-device diagnostics. Any diagnostic must log fixed categories only, not exception messages or stack traces.
+- User authorized minimal diagnostics on 2027-01-01.
+- Added `scripts/patch_auth_store_diagnostics.py` and `scripts/validate_auth_store_diagnostics.py`; wired them into the signed test APK build.
+- Instrumentation reads file presence/byte lengths for v1/v2 ciphertext and recovery siblings, probes both aliases with `key(false)` only, and records exception class simple names under fixed diagnostic tags.
+- The instrumentation does not log aliases, paths, exception messages, stack traces, ciphertext, credentials, account identifiers, tokens, cookies, or OAuth values.
+- No account file writes, key generation, alias deletion, OAuth/auth-flow changes, or migration changes are introduced by the diagnostic patch.
+- Build run: https://github.com/DarkRoyalty/Ogonek3333333/actions/runs/53139743834 (in progress at time of this update).
+- Next step after a successful build: install as an in-place signed update, reproduce the warning once, collect only `YAGODKA_AUTH_*` log tags, then decide recovery based on the observed file/key state. Do not clear data or reinstall.
