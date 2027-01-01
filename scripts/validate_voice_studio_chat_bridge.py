@@ -21,6 +21,9 @@ required_source = [
     'field(page, "recorderScope")',
     "waveform: IntArray?",
     "waveform?.take(512)",
+    "expectedPeerId: Long",
+    "peer != expectedPeerId",
+    '"SENT" -> "Голосовое сообщение отправлено."',
     'getMethod("getPeer")',
     'getMethod("getOwner")',
 ]
