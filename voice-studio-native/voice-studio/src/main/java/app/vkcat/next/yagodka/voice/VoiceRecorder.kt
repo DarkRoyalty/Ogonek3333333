@@ -36,6 +36,7 @@ class VoiceRecorder {
     @Volatile private var currentConfig: VoiceRecordingConfig? = null
     private var captureThread: Thread? = null
     private var outputFile: File? = null
+    private var keepOriginalPreviewValue = false
 
     private var noiseSuppressor: NoiseSuppressor? = null
     private var echoCanceler: AcousticEchoCanceler? = null
@@ -187,6 +188,7 @@ class VoiceRecorder {
         }
 
         try {
+            keepOriginalPreviewValue = keepOriginalPreview
             if (context != null) {
                 val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
                 val builtInMicrophone = audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)
@@ -251,6 +253,7 @@ class VoiceRecorder {
             releaseResources()
             file.delete()
             originalFileValue?.delete()
+            keepOriginalPreviewValue = false
             throw error
         }
     }
@@ -287,7 +290,7 @@ class VoiceRecorder {
             originalWriter?.finish(capturedSamples)
             originalFileValue?.let { check(OggOpusValidator.validate(it)) { "Original A/B preview failed OGG validation." } }
             check(OggOpusValidator.validate(file)) { "The finalized OGG/Opus recording failed container validation." }
-            if (!keepOriginalPreview) originalFileValue?.delete()
+            if (!keepOriginalPreviewValue) originalFileValue?.delete()
             return file
         } catch (error: Throwable) {
             // If DSP/Opus finalization fails, salvage the parallel pre-DSP
@@ -321,6 +324,7 @@ class VoiceRecorder {
         } finally {
             outputFile = null
             originalFileValue = null
+            keepOriginalPreviewValue = false
             releaseResources()
         }
     }
@@ -337,6 +341,7 @@ class VoiceRecorder {
             originalFileValue?.delete()
             outputFile = null
             originalFileValue = null
+            keepOriginalPreviewValue = false
             releaseResources()
         }
     }
