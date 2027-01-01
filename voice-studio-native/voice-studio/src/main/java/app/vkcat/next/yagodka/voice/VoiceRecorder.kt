@@ -152,6 +152,7 @@ class VoiceRecorder {
         config: VoiceRecordingConfig = VoiceRecordingConfig(profile = profile),
         context: Context? = null,
         keepOriginalPreview: Boolean = false,
+        recoverOriginalOnFailure: Boolean = false,
     ): File {
         check(!recording && audioRecord == null) { "A voice recording is already active." }
         file.parentFile?.mkdirs()
@@ -202,7 +203,7 @@ class VoiceRecorder {
                 setSignalType(OpusSignal.OPUS_SIGNAL_VOICE)
             }
             val writer = OggOpusWriter(file, opus)
-            val abFile = if (keepOriginalPreview) {
+            val abFile = if (keepOriginalPreview || recoverOriginalOnFailure) {
                 File(file.parentFile, "${file.nameWithoutExtension}.ab-original.ogg").apply { delete() }
             } else null
             val abEncoder = if (abFile != null) {
@@ -286,6 +287,7 @@ class VoiceRecorder {
             originalWriter?.finish(capturedSamples)
             originalFileValue?.let { check(OggOpusValidator.validate(it)) { "Original A/B preview failed OGG validation." } }
             check(OggOpusValidator.validate(file)) { "The finalized OGG/Opus recording failed container validation." }
+            if (!keepOriginalPreview) originalFileValue?.delete()
             return file
         } catch (error: Throwable) {
             // If DSP/Opus finalization fails, salvage the parallel pre-DSP
