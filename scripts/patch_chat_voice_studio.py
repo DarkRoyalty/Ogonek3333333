@@ -110,8 +110,9 @@ result_handler = """    .end annotation
     const-wide/16 v9, 0x0
     invoke-virtual {p3, v8, v9, v10}, Landroid/content/Intent;->getLongExtra(Ljava/lang/String;J)J
     move-result-wide v9
+    move-wide v8, v9
 
-    invoke-static {v3, v2, v5, v6, v7, v9, v10}, Lapp/vkcat/next/yagodka/voice/VoiceStudioChatBridge;->sendToChat(Ljava/lang/Object;Ljava/io/File;J[IJ)Z
+    invoke-static/range {v3 .. v9}, Lapp/vkcat/next/yagodka/voice/VoiceStudioChatBridge;->sendToChat(Ljava/lang/Object;Ljava/io/File;J[IJ)Z
 
     :voice_studio_return
     return-void
