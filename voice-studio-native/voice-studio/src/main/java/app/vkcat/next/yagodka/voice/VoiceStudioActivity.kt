@@ -874,6 +874,7 @@ class VoiceStudioActivity : Activity() {
         }.getOrDefault(1L).coerceAtLeast(1L)
         runCatching { retriever.release() }
         val result = Intent().apply {
+            putExtra(EXTRA_VOICE_TARGET_PEER, peerId)
             putExtra(EXTRA_VOICE_RESULT_FILE, file.absolutePath)
             putExtra(EXTRA_VOICE_DURATION_MS, durationMs)
             putExtra(EXTRA_VOICE_WAVEFORM, loadWaveform(file))
