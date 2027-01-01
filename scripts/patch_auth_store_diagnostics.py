@@ -18,10 +18,30 @@ def locate(name):
 
 def method_region(source, signature):
     start = source.find(signature)
-    end = source.find(".end method", start)
-    if start < 0 or end < 0:
-        raise SystemExit(f"Method not found: {signature}")
-    return start, end, source[start:end]
+    if start >= 0:
+        end = source.find(".end method", start)
+        if end >= 0:
+            return start, end, source[start:end]
+
+    # APK obfuscation/Apktool versions may vary access flags and return descriptors.
+    # Resolve by method name, then require a unique semantic body match.
+    import re
+    name_match = re.search(r"([A-Za-z_$][A-Za-z0-9_$]*)\\(", signature)
+    if not name_match:
+        raise SystemExit(f"Cannot resolve method name from signature: {signature}")
+    name = name_match.group(1)
+    candidates = []
+    for match in re.finditer(r"(?m)^\\.method .*\\b" + re.escape(name) + r"\\([^\\n]*$", source):
+        candidate_start = match.start()
+        candidate_end = source.find(".end method", candidate_start)
+        if candidate_end >= 0:
+            candidates.append((candidate_start, candidate_end, source[candidate_start:candidate_end]))
+    if "AndroidAccountCiphertextFile" in source and name == "read":
+        candidates = [item for item in candidates if "->recover()V" in item[2]]
+    if len(candidates) != 1:
+        headers = [item[2].splitlines()[0] for item in candidates]
+        raise SystemExit(f"Method {name} unresolved uniquely for {signature}; candidates={headers}")
+    return candidates[0]
 
 def add_helpers(path, helpers, marker):
     source = path.read_text(encoding="utf-8")
