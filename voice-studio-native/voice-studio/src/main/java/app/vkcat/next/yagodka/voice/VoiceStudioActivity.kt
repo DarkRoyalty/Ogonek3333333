@@ -90,6 +90,10 @@ class VoiceStudioActivity : Activity() {
 
     private val ticker = object : Runnable {
         override fun run() {
+            if (recording && !recorder.isRecording) {
+                stopRecording(recorder.failureMessage ?: "AudioRecord неожиданно завершил захват")
+                return
+            }
             if (recording) {
                 val now = SystemClock.elapsedRealtime()
                 // Mirror automatic Android microphone interruptions into the
@@ -617,14 +621,15 @@ class VoiceStudioActivity : Activity() {
         }
     }
 
-    private fun stopRecording() {
+    private fun stopRecording(failureReason: String? = null) {
         if (!recording) return
         recording = false
         paused = false
         handler.removeCallbacks(ticker)
         recordButton.isEnabled = false
         pauseButton.isEnabled = false
-        status.text = "Сохранение записи…"
+        status.text = failureReason?.let { "Сбой микрофона: $it. Сохраняю исходную запись…" }
+            ?: "Сохранение записи…"
         Thread {
             val result = runCatching { recorder.stop() }
             stopService(Intent(this, VoiceRecordingKeepAliveService::class.java))
@@ -639,14 +644,18 @@ class VoiceStudioActivity : Activity() {
                     val peaks = recorder.waveformPeaks
                     persistWaveform(it, peaks)
                     waveformView.setPeaks(peaks)
-                    status.text = if (recorder.lastStopRecoveredOriginal) {
-                        "Обработка не завершилась — исходная запись сохранена без DSP"
-                    } else {
-                        "Запись сохранена · A/B до DSP и после обработки готовы"
+                    status.text = when {
+                        failureReason != null && recorder.lastStopRecoveredOriginal ->
+                            "Запись остановлена из-за сбоя микрофона. Исходная запись сохранена без DSP."
+                        failureReason != null ->
+                            "Запись остановлена: $failureReason. Файл сохранён."
+                        recorder.lastStopRecoveredOriginal ->
+                            "Обработка не завершилась — исходная запись сохранена без DSP"
+                        else -> "Запись сохранена · A/B до DSP и после обработки готовы"
                     }
                     refreshFiles()
                 }.onFailure {
-                    status.text = "Ошибка сохранения: ${it.message ?: "неизвестная ошибка"}"
+                    status.text = "Ошибка сохранения: ${it.message ?: failureReason ?: "неизвестная ошибка"}"
                     refreshFiles()
                 }
             }
