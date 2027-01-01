@@ -23,15 +23,15 @@ def method_region(source, signature):
         if end >= 0:
             return start, end, source[start:end]
 
-    # APK obfuscation/Apktool versions may vary access flags and return descriptors.
-    # Resolve by method name, then require a unique semantic body match.
+    # Resolve APK method variations by name and a unique semantic body match.
     import re
-    name_match = re.search(r"([A-Za-z_$][A-Za-z0-9_$]*)\\(", signature)
+    name_match = re.search(r"([A-Za-z_$][A-Za-z0-9_$]*)\(", signature)
     if not name_match:
         raise SystemExit(f"Cannot resolve method name from signature: {signature}")
     name = name_match.group(1)
     candidates = []
-    for match in re.finditer(r"(?m)^\\.method .*\\b" + re.escape(name) + r"\\([^\\n]*$", source):
+    pattern = r"(?m)^\.method .*\\b" + re.escape(name) + r"\([^\n]*$"
+    for match in re.finditer(pattern, source):
         candidate_start = match.start()
         candidate_end = source.find(".end method", candidate_start)
         if candidate_end >= 0:
