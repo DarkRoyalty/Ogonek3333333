@@ -8,6 +8,10 @@ on:
       - "voice-studio-native/**"
       - ".github/workflows/voice-studio-quality-ci.yml"
       - ".github/workflows/build-vkcat-yagodka-voice.yml"
+      - "scripts/patch_chat_voice_recording.py"
+      - "scripts/patch_chat_voice_studio.py"
+      - "scripts/validate_chat_voice_studio.py"
+      - "scripts/validate_voice_studio_chat_bridge.py"
   workflow_dispatch:
 
 permissions:
