@@ -199,35 +199,39 @@ internal class PcmAudioProcessor(
         val enhancedFrames = when {
             dpdfnet != null -> {
                 val engine = checkNotNull(dpdfnet)
-                runCatching {
-                    val hop = engine.frameShiftInSamples
-                    check(hop > 0 && samples.size % hop == 0) {
-                        "Unsupported DPDFNet frame shift: $hop"
-                    }
-                    val ready = mutableListOf<ShortArray>()
+                val hop = engine.frameShiftInSamples
+                val ready = mutableListOf<ShortArray>()
+                if (hop <= 0 || samples.size % hop != 0) {
+                    dpdfnet = null
+                    runCatching { engine.release() }
+                    val fallback = samples.copyOf()
+                    applyRnnoise(fallback)
+                    ready += dpdfnetFrameBuffer.append(FloatArray(fallback.size) { fallback[it] / 32768f })
+                } else {
                     var offset = 0
                     while (offset < samples.size) {
-                        val input = FloatArray(hop) { index ->
-                            samples[offset + index] / 32768f
-                        }
-                        val result = engine.run(input, SAMPLE_RATE.toInt())
-                        check(result.sampleRate == SAMPLE_RATE.toInt()) {
-                            "DPDFNet returned an unexpected sample rate: ${result.sampleRate}"
+                        val input = FloatArray(hop) { index -> samples[offset + index] / 32768f }
+                        val result = runCatching { engine.run(input, SAMPLE_RATE.toInt()) }.getOrNull()
+                        if (result == null || result.sampleRate != SAMPLE_RATE.toInt()) {
+                            // Commit only completed DPDFNet hops. RNNoise handles the
+                            // failed hop and the unprocessed remainder exactly once.
+                            dpdfnet = null
+                            runCatching { engine.release() }
+                            val remaining = samples.copyOfRange(offset, samples.size)
+                            applyRnnoise(remaining)
+                            ready += dpdfnetFrameBuffer.append(
+                                FloatArray(remaining.size) { remaining[it] / 32768f },
+                            )
+                            break
                         }
                         ready += dpdfnetFrameBuffer.append(result.samples)
                         offset += hop
                     }
-                    ready
-                }.getOrElse {
-                    dpdfnet = null
-                    runCatching { engine.release() }
-                    applyRnnoise(samples)
-                    dpdfnetFrameBuffer.append(FloatArray(samples.size) { samples[it] / 32768f })
                 }
+                ready
             }
             dpdfnetPipelineActive -> {
-                // Keep the 10 ms output alignment buffer after a runtime model
-                // failure so RNNoise can take over without dropping or duplicating PCM.
+                // Preserve the same FIFO packetizer after DPDFNet falls back to RNNoise.
                 applyRnnoise(samples)
                 dpdfnetFrameBuffer.append(FloatArray(samples.size) { samples[it] / 32768f })
             }
