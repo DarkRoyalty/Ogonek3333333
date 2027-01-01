@@ -327,31 +327,31 @@ def instrument_v2_key_probe():
         if marker in method:
             return method
         anchor = (
-            "    new-instance v1, Lapp/vkcat/next/auth/AndroidAccountKey;\\n"
-            "    invoke-direct {v1, p2}, Lapp/vkcat/next/auth/AndroidAccountKey;-><init>(Ljava/lang/String;)V\\n"
+            "    new-instance v1, Lapp/vkcat/next/auth/AndroidAccountKey;\n"
+            "    invoke-direct {v1, p2}, Lapp/vkcat/next/auth/AndroidAccountKey;-><init>(Ljava/lang/String;)V\n"
         )
         diagnostic = (
             anchor +
-            f"    {marker}\\n"
-            "    :try_start_yagodka_v2_key_probe\\n"
-            "    const/4 v2, 0x0\\n"
-            "    invoke-virtual {v1, v2}, Lapp/vkcat/next/auth/AndroidAccountKey;->key(Z)Ljavax/crypto/SecretKey;\\n"
-            "    move-result-object v2\\n"
-            "    :try_end_yagodka_v2_key_probe\\n"
-            "    goto :yagodka_v2_key_probe_done\\n"
-            "    :catch_yagodka_v2_key_probe\\n"
-            "    move-exception v2\\n"
-            '    const-string v3, "YAGODKA_AUTH_V2_KEY_PROBE"\\n'
-            "    invoke-static {v3, v2}, Lapp/vkcat/next/auth/AndroidAccountCiphertextFile;->logFailure(Ljava/lang/String;Ljava/lang/Throwable;)V\\n"
-            "    :yagodka_v2_key_probe_done\\n"
-            "    const/4 v3, 0x0\\n"
+            f"    {marker}\n"
+            "    :try_start_yagodka_v2_key_probe\n"
+            "    const/4 v2, 0x0\n"
+            "    invoke-virtual {v1, v2}, Lapp/vkcat/next/auth/AndroidAccountKey;->key(Z)Ljavax/crypto/SecretKey;\n"
+            "    move-result-object v2\n"
+            "    :try_end_yagodka_v2_key_probe\n"
+            "    goto :yagodka_v2_key_probe_done\n"
+            "    :catch_yagodka_v2_key_probe\n"
+            "    move-exception v2\n"
+            '    const-string v3, "YAGODKA_AUTH_V2_KEY_PROBE"\n'
+            "    invoke-static {v3, v2}, Lapp/vkcat/next/auth/AndroidAccountCiphertextFile;->logFailure(Ljava/lang/String;Ljava/lang/Throwable;)V\n"
+            "    :yagodka_v2_key_probe_done\n"
+            "    const/4 v3, 0x0\n"
         )
         method = replace_once(method, anchor, diagnostic, "v2 key presence probe")
         if ".catch Ljava/lang/Exception; {:try_start_yagodka_v2_key_probe .. :try_end_yagodka_v2_key_probe} :catch_yagodka_v2_key_probe" not in method:
             method += (
-                "\\n    .catch Ljava/lang/Exception; "
+                "\n    .catch Ljava/lang/Exception; "
                 "{:try_start_yagodka_v2_key_probe .. :try_end_yagodka_v2_key_probe} "
-                ":catch_yagodka_v2_key_probe\\n"
+                ":catch_yagodka_v2_key_probe\n"
             )
         return method
     update_method(
