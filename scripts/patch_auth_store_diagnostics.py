@@ -142,7 +142,13 @@ def instrument_ciphertext_file():
         )
         return replace_once(method, anchor, diagnostic, "v2 ciphertext inventory")
 
-    update_method(path, " read()[B", read_transform)
+    try:
+        update_method(path, " read()[B", read_transform)
+        print("V2 ciphertext read inventory installed.")
+    except SystemExit as exc:
+        # The vendor APK may wrap ciphertext reads under a different method name.
+        # Keep the independent keystore and store-exception probes; do not guess a method.
+        print(f"V2 ciphertext byte inventory unavailable in this APK build: {exc}")
 
     def replace_transform(method):
         marker = "logFailure"
