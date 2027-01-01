@@ -63,6 +63,9 @@ class VoiceRecorder {
     val waveformPeaks: List<Int> get() = synchronized(waveform) { waveform.toList() }
 
     val isRecording: Boolean get() = recording
+    val failureMessage: String? get() = recordingFailure?.let {
+        it.message?.takeIf(String::isNotBlank) ?: it.javaClass.simpleName
+    }
     val isPaused: Boolean get() = paused || systemSilenced
     val isSystemInterrupted: Boolean get() = systemSilenced
     @Volatile var lastStopRecoveredOriginal: Boolean = false
@@ -183,11 +186,14 @@ class VoiceRecorder {
         }
 
         try {
-            if (config.inputRoute == VoiceInputRoute.PHONE_MICROPHONE && context != null) {
+            if (context != null) {
                 val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
                 val builtInMicrophone = audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)
                     .firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_MIC }
-                if (builtInMicrophone != null) capture.setPreferredDevice(builtInMicrophone)
+                    ?: error("Встроенный микрофон недоступен. Bluetooth и внешние микрофоны не используются.")
+                check(capture.setPreferredDevice(builtInMicrophone)) {
+                    "Не удалось закрепить встроенный микрофон. Отключите внешний аудиомаршрут и повторите."
+                }
             }
 
             val opus = OpusEncoder(SAMPLE_RATE, CHANNELS, OpusApplication.OPUS_APPLICATION_VOIP).apply {
@@ -214,8 +220,9 @@ class VoiceRecorder {
             originalEncoder = abEncoder
             originalWriter = abWriter
             originalFileValue = abFile
-            processor = PcmAudioProcessor(config, resolveDpdfNetModel(context))
-            currentConfig = config
+            val effectiveConfig = config.copy(dsp = config.effectiveDsp())
+            processor = PcmAudioProcessor(effectiveConfig, resolveDpdfNetModel(context))
+            currentConfig = effectiveConfig
             if (config.echoCancellation && processor?.apmActive == true) {
                 ApmRenderReferenceRouter.attach(this)
             }
@@ -229,7 +236,7 @@ class VoiceRecorder {
             paused = false
 
             attachCaptureEffects(capture.audioSessionId, config)
-            processingSummaryValue = buildProcessingSummary(config)
+            processingSummaryValue = buildProcessingSummary(effectiveConfig)
             capture.startRecording()
             recording = true
             registerSystemInterruptionCallback(context, capture)
