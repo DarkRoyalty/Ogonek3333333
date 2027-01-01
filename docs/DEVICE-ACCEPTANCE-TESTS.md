@@ -6,7 +6,7 @@ These are manual checks after CI produces a signed APK. They do not require logo
 
 - Confirm the APK is from the latest successful `YAGODKA NEXT — VK CAT 2.2.6 branding + Voice Studio` workflow run.
 - Confirm application ID `com.vknofeelings.app`, versionCode at least 19, versionName `VK CAT 2.2.4-test`.
-- Confirm the signing certificate fingerprint matches the existing installed build.
+- Confirm the signing certificate fingerprint matches `72b7f9cecb7d162a29ecb24779d05d2ac6d749d4dafd88d388c7fbd9cf87cd`.
 - Install as an update over the existing app. Do not remove the current installation.
 
 ## Device matrix
