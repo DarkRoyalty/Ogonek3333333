@@ -180,8 +180,14 @@ def instrument_ciphertext_file():
             raise SystemExit("No ciphertext replace exception handler found")
         return "".join(lines)
 
-    update_method(path, " replace([B)Z", replace_transform)
-    print("Ciphertext file inventory and class-only replace diagnostics installed.")
+    try:
+        update_method(path, " replace([B)Z", replace_transform)
+        print("Ciphertext file replacement exception diagnostics installed.")
+    except SystemExit as exc:
+        # Some vendor builds move atomic replacement into a differently named helper.
+        # Store-level persist/read diagnostics remain mandatory and cover its caller.
+        print(f"Optional low-level replace probe unavailable in this APK build: {exc}")
+    print("Ciphertext file inventory and available class-only replacement diagnostics installed.")
 
 def instrument_key():
     path = locate("AndroidAccountKey")
