@@ -29,6 +29,27 @@ data class VoiceRecordingConfig(
     val inputRoute: VoiceInputRoute = VoiceInputRoute.AUTOMATIC,
     val dsp: VoiceDspSettings = VoiceDspSettings(),
 ) {
+    /** Clean is a conservative speech preset; Studio applies the full user DSP chain. */
+    fun effectiveDsp(): VoiceDspSettings = when (profile) {
+        VoiceRecordingProfile.ORIGINAL -> dsp
+        VoiceRecordingProfile.CLEAN -> dsp.copy(
+            equalizerEnabled = false,
+            equalizerDb = List(8) { 0f },
+            voiceCharacter = VoiceCharacter.CLEAN,
+            multibandNoiseReductionEnabled = false,
+            highPassEnabled = true,
+            windReductionEnabled = true,
+            plosiveProtectionEnabled = true,
+            deEsserEnabled = true,
+            compressorEnabled = false,
+            compressorRatio = 1f,
+            compressorMakeupDb = 0f,
+            noiseGateEnabled = false,
+            limiterEnabled = true,
+        )
+        VoiceRecordingProfile.STUDIO -> dsp
+    }
+
     init {
         require(bitrateKbps in 48..128)
     }
