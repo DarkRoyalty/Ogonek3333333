@@ -54,6 +54,13 @@ The compatibility audit was run in read-only mode with secret-bearing/auth imple
 
 No authentication code, secret, OAuth configuration, token/session handling or saved-account storage was modified. The login warning remains explicitly unresolved rather than being “fixed” by guessing.
 
+
+## CI verification snapshot
+
+- Compatibility audit run [#102](https://github.com/DarkRoyalty/Ogonek3333333/actions/runs/53136271838): **success**. Branding, permitted-scope checks and Voice Studio integration checks passed; the login analysis was read-only.
+- Voice Studio DSP quality CI run [#111](https://github.com/DarkRoyalty/Ogonek3333333/actions/runs/53136271855): **success**. Workflow syntax, native WebRTC APM host smoke test, Kotlin DSP unit tests, release library build and RNNoise/WebRTC native payload checks passed.
+- The full APK build run [#394](https://github.com/DarkRoyalty/Ogonek3333333/actions/runs/53136271876) is still in progress at the native Voice Studio DEX compilation stage. No signed APK is declared ready until that run completes successfully.
+
 ## Device acceptance
 
 The manual, non-destructive tablet test matrix is maintained in [DEVICE-ACCEPTANCE-TESTS.md](DEVICE-ACCEPTANCE-TESTS.md). It explicitly avoids logout, clearing app data, uninstalling or resetting the device. CI success does not replace these runtime checks.
