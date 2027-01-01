@@ -30,7 +30,7 @@ def method_region(source, signature):
         raise SystemExit(f"Cannot resolve method name from signature: {signature}")
     name = name_match.group(1)
     candidates = []
-    pattern = r"(?m)^\.method .*\\b" + re.escape(name) + r"\([^\n]*$"
+    pattern = r"(?m)^\.method .*\b" + re.escape(name) + r"\([^\n]*$"
     for match in re.finditer(pattern, source):
         candidate_start = match.start()
         candidate_end = source.find(".end method", candidate_start)
