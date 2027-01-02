@@ -113,28 +113,52 @@ def patch(decoded: Path) -> None:
 
     old_desc = "(Lapp/vkcat/next/ui/LiveConversationPage;Lkotlin/jvm/functions/Function1;Lapp/vkcat/next/network/MessageEditResult;)Lkotlin/Unit;"
     new_desc = "(Lapp/vkcat/next/ui/LiveConversationPage;Lkotlin/jvm/functions/Function1;Lapp/vkcat/next/domain/service/VkMessage;Ljava/lang/String;Lapp/vkcat/next/domain/history/HistoryTicket;Lapp/vkcat/next/network/MessageEditResult;)Lkotlin/Unit;"
+
+    lambda_bridge = re.search(
+        r"->([A-Za-z_$][A-Za-z0-9_$-]*)\\(Lapp/vkcat/next/ui/LiveConversationPage;Lkotlin/jvm/functions/Function1;Lapp/vkcat/next/network/MessageEditResult;\\)Lkotlin/Unit;",
+        lam,
+    )
+    if not lambda_bridge:
+        raise RuntimeError("edit lambda: generated bridge target not found")
+    bridge_name = lambda_bridge.group(1)
+    bridge_header = ".method public static synthetic " + bridge_name + old_desc
+    bridge_start = ui.find(bridge_header)
+    if bridge_start < 0:
+        raise RuntimeError("edit callback bridge declaration not found")
+    bridge_end = ui.find(".end method", bridge_start) + len(".end method")
+    bridge_block = ui[bridge_start:bridge_end]
+    callback_target = re.search(
+        r"->([A-Za-z_$][A-Za-z0-9_$-]*)\\(Lapp/vkcat/next/ui/LiveConversationPage;Lkotlin/jvm/functions/Function1;Lapp/vkcat/next/network/MessageEditResult;\\)Lkotlin/Unit;",
+        bridge_block,
+    )
+    if not callback_target:
+        raise RuntimeError("edit callback bridge target method not found")
+    callback_name = callback_target.group(1)
+    callback_header = ".method private static final " + callback_name + old_desc
+    cb_start = ui.find(callback_header)
+    if cb_start < 0:
+        raise RuntimeError("edit result callback declaration not found")
+    cb_end = ui.find(".end method", cb_start) + len(".end method")
+    callback = ui[cb_start:cb_end]
+
     ui = replace_once(
         ui,
-        ".method private static final messageMenu$lambda$251$lambda$241$lambda$240" + old_desc,
-        ".method private static final messageMenu$lambda$251$lambda$241$lambda$240" + new_desc,
+        callback_header,
+        ".method private static final " + callback_name + new_desc,
         "edit result callback signature",
     )
     ui = replace_once(
         ui,
-        ".method public static synthetic $r8$lambda$7qFQp0HFnsulGcL6yn9x8G10gcg" + old_desc,
-        ".method public static synthetic $r8$lambda$7qFQp0HFnsulGcL6yn9x8G10gcg" + new_desc,
+        bridge_header,
+        ".method public static synthetic " + bridge_name + new_desc,
         "edit result bridge signature",
     )
     ui = replace_once(
         ui,
-        """    invoke-static {p0, p1, p2}, Lapp/vkcat/next/ui/LiveConversationPage;->messageMenu$lambda$251$lambda$241$lambda$240""",
-        """    invoke-static {p0, p1, p2, p3, p4, p5}, Lapp/vkcat/next/ui/LiveConversationPage;->messageMenu$lambda$251$lambda$241$lambda$240""",
+        "invoke-static {p0, p1, p2}, Lapp/vkcat/next/ui/LiveConversationPage;->" + callback_name,
+        "invoke-static {p0, p1, p2, p3, p4, p5}, Lapp/vkcat/next/ui/LiveConversationPage;->" + callback_name,
         "edit result bridge invocation",
     )
-
-    cb_start = ui.index(".method private static final messageMenu$lambda$251$lambda$241$lambda$240")
-    cb_end = ui.index(".end method", cb_start) + len(".end method")
-    callback = ui[cb_start:cb_end]
     # The original callback's p2 is the result. It moves to p5 after adding
     # the original row, submitted text and pre-request generation ticket.
     callback = re.sub(r"\bp2\b", "p5", callback)
