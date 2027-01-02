@@ -47,16 +47,27 @@ public final class AttachmentArchiveCapture {
             for (Object message : messages) {
                 if (message == null) continue;
                 long peerId = number(message, "getPeerId", 0L);
-                long messageId = number(message, "getId", 0L);
-                if (peerId == 0 || messageId <= 0
-                        || !bool(message, "getDirectionKnown")
+                long conversationMessageId = number(message, "getConversationMessageId", 0L);
+                long globalMessageId = number(message, "getId", 0L);
+                if (peerId == 0 || !bool(message, "getDirectionKnown")
                         || bool(message, "getOutgoing")
                         || bool(message, "getUnavailable")) continue;
+                int kind;
+                long messageId;
+                if (conversationMessageId > 0) {
+                    messageId = conversationMessageId;
+                    kind = 0;
+                } else if (globalMessageId > 0) {
+                    messageId = globalMessageId;
+                    kind = 1;
+                } else {
+                    continue;
+                }
                 Object rawAttachments = invoke(message, "getAttachments");
                 if (!(rawAttachments instanceof List)) continue;
                 List<?> attachments = (List<?>) rawAttachments;
                 int count = Math.min(attachments.size(), AttachmentArchivePolicy.MAX_ITEMS_PER_MESSAGE);
-                int kind = 0; // Incoming messages only until outgoing capture has its own explicit setting.
+                // Incoming messages only until outgoing capture has its own explicit setting.
                 for (int index = 0; index < count; index++) {
                     Object attachment = attachments.get(index);
                     if (attachment == null) continue;
