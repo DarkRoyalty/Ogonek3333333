@@ -107,31 +107,38 @@ store.write_text(s, encoding="utf-8")
 s = strip.read_text(encoding="utf-8")
 if r'const-string v7, "\u041f\u0430\u043f\u043a\u0438"' not in s:
     import re
+    # Locate the third base-tab assignment by its array index, not by
+    # compiler-selected registers or exact whitespace/line directives.
     pinned = re.search(
-        r'''(?m)^    const-string v7, "[^"]+"\n\n    const/4 v9, 0x2\n\n    aput-object v7, v6, v9$''',
+        r'''(?ms)^\s*const-string (?P<value>v\d+), "[^"]+"\s+'''
+        r'''const/4 (?P<index>v\d+), 0x2\s+'''
+        r'''aput-object (?P=value), (?P<array>v\d+), (?P=index)\s*$''',
         s,
     )
     if not pinned:
         raise SystemExit("ChatFilterStrip pinned tab array pattern not found")
-    insertion = pinned.group(0) + r'''
+    value_reg = pinned.group("value")
+    index_reg = pinned.group("index")
+    array_reg = pinned.group("array")
+    insertion = pinned.group(0) + f"""
 
-    const/4 v9, 0x3
+    const/4 {index_reg}, 0x3
 
-    const-string v7, "\\u041f\\u0430\\u043f\\u043a\\u0438"
+    const-string {value_reg}, "\\u041f\\u0430\\u043f\\u043a\\u0438"
 
-    aput-object v7, v6, v9'''
+    aput-object {value_reg}, {array_reg}, {index_reg}"""
     s = s[:pinned.start()] + insertion + s[pinned.end():]
-    array_marker = r'''    const/4 v6, 0x3
 
-    .line 91
-    new-array v6, v6, [Ljava/lang/String;'''
-    array_replacement = r'''    const/4 v6, 0x4
-
-    .line 91
-    new-array v6, v6, [Ljava/lang/String;'''
-    if array_marker not in s:
+    # Grow the same String[] from three to four entries. Register allocation
+    # and debug .line directives vary between APK builds.
+    array_size = re.search(
+        rf'''(?ms)^\s*const/4 (?P<size>v\d+), 0x3\s+'''
+        rf'''(?:\.line \d+\s+)*new-array {re.escape(array_reg)}, (?P=size), \[Ljava/lang/String;\s*$''',
+        s,
+    )
+    if not array_size:
         raise SystemExit("ChatFilterStrip base array size marker not found")
-    s = s.replace(array_marker, array_replacement, 1)
+    s = s[:array_size.start()] + array_size.group(0).replace("0x3", "0x4", 1) + s[array_size.end():]
 # Archive is appended after the four base tabs, so its click index is 4.
 s = s.replace("const/4 p3, 0x3\n\n    if-ne p0, p3, :cond_1", "const/4 p3, 0x4\n\n    if-ne p0, p3, :cond_1", 1)
 strip.write_text(s, encoding="utf-8")
