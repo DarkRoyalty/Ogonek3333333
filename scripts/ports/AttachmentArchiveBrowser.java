@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.ClipData;
+import android.content.ContentResolver;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -85,6 +86,14 @@ public final class AttachmentArchiveBrowser {
                 .setTitle("Архив вложений · " + records.size() + " записей · " + formatBytes(usedBytes))
                 .setItems(labels, (dialog, which) -> showItem(activity, account, records.get(which), offset))
                 .setNegativeButton("Закрыть", null);
+        int savedCount = 0;
+        for (AttachmentArchiveRecord record : records) {
+            if (record.getState() == AttachmentArchiveRecord.State.SAVED) savedCount++;
+        }
+        if (savedCount > 0) {
+            builder.setNeutralButton("Массовый экспорт", (dialog, which) ->
+                    selectForExport(activity, account, records));
+        }
         if (hasMore) {
             builder.setPositiveButton("Следующие 300", (dialog, which) ->
                     loadPage(activity, account, offset + records.size()));
@@ -147,6 +156,74 @@ public final class AttachmentArchiveBrowser {
             activity.startActivity(Intent.createChooser(intent, "Экспортировать вложение"));
         } catch (Exception failure) {
             Toast.makeText(activity, "Не удалось подготовить экспорт вложения.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+
+    /** Selects a bounded batch of verified local copies for Android's share sheet. */
+    private static void selectForExport(Activity activity, String account,
+            List<AttachmentArchiveRecord> page) {
+        ArrayList<AttachmentArchiveRecord> saved = new ArrayList<>();
+        ArrayList<String> labels = new ArrayList<>();
+        for (AttachmentArchiveRecord record : page) {
+            if (record.getState() == AttachmentArchiveRecord.State.SAVED) {
+                saved.add(record);
+                labels.add(label(record));
+            }
+        }
+        if (saved.isEmpty()) return;
+        boolean[] checked = new boolean[saved.size()];
+        new AlertDialog.Builder(activity).setTitle("Выберите вложения (до 25)")
+                .setMultiChoiceItems(labels.toArray(new String[0]), checked, (dialog, which, selected) -> {
+                    if (selected) {
+                        int count = 0;
+                        for (boolean value : checked) if (value) count++;
+                        if (count > 25) {
+                            checked[which] = false;
+                            ((AlertDialog) dialog).getListView().setItemChecked(which, false);
+                            Toast.makeText(activity, "За один раз можно экспортировать не более 25 файлов",
+                                    Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                })
+                .setPositiveButton("Экспортировать", (dialog, which) -> {
+                    ArrayList<AttachmentArchiveRecord> chosen = new ArrayList<>();
+                    for (int i = 0; i < checked.length; i++) if (checked[i]) chosen.add(saved.get(i));
+                    if (chosen.isEmpty()) {
+                        Toast.makeText(activity, "Ничего не выбрано", Toast.LENGTH_SHORT).show();
+                    } else {
+                        shareMany(activity, account, chosen);
+                    }
+                })
+                .setNegativeButton("Отмена", null).show();
+    }
+
+    private static void shareMany(Activity activity, String account,
+            List<AttachmentArchiveRecord> records) {
+        try {
+            ArrayList<Uri> uris = new ArrayList<>();
+            ClipData clip = null;
+            for (AttachmentArchiveRecord record : records) {
+                String accountHash = AttachmentArchiveStore.accountHash(account);
+                Uri uri = new Uri.Builder().scheme("content").authority(AUTHORITY)
+                        .appendPath(accountHash).appendPath(record.getLocalId()).build();
+                uris.add(uri);
+                if (clip == null) {
+                    clip = new ClipData("YAGODKA attachments",
+                            new String[]{ContentResolver.MIME_TYPE_WILDCARD},
+                            new ClipData.Item(uri));
+                } else {
+                    clip.addItem(new ClipData.Item(uri));
+                }
+            }
+            Intent intent = new Intent(Intent.ACTION_SEND_MULTIPLE);
+            intent.setType(ContentResolver.MIME_TYPE_WILDCARD);
+            intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+            intent.setClipData(clip);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            activity.startActivity(Intent.createChooser(intent, "Экспортировать вложения"));
+        } catch (Exception failure) {
+            Toast.makeText(activity, "Не удалось подготовить массовый экспорт.", Toast.LENGTH_LONG).show();
         }
     }
 
