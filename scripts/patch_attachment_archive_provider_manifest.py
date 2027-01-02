@@ -27,7 +27,7 @@ def patch(decoded: Path) -> None:
     line_start = text.rfind("\n", 0, index) + 1
     indent = text[line_start:index]
     if indent.strip():
-        text = text[:index] + "\\n" + PROVIDER + "    " + text[index:]
+        text = text[:index] + "\n" + PROVIDER + "    " + text[index:]
     else:
         provider = PROVIDER.replace("        ", indent + "    ")
         text = text[:line_start] + provider + text[line_start:]
