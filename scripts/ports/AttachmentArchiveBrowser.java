@@ -27,11 +27,15 @@ public final class AttachmentArchiveBrowser {
 
     public static void show(Activity activity, String accountKey) {
         if (activity == null || accountKey == null || accountKey.trim().isEmpty()) return;
+        loadPage(activity, accountKey, 0);
+    }
+
+    private static void loadPage(Activity activity, String account, int offset) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         AlertDialog loading = new AlertDialog.Builder(activity)
-                .setTitle("Архив вложений").setMessage("Загружаем локальный архив…")
+                .setTitle("Архив вложений").setMessage("Загружаем страницу архива…")
                 .setNegativeButton("Закрыть", null).create();
         loading.show();
-        final String account = accountKey;
         IO.execute(() -> {
             List<AttachmentArchiveRecord> records = new ArrayList<>();
             long used = 0;
@@ -39,7 +43,7 @@ public final class AttachmentArchiveBrowser {
             AttachmentArchiveStore store = null;
             try {
                 store = AttachmentArchiveStore.open(activity.getApplicationContext(), account);
-                records = store.listRecent(300);
+                records = store.listRecent(300, offset);
                 used = store.usedBytes();
             } catch (Exception failure) {
                 error = "Не удалось прочитать локальный архив.";
@@ -56,13 +60,17 @@ public final class AttachmentArchiveBrowser {
                     Toast.makeText(activity, loadError, Toast.LENGTH_LONG).show();
                     return;
                 }
-                showList(activity, account, snapshot, usedBytes);
+                if (snapshot.isEmpty() && offset > 0) {
+                    loadPage(activity, account, Math.max(0, offset - 300));
+                    return;
+                }
+                showList(activity, account, snapshot, usedBytes, offset);
             });
         });
     }
 
     private static void showList(Activity activity, String account,
-            List<AttachmentArchiveRecord> records, long usedBytes) {
+            List<AttachmentArchiveRecord> records, long usedBytes, int offset) {
         if (records.isEmpty()) {
             new AlertDialog.Builder(activity).setTitle("Архив вложений")
                     .setMessage("Пока нет сохранённых вложений. Включите архивирование и откройте нужные диалоги, чтобы приложение получило метаданные и доступные ссылки.")
@@ -71,14 +79,18 @@ public final class AttachmentArchiveBrowser {
         }
         String[] labels = new String[records.size()];
         for (int i = 0; i < records.size(); i++) labels[i] = label(records.get(i));
-        new AlertDialog.Builder(activity)
+        AlertDialog.Builder builder = new AlertDialog.Builder(activity)
                 .setTitle("Архив вложений · " + records.size() + " записей · " + formatBytes(usedBytes))
-                .setItems(labels, (dialog, which) -> showItem(activity, account, records.get(which)))
-                .setNegativeButton("Закрыть", null)
-                .show();
+                .setItems(labels, (dialog, which) -> showItem(activity, account, records.get(which), offset))
+                .setNegativeButton("Закрыть", null);
+        if (records.size() == 300) {
+            builder.setPositiveButton("Следующие 300", (dialog, which) ->
+                    loadPage(activity, account, offset + records.size()));
+        }
+        builder.show();
     }
 
-    private static void showItem(Activity activity, String account, AttachmentArchiveRecord record) {
+    private static void showItem(Activity activity, String account, AttachmentArchiveRecord record, int offset) {
         boolean saved = record.getState() == AttachmentArchiveRecord.State.SAVED;
         StringBuilder detail = new StringBuilder();
         detail.append("Тип: ").append(record.getType()).append("\n");
@@ -90,7 +102,7 @@ public final class AttachmentArchiveBrowser {
         AlertDialog.Builder builder = new AlertDialog.Builder(activity)
                 .setTitle(record.getTitle() == null ? "Вложение" : record.getTitle())
                 .setMessage(detail.toString())
-                .setNegativeButton("Назад", (d, w) -> show(activity, account));
+                .setNegativeButton("Назад", (d, w) -> loadPage(activity, account, offset));
         if (saved) {
             builder.setPositiveButton("Открыть", (d, w) -> open(activity, account, record));
             builder.setNeutralButton("Экспорт / поделиться", (d, w) -> share(activity, account, record));
@@ -154,7 +166,7 @@ public final class AttachmentArchiveBrowser {
                     MAIN.post(() -> {
                         if (activity.isFinishing() || activity.isDestroyed()) return;
                         Toast.makeText(activity, result ? "Вложение удалено" : "Не удалось удалить вложение", Toast.LENGTH_SHORT).show();
-                        show(activity, account);
+                        loadPage(activity, account, 0);
                     });
                 })).show();
     }
