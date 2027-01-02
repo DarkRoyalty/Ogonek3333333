@@ -25,6 +25,8 @@ on:
       - "scripts/patch_chat_folder_filters.py"
       - "scripts/patch_outgoing_edit_history.py"
       - "scripts/patch_attachment_archive_capture.py"
+      - "scripts/patch_attachment_archive_settings.py"
+      - "scripts/tests/test_attachment_archive_settings_patch.py"
       - "scripts/tests/test_attachment_archive_capture_patch.py"
       - "scripts/tests/test_patch_outgoing_edit_history.py"
       - "scripts/ports/**"
@@ -104,6 +106,7 @@ jobs:
           python scripts/tests/test_patch_outgoing_edit_history.py
           python scripts/tests/test_chat_folders_menu_patch.py
           python scripts/tests/test_attachment_archive_capture_patch.py
+          python scripts/tests/test_attachment_archive_settings_patch.py
 
       - name: Compile native Voice Studio DEX inputs
         shell: bash
@@ -183,7 +186,7 @@ jobs:
           javac -source 8 -target 8 -cp "$ANDROID_HOME/platforms/android-35/android.jar" \
             -d work/akane-order/classes \
             scripts/ports/ChatFolderOrder.java scripts/ports/ChatFolderOrderStore.java scripts/ports/ChatFolderOrderState.java \
-            scripts/ports/AttachmentArchivePolicy.java scripts/ports/AttachmentArchiveRecord.java scripts/ports/AttachmentArchiveStore.java scripts/ports/AttachmentArchivePreferences.java scripts/ports/AttachmentArchiveCapture.java scripts/ports/AttachmentArchiveDownloader.java
+            scripts/ports/AttachmentArchivePolicy.java scripts/ports/AttachmentArchiveRecord.java scripts/ports/AttachmentArchiveStore.java scripts/ports/AttachmentArchivePreferences.java scripts/ports/AttachmentArchiveCapture.java scripts/ports/AttachmentArchiveDownloader.java scripts/ports/AttachmentArchiveSettingsView.java
           javac -source 8 -target 8 -cp work/akane-order/classes \
             -d work/akane-order/classes scripts/ports/ChatFolderOrderSelfTest.java
           java -cp work/akane-order/classes ChatFolderOrderSelfTest
@@ -237,6 +240,7 @@ jobs:
           python scripts/patch_chat_folder_filters.py work/decoded
           python scripts/patch_outgoing_edit_history.py work/decoded
           python scripts/patch_attachment_archive_capture.py work/decoded
+          python scripts/patch_attachment_archive_settings.py work/decoded
           python scripts/validate_chat_voice_studio.py work/decoded
           python scripts/validate_voice_studio_chat_bridge.py work/decoded
           python scripts/integrate_yagodka_visual_theme.py work/decoded
