@@ -3,6 +3,7 @@ package app.vkcat.next.auth;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Base64;
+import android.util.Log;
 
 import javax.crypto.SecretKey;
 import java.io.File;
@@ -24,6 +25,16 @@ public final class SharedPreferencesSavedAccountStore {
     private static final String AUTHORIZED_KEY = "authorized";
     private static final String KEY_ALIAS = "app.vkcat.next.saved-accounts.v2";
     private static final String AUTH_PACKAGE = "app.vkcat.next.auth.";
+    private static final String DIAG = "YAGODKA_AUTH_PREFS";
+
+    private static void logState(String state) {
+        Log.i(DIAG, state);
+    }
+
+    private static void logFailure(String stage, Exception error) {
+        Throwable cause = error.getCause() != null ? error.getCause() : error;
+        Log.i(DIAG, stage + ":" + cause.getClass().getSimpleName());
+    }
     private static final int MAX_ENCODED_BYTES = 2_097_184;
     private static final ConcurrentHashMap<String, Object> LOCKS = new ConcurrentHashMap<>();
 
@@ -67,8 +78,10 @@ public final class SharedPreferencesSavedAccountStore {
 
         Object readLocked() {
             if (preferences.contains(AUTHORIZED_KEY)) {
+                logState("ENTRY_PRESENT");
                 return readPreferences();
             }
+            logState("ENTRY_MISSING");
 
             // A genuinely fresh install has no account ciphertext to recover. Do
             // not persist the empty revision-0 snapshot: the account codec requires
@@ -153,20 +166,31 @@ public final class SharedPreferencesSavedAccountStore {
             byte[] plaintext = null;
             try {
                 String encoded = preferences.getString(AUTHORIZED_KEY, null);
-                if (encoded == null || encoded.isEmpty()) return unavailable();
+                if (encoded == null || encoded.isEmpty()) {
+                    logState("ENTRY_EMPTY");
+                    return unavailable();
+                }
 
                 ciphertext = Base64.decode(encoded, Base64.NO_WRAP);
                 if (ciphertext.length == 0 || ciphertext.length > MAX_ENCODED_BYTES) {
+                    logState("CIPHERTEXT_SIZE_INVALID");
                     return unavailable();
                 }
 
                 SecretKey key = key(false);
-                if (key == null) return unavailable();
+                if (key == null) {
+                    logState("KEY_MISSING");
+                    return unavailable();
+                }
+                logState("KEY_PRESENT");
 
                 plaintext = decrypt(ciphertext, key);
                 Object snapshot = decode(plaintext);
+                logState("DECRYPT_DECODE_OK");
                 return ready(snapshot);
-            } catch (Exception ignored) {
+            } catch (Exception error) {
+                // Log only a stage and exception class; never messages, stack traces or data.
+                logFailure("READ", error);
                 // A present but unreadable value is not replaced from the legacy store.
                 return unavailable();
             } finally {
@@ -187,7 +211,12 @@ public final class SharedPreferencesSavedAccountStore {
 
                 ciphertext = encrypt(plaintext, key);
                 String encoded = Base64.encodeToString(ciphertext, Base64.NO_WRAP);
-                return preferences.edit().putString(AUTHORIZED_KEY, encoded).commit();
+                boolean committed = preferences.edit().putString(AUTHORIZED_KEY, encoded).commit();
+                logState(committed ? "WRITE_COMMIT_OK" : "WRITE_COMMIT_FAILED");
+                return committed;
+            } catch (Exception error) {
+                logFailure("WRITE", error);
+                throw error;
             } finally {
                 wipe(plaintext);
                 wipe(ciphertext);
