@@ -66,12 +66,14 @@ def patch_manifest(manifest: Path, expected_client_id: str) -> bool:
             f"Expected exactly one {EXPECTED_META_NAME} metadata entry, found {len(metadata)}."
         )
     metadata_value = get_attr(metadata[0].group(0), "value")
-    if metadata_value != expected_client_id:
+    # Depending on the reconstructed manifest generation, this metadata may
+    # contain either the numeric app ID or the already-prefixed URI scheme.
+    # Accept only those two exact representations of the configured identity.
+    callback_scheme = "vk" + expected_client_id
+    if metadata_value not in {expected_client_id, callback_scheme}:
         raise ValueError(
             "VK ID metadata does not match the configured YAGODKA app ID; refusing to rewrite callback."
         )
-
-    callback_scheme = "vk" + metadata_value
     opening = set_attr(opening, "enabled", "true")
     opening = set_attr(opening, "exported", "true")
     block = opening + block[open_end + 1 :]
