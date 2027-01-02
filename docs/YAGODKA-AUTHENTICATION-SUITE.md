@@ -52,8 +52,12 @@ These findings come from reconstructed JADX/Smali output, not original editable 
 - [x] Confirm target repository and branch.
 - [x] Confirm current package and signing constraints.
 - [x] Map existing VK ID PKCE, callback, exchange, account coordinator, and encrypted account store from reconstruction.
-- [ ] Verify the exact current VK ID manifest metadata and callback declaration in the active VK CAT 2.2.6 build input without printing private values.
-- [ ] Verify the current YAGODKA client ID and redirect are preserved by the build pipeline.
+- [x] Inspect the earlier reconstructed YAGODKA manifest without printing metadata values: its callback activity was disabled and its URI scheme was a placeholder.
+- [x] Add a fail-closed callback patcher that reads the existing public client ID metadata, checks it against YAGODKA's configured ID, enables the callback activity, and aligns the URI scheme without touching secrets.
+- [x] Add unit tests for idempotence, wrong client ID, and unknown pre-existing schemes.
+- [x] Add a dedicated CI workflow that decodes the actual VK CAT 2.2.6 build input and validates the callback and required auth classes.
+- [ ] Confirm the dedicated CI result against the current VK CAT 2.2.6 input.
+- [ ] Verify the current YAGODKA client ID and redirect are preserved by the final signed build.
 - [ ] Capture the baseline auth screen/activity inventory and existing callbacks.
 
 ### Phase 1 — branded screen suite
@@ -84,4 +88,4 @@ These findings come from reconstructed JADX/Smali output, not original editable 
 
 ## Current implementation status
 
-No authentication code, credentials, manifest entries, account data, or keys have been modified by this planning commit. This branch starts with an audited plan; implementation begins only after the active base APK's exact callback and auth UI seams have been verified.
+The feature branch contains the initial implementation slice: a manifest callback repair script, unit tests, and CI validation against the actual APK input. The patch is deliberately narrow and fail-closed. It does not alter OAuth request/exchange code, private configuration, credentials, account ciphertext, Keystore keys, or the release signing identity. Full auth-screen redesign and broader lifecycle hardening remain pending.
