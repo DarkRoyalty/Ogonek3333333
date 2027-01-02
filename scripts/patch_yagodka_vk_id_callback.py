@@ -33,7 +33,7 @@ def patch_manifest(manifest: Path, expected_client_id: str) -> bool:
 
     source = manifest.read_text(encoding="utf-8")
     activity_re = re.compile(
-        r"<activity\b(?=[^>]*\bandroid:name=\\"[^\\"]*HostedVkIdReturnActivity\\")[^>]*>"
+        r'<activity\b(?=[^>]*\bandroid:name="[^"]*HostedVkIdReturnActivity")[^>]*>'
         r"[\s\S]*?</activity>"
     )
     activities = list(activity_re.finditer(source))
@@ -51,8 +51,8 @@ def patch_manifest(manifest: Path, expected_client_id: str) -> bool:
         r"\")[^>]*/?>"
     )
     metadata = list(metadata_re.finditer(block))
-    if len(metadata) != 1:
-        raise ValueError(f"Expected exactly one {EXPECTED_META_NAME} metadata entry, found {len(metadata)}.")
+        r'<meta-data\b(?=[^>]*\bandroid:name="' + re.escape(EXPECTED_META_NAME) +
+        r'")[^>]*/?>'
 
     callback_scheme = "vk" + expected_client_id
     metadata_tag = metadata[0].group(0)
