@@ -5,6 +5,8 @@ import android.graphics.Typeface;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.widget.LinearLayout;
+import android.widget.Button;
+import android.app.Activity;
 import android.widget.Switch;
 import android.widget.TextView;
 
@@ -52,6 +54,13 @@ public final class AttachmentArchiveSettingsView {
         row.addView(enabled, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         parent.addView(row, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        Button browse = new Button(context);
+        browse.setText("Открыть архив вложений");
+        browse.setOnClickListener(v -> {
+            if (context instanceof Activity) AttachmentArchiveBrowser.show((Activity) context, accountKey);
+        });
+        parent.addView(browse, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
     }
 }
