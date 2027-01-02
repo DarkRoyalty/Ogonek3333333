@@ -76,8 +76,10 @@ def validate(root: Path) -> None:
     callback = method_body(request, "callback")
     require(callback, ("HostedVkIdCallbackValidator;->parse("), "VK ID callback validator bridge")
     pkce_url = method_body(request, "authorizationUrl$lambda$1")
-    require(pkce_url, ("SHA-256", "code_challenge", "code_challenge_method", '"s256"'),
+    require(pkce_url, ("SHA-256", "code_challenge", "code_challenge_method", '"S256"'),
             "PKCE S256 authorization request")
+    if '"s256"' in pkce_url:
+        raise SystemExit("PKCE method literal must use the RFC 7636 S256 spelling")
     token_form = method_body(request, "tokenForm$lambda$2")
     require(token_form, ('"code_verifier"',), "PKCE token exchange form")
     exchange_body = method_body(exchange, "exchange")
