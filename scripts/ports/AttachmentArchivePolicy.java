@@ -55,7 +55,7 @@ public final class AttachmentArchivePolicy {
         }
     }
 
-    public static String safeSourceHost(String value) {
+    public static boolean allowedSourceHost(String host) {\n        if (host == null || host.length() == 0) return false;\n        return allowedDownloadUrl("https://" + host + "/");\n    }\n\n    public static String safeSourceHost(String value) {
         if (!allowedDownloadUrl(value)) return null;
         try {
             return new URI(value).getHost().toLowerCase(Locale.ROOT);
