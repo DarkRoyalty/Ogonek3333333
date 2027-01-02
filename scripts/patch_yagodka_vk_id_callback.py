@@ -47,12 +47,10 @@ def patch_manifest(manifest: Path, expected_client_id: str) -> bool:
         raise ValueError("Callback activity name is missing.")
 
     metadata_re = re.compile(
-        r"<meta-data\b(?=[^>]*\bandroid:name=\\"" + re.escape(EXPECTED_META_NAME) +
-        r"\")[^>]*/?>"
-    )
-    metadata = list(metadata_re.finditer(block))
         r'<meta-data\b(?=[^>]*\bandroid:name="' + re.escape(EXPECTED_META_NAME) +
         r'")[^>]*/?>'
+    )
+    metadata = list(metadata_re.finditer(block))
 
     callback_scheme = "vk" + expected_client_id
     metadata_tag = metadata[0].group(0)
