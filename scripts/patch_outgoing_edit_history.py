@@ -43,6 +43,8 @@ def patch(decoded: Path) -> None:
     if-nez v0, :cond_10
 
     if-eqz v12, :cond_10
+
+    if-eqz v11, :cond_10
 """,
         """    if-eqz v12, :cond_10
 """,
@@ -86,15 +88,7 @@ def patch(decoded: Path) -> None:
     cb_end = ui.index(".end method", cb_start) + len(".end method")
     callback = ui[cb_start:cb_end]
     callback = re.sub(r"\bp2\b", "p4", callback)
-    callback = replace_once(
-        callback,
-        """    if-eqz v0, :cond_0
-
-    .line 1659
-""",
-        """    if-eqz v0, :cond_0
-
-    # Capture the previous and newly saved text only after VK confirms SAVED.
+    hook = """    # Capture only after the Saved result branch has been selected.
     iget-object v0, p0, Lapp/vkcat/next/ui/LiveConversationPage;->live:Lapp/vkcat/next/network/LiveMessagesController;
 
     invoke-virtual {v0}, Lapp/vkcat/next/network/LiveMessagesController;->getReceivedHistory()Lapp/vkcat/next/network/LiveReceivedHistory;
@@ -103,10 +97,10 @@ def patch(decoded: Path) -> None:
 
     invoke-static {v0, p2, p3}, Lapp/vkcat/next/network/LiveReceivedHistoryKt;->recordOutgoingEdit(Lapp/vkcat/next/network/LiveReceivedHistory;Lapp/vkcat/next/domain/service/VkMessage;Ljava/lang/String;)Z
 
-    .line 1659
-""",
-        "successful edit history capture hook",
-    )
+"""
+    callback, hook_count = re.subn(r"(?m)^(    \.line 1659\\n)", hook + r"\\1", callback)
+    if hook_count != 1:
+        raise RuntimeError(f"successful edit history hook: expected one Saved branch anchor, found {hook_count}")
     ui = ui[:cb_start] + callback + ui[cb_end:]
 
     # Extend the synthetic lambda object to retain the original row and submitted text.
