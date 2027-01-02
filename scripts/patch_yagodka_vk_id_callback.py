@@ -14,12 +14,12 @@ PLACEHOLDER_SCHEMES = {"vkcat-unconfigured", "vk-unconfigured", "unconfigured"}
 
 
 def get_attr(tag: str, name: str) -> str | None:
-    match = re.search(r"\\b" + re.escape(A + name) + r'="([^"]*)"', tag)
+    match = re.search(r"\b" + re.escape(A + name) + r'="([^"]*)"', tag)
     return match.group(1) if match else None
 
 
 def set_attr(tag: str, name: str, value: str) -> str:
-    pattern = re.compile(r"(\\b" + re.escape(A + name) + r'=")[^"]*(")')
+    pattern = re.compile(r"(\b" + re.escape(A + name) + r'=")[^"]*(")')
     if pattern.search(tag):
         return pattern.sub(lambda m: m.group(1) + value + m.group(2), tag, count=1)
     if tag.endswith("/>"):
@@ -33,8 +33,8 @@ def patch_manifest(manifest: Path, expected_client_id: str) -> bool:
 
     source = manifest.read_text(encoding="utf-8")
     activity_re = re.compile(
-        r"<activity\\b(?=[^>]*\\bandroid:name=\\\"[^\\\"]*HostedVkIdReturnActivity\\\")[^>]*>"
-        r"[\\s\\S]*?</activity>"
+        r"<activity\b(?=[^>]*\bandroid:name=\\"[^\\"]*HostedVkIdReturnActivity\\")[^>]*>"
+        r"[\s\S]*?</activity>"
     )
     activities = list(activity_re.finditer(source))
     if len(activities) != 1:
@@ -47,8 +47,8 @@ def patch_manifest(manifest: Path, expected_client_id: str) -> bool:
         raise ValueError("Callback activity name is missing.")
 
     metadata_re = re.compile(
-        r"<meta-data\\b(?=[^>]*\\bandroid:name=\\\"" + re.escape(EXPECTED_META_NAME) +
-        r"\\")[^>]*/?>"
+        r"<meta-data\b(?=[^>]*\bandroid:name=\\"" + re.escape(EXPECTED_META_NAME) +
+        r"\")[^>]*/?>"
     )
     metadata = list(metadata_re.finditer(block))
     if len(metadata) != 1:
@@ -75,16 +75,16 @@ def patch_manifest(manifest: Path, expected_client_id: str) -> bool:
     opening = set_attr(opening, "exported", "true")
     block = opening + block[activity_open_end + 1:]
 
-    filters = list(re.finditer(r"<intent-filter\\b[^>]*>[\\s\\S]*?</intent-filter>", block))
+    filters = list(re.finditer(r"<intent-filter\b[^>]*>[\s\S]*?</intent-filter>", block))
     candidates = []
     for filter_match in filters:
         filter_text = filter_match.group(0)
-        has_view = bool(re.search(r'<action\\b[^>]*android:name="android\\.intent\\.action\\.VIEW"', filter_text))
-        has_default = bool(re.search(r'<category\\b[^>]*android:name="android\\.intent\\.category\\.DEFAULT"', filter_text))
-        has_browsable = bool(re.search(r'<category\\b[^>]*android:name="android\\.intent\\.category\\.BROWSABLE"', filter_text))
+        has_view = bool(re.search(r'<action\b[^>]*android:name="android\.intent\.action\.VIEW"', filter_text))
+        has_default = bool(re.search(r'<category\b[^>]*android:name="android\.intent\.category\.DEFAULT"', filter_text))
+        has_browsable = bool(re.search(r'<category\b[^>]*android:name="android\.intent\.category\.BROWSABLE"', filter_text))
         if not (has_view and has_default and has_browsable):
             continue
-        for data_match in re.finditer(r"<data\\b[^>]*/?>", filter_text):
+        for data_match in re.finditer(r"<data\b[^>]*/?>", filter_text):
             data_tag = data_match.group(0)
             if get_attr(data_tag, "host") == EXPECTED_HOST and get_attr(data_tag, "path") == EXPECTED_PATH:
                 candidates.append((filter_match, data_match))
