@@ -167,15 +167,14 @@ public final class AttachmentArchiveStore extends SQLiteOpenHelper {
                 }
                 hash = hex(digest.digest());
                 if (!AttachmentArchivePolicy.validSize(count)) throw new IOException("Invalid attachment size");
-                if (usedBytesLocked() + count > AttachmentArchivePolicy.MAX_ACCOUNT_BYTES) {
-                    throw new IOException("Account attachment archive quota exceeded");
-                }
-
                 File blob = new File(blobsDir, hash + ".blob");
                 if (blob.isFile() && (blob.length() != count || !hashFile(blob).equals(hash))) {
                     if (!blob.delete()) throw new IOException("Unable to replace invalid archived blob");
                 }
                 if (!blob.isFile()) {
+                    if (usedBytesLocked() + count > AttachmentArchivePolicy.MAX_ACCOUNT_BYTES) {
+                        throw new IOException("Account attachment archive quota exceeded");
+                    }
                     if (!part.renameTo(blob)) {
                         File staging = File.createTempFile("blob-", ".part", blobsDir);
                         try {
@@ -286,11 +285,15 @@ public final class AttachmentArchiveStore extends SQLiteOpenHelper {
     public long usedBytes() { synchronized (IO_LOCK) { return usedBytesLocked(); } }
 
     private long usedBytesLocked() {
-        Cursor cursor = getReadableDatabase().rawQuery(
-                "SELECT COALESCE(SUM(stored_bytes),0) FROM " + TABLE + " WHERE state=?",
-                new String[]{AttachmentArchiveRecord.State.SAVED.name()});
-        try { return cursor.moveToFirst() ? cursor.getLong(0) : 0L; }
-        finally { cursor.close(); }
+        long total = 0L;
+        File[] blobs = blobsDir.listFiles();
+        if (blobs == null) return 0L;
+        for (File blob : blobs) {
+            if (!blob.isFile() || !blob.getName().matches("[0-9a-f]{64}\\.blob")) continue;
+            long length = blob.length();
+            if (length > 0) total = Math.min(Long.MAX_VALUE - length, total) + length;
+        }
+        return total;
     }
 
     private static ContentValues values(AttachmentArchiveRecord r) {
