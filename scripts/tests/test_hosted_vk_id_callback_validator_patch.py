@@ -11,6 +11,18 @@ FIXTURE = """.class public final Lapp/vkcat/next/auth/HostedVkIdRequest;
 .field private final redirect:Ljava/lang/String;
 .field private final state:Ljava/lang/String;
 
+.method public final getRedirect()Ljava/lang/String;
+    .locals 1
+    iget-object v0, p0, Lapp/vkcat/next/auth/HostedVkIdRequest;->redirect:Ljava/lang/String;
+    return-object v0
+.end method
+
+.method public final getState()Ljava/lang/String;
+    .locals 1
+    iget-object v0, p0, Lapp/vkcat/next/auth/HostedVkIdRequest;->state:Ljava/lang/String;
+    return-object v0
+.end method
+
 .method public final callback(Ljava/lang/String;)Ljava/util/Map;
     .locals 12
     .annotation system Ldalvik/annotation/Signature;
@@ -46,8 +58,8 @@ class HostedVkIdCallbackPatchTests(unittest.TestCase):
         self.assertIn(".locals 2", result)
         self.assertIn(".annotation system Ldalvik/annotation/Signature;", result)
         self.assertIn(".end annotation", result)
-        self.assertIn("iget-object v0, p0, Lapp/vkcat/next/auth/HostedVkIdRequest;->redirect:Ljava/lang/String;", result)
-        self.assertIn("iget-object v1, p0, Lapp/vkcat/next/auth/HostedVkIdRequest;->state:Ljava/lang/String;", result)
+        self.assertIn("invoke-virtual {p0}, Lapp/vkcat/next/auth/HostedVkIdRequest;->getRedirect()Ljava/lang/String;", result)
+        self.assertIn("invoke-virtual {p0}, Lapp/vkcat/next/auth/HostedVkIdRequest;->getState()Ljava/lang/String;", result)
 
     def test_is_idempotent(self):
         root, target = self.make_tree()
@@ -56,9 +68,9 @@ class HostedVkIdCallbackPatchTests(unittest.TestCase):
         patch(root)
         self.assertEqual(first, target.read_text(encoding="utf-8"))
 
-    def test_rejects_missing_state_field(self):
-        root, _ = self.make_tree(FIXTURE.replace(".field private final state:Ljava/lang/String;\n", ""))
-        with self.assertRaisesRegex(SystemExit, "field is missing"):
+    def test_rejects_missing_state_accessor(self):
+        root, _ = self.make_tree(FIXTURE.replace(".method public final getState()Ljava/lang/String;\n    .locals 1\n    iget-object v0, p0, Lapp/vkcat/next/auth/HostedVkIdRequest;->state:Ljava/lang/String;\n    return-object v0\n.end method\n", ""))
+        with self.assertRaisesRegex(SystemExit, "accessor is missing"):
             patch(root)
 
     def test_rejects_duplicate_callback_method(self):
