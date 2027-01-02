@@ -43,13 +43,15 @@ public final class AttachmentArchiveBrowser {
             AttachmentArchiveStore store = null;
             try {
                 store = AttachmentArchiveStore.open(activity.getApplicationContext(), account);
-                records = store.listRecent(300, offset);
+                records = store.listRecent(301, offset);
                 used = store.usedBytes();
             } catch (Exception failure) {
                 error = "Не удалось прочитать локальный архив.";
             } finally {
                 if (store != null) try { store.close(); } catch (Exception ignored) {}
             }
+            final boolean hasMore = records.size() > 300;
+            if (hasMore) records = new ArrayList<>(records.subList(0, 300));
             final List<AttachmentArchiveRecord> snapshot = records;
             final long usedBytes = used;
             final String loadError = error;
@@ -64,13 +66,13 @@ public final class AttachmentArchiveBrowser {
                     loadPage(activity, account, Math.max(0, offset - 300));
                     return;
                 }
-                showList(activity, account, snapshot, usedBytes, offset);
+                showList(activity, account, snapshot, usedBytes, offset, hasMore);
             });
         });
     }
 
     private static void showList(Activity activity, String account,
-            List<AttachmentArchiveRecord> records, long usedBytes, int offset) {
+            List<AttachmentArchiveRecord> records, long usedBytes, int offset, boolean hasMore) {
         if (records.isEmpty()) {
             new AlertDialog.Builder(activity).setTitle("Архив вложений")
                     .setMessage("Пока нет сохранённых вложений. Включите архивирование и откройте нужные диалоги, чтобы приложение получило метаданные и доступные ссылки.")
@@ -83,7 +85,7 @@ public final class AttachmentArchiveBrowser {
                 .setTitle("Архив вложений · " + records.size() + " записей · " + formatBytes(usedBytes))
                 .setItems(labels, (dialog, which) -> showItem(activity, account, records.get(which), offset))
                 .setNegativeButton("Закрыть", null);
-        if (records.size() == 300) {
+        if (hasMore) {
             builder.setPositiveButton("Следующие 300", (dialog, which) ->
                     loadPage(activity, account, offset + records.size()));
         }
