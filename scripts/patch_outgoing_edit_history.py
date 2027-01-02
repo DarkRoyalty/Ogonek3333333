@@ -98,9 +98,10 @@ def patch(decoded: Path) -> None:
     invoke-static {v0, p2, p3}, Lapp/vkcat/next/network/LiveReceivedHistoryKt;->recordOutgoingEdit(Lapp/vkcat/next/network/LiveReceivedHistory;Lapp/vkcat/next/domain/service/VkMessage;Ljava/lang/String;)Z
 
 """
-    callback, hook_count = re.subn(r"(?m)^(    \.line 1659\\n)", hook + r"\\1", callback)
-    if hook_count != 1:
-        raise RuntimeError(f"successful edit history hook: expected one Saved branch anchor, found {hook_count}")
+    saved_anchor = "    .line 1659"
+    if callback.count(saved_anchor) != 1:
+        raise RuntimeError(f"successful edit history hook: expected one Saved branch anchor, found {callback.count(saved_anchor)}")
+    callback = callback.replace(saved_anchor, hook + saved_anchor, 1)
     ui = ui[:cb_start] + callback + ui[cb_end:]
 
     # Extend the synthetic lambda object to retain the original row and submitted text.
