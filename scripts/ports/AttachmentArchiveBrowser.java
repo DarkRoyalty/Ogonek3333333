@@ -115,6 +115,10 @@ public final class AttachmentArchiveBrowser {
         detail.append("Состояние: ").append(stateLabel(record.getState())).append("\n");
         if (record.getStoredBytes() > 0) detail.append("Размер локальной копии: ").append(formatBytes(record.getStoredBytes())).append("\n");
         if (record.getDeclaredBytes() >= 0) detail.append("Размер по сообщению: ").append(formatBytes(record.getDeclaredBytes())).append("\n");
+        if (record.getState() == AttachmentArchiveRecord.State.FAILED_RETRYABLE
+                || record.getState() == AttachmentArchiveRecord.State.REMOTE_UNAVAILABLE) {
+            detail.append("\n\nЧтобы повторить загрузку, откройте исходный диалог: приложение попробует получить свежую ссылку. Просроченная ссылка не используется повторно.");
+        }
         detail.append("\nЛокальные копии доступны без обращения к VK.");
         AlertDialog.Builder builder = new AlertDialog.Builder(activity)
                 .setTitle(record.getTitle() == null ? "Вложение" : record.getTitle())
@@ -270,7 +274,7 @@ public final class AttachmentArchiveBrowser {
             case DOWNLOADING: return "Загружается";
             case REMOTE_UNAVAILABLE: return "Источник недоступен";
             case UNSUPPORTED: return "Формат не поддерживается";
-            case FAILED_RETRYABLE: return "Ошибка, можно повторить";
+            case FAILED_RETRYABLE: return "Ошибка загрузки";
             case FAILED_PERMANENT: return "Ошибка";
             default: return "Только метаданные";
         }
