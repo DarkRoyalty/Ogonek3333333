@@ -228,7 +228,7 @@ public final class AttachmentArchiveBrowser {
                 }
             }
             Intent intent = new Intent(Intent.ACTION_SEND_MULTIPLE);
-            intent.setType(ContentResolver.MIME_TYPE_WILDCARD);
+            intent.setType("*/*");
             intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
             intent.setClipData(clip);
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
