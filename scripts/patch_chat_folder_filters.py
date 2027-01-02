@@ -106,21 +106,28 @@ store.write_text(s, encoding="utf-8")
 # The base list is a four-element array; Archive is appended after it.
 s = strip.read_text(encoding="utf-8")
 if r'const-string v7, "\u041f\u0430\u043f\u043a\u0438"' not in s:
-    marker = r'''    const-string v7, "\u0417\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0435"
-
-    const/4 v9, 0x2
-
-    aput-object v7, v6, v9'''
-    if marker not in s:
-        raise SystemExit("ChatFilterStrip pinned tab array marker not found")
-    insertion = marker + r'''
+    import re
+    pinned = re.search(
+        r'(?m)^    const-string v7, "[^"\\n]*"\\n\\n    const/4 v9, 0x2\\n\\n    aput-object v7, v6, v9$',
+        s,
+    )
+    if not pinned:
+        raise SystemExit("ChatFilterStrip pinned tab array pattern not found")
+    insertion = pinned.group(0) + r'''
 
     const/4 v9, 0x3
 
-    const-string v7, "\u041f\u0430\u043f\u043a\u0438"
+    const-string v7, "\\u041f\\u0430\\u043f\\u043a\\u0438"
 
     aput-object v7, v6, v9'''
-    s = s.replace(marker, insertion, 1)
+    s = s[:pinned.start()] + insertion + s[pinned.end():]
+    array = re.search(
+        r'(?m)^    const/4 v6, 0x3\\n\\n    \.line 91\\n    new-array v6, v6, \\[Ljava/lang/String;\[\\]$',
+        s,
+    )
+    if not array:
+        raise SystemExit("ChatFilterStrip base array size pattern not found")
+    s = s[:array.start()] + array.group(0).replace("0x3", "0x4", 1) + s[array.end():]
     array_marker = r'''    const/4 v6, 0x3
 
     .line 91
