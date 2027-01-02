@@ -79,14 +79,18 @@ public final class SharedPreferencesSavedAccountStore {
         Object readLocked() {
             if (preferences.contains(AUTHORIZED_KEY)) {
                 logState("ENTRY_PRESENT");
-                return readPreferences();
+                Object result = SavedAccountReadFallback.read(
+                        () -> readPreferences(),
+                        () -> readLegacyStore(),
+                        value -> isReady(value),
+                        value -> repairPreferences(value));
+                return result != null ? result : unavailable();
             }
             logState("ENTRY_MISSING");
 
             // A genuinely fresh install has no account ciphertext to recover. Do
             // not persist the empty revision-0 snapshot: the account codec requires
-            // persisted snapshots to have a positive revision. The first successful
-            // compareAndSet writes revision 1 together with the first real account.
+            // persisted snapshots to have a positive revision.
             if (!hasLegacyData()) {
                 Object empty = null;
                 try {
@@ -98,22 +102,33 @@ public final class SharedPreferencesSavedAccountStore {
                 }
             }
 
+            Object fallback = readLegacyStore();
+            if (fallback != null) repairPreferences(fallback);
+            return fallback != null ? fallback : unavailable();
+        }
+
+        private Object readLegacyStore() {
             try {
                 if (legacyStore == null) return unavailable();
-                Object oldResult = legacyStore.getClass().getMethod("read").invoke(legacyStore);
-                if (isReady(oldResult)) {
-                    Object snapshot = getSnapshot(oldResult);
-                    // Migration is additive: retain the old file/key and return the
-                    // old readable snapshot even if SharedPreferences commit fails.
-                    try {
-                        persist(snapshot);
-                    } catch (Exception ignored) {
-                        // The legacy store remains authoritative until a later retry.
-                    }
-                }
-                return oldResult != null ? oldResult : unavailable();
+                Object result = legacyStore.getClass().getMethod("read").invoke(legacyStore);
+                return result != null ? result : unavailable();
             } catch (Exception ignored) {
                 return unavailable();
+            }
+        }
+
+        private void repairPreferences(Object readableResult) {
+            Object snapshot = null;
+            try {
+                if (!isReady(readableResult)) return;
+                snapshot = getSnapshot(readableResult);
+                boolean repaired = persist(snapshot);
+                logState(repaired ? "PREFS_REPAIRED_FROM_ENCRYPTED_STORE"
+                        : "PREFS_REPAIR_FAILED_ENCRYPTED_STORE_RETAINED");
+            } catch (Exception ignored) {
+                // Keep the readable fallback authoritative for this read. Never
+                // clear either store or replace the fallback result with an error.
+                logState("PREFS_REPAIR_FAILED_ENCRYPTED_STORE_RETAINED");
             }
         }
 
