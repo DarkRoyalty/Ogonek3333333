@@ -184,6 +184,19 @@ public final class AttachmentArchiveStore extends SQLiteOpenHelper {
         }
     }
 
+    /** Updates a non-saved row state without ever downgrading verified content. */
+    public boolean updateState(AttachmentArchiveRecord record, AttachmentArchiveRecord.State state) {
+        if (record == null || state == null || state == AttachmentArchiveRecord.State.SAVED) return false;
+        synchronized (IO_LOCK) {
+            SQLiteDatabase db = getWritableDatabase();
+            ContentValues values = new ContentValues();
+            values.put("state", state.name());
+            int changed = db.update(TABLE, values, "local_id=? AND state<>?",
+                    new String[]{record.getLocalId(), AttachmentArchiveRecord.State.SAVED.name()});
+            return changed > 0;
+        }
+    }
+
     /** Opens only a verified, content-addressed blob belonging to this account. */
     public InputStream openSaved(String localId) throws IOException {
         if (localId == null) return null;
