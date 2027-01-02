@@ -13,6 +13,8 @@ on:
       - "scripts/patch_yagodka_vk_id_callback.py"
       - "scripts/tests/test_yagodka_vk_id_callback.py"
       - "scripts/patch_hosted_vk_id_callback_validator.py"
+      - "scripts/patch_yagodka_pkce_method.py"
+      - "scripts/tests/test_yagodka_pkce_method_patch.py"
       - "scripts/tests/test_hosted_vk_id_callback_validator_patch.py"
       - "scripts/patch_yagodka_auth_presentation.py"
       - "scripts/tests/test_yagodka_auth_presentation.py"
@@ -115,6 +117,7 @@ jobs:
           python scripts/tests/test_attachment_archive_capture_patch.py
           python scripts/tests/test_attachment_archive_settings_patch.py
           python scripts/tests/test_attachment_archive_provider_manifest.py
+          python scripts/tests/test_yagodka_pkce_method_patch.py
 
       - name: Compile native Voice Studio DEX inputs
         shell: bash
@@ -236,6 +239,7 @@ jobs:
           python -m unittest discover -s scripts/tests -p "test_akane_compatible_storage_patch.py" -v
           python scripts/patch_yagodka_vk_id_callback.py work/decoded --expected-client-id 2274003
           python scripts/patch_hosted_vk_id_callback_validator.py work/decoded
+          python scripts/patch_yagodka_pkce_method.py work/decoded
           python scripts/patch_yagodka_auth_presentation.py work/decoded
           mkdir -p work/decoded/assets/licenses
           cp voice-studio-native/third_party/WEBRTC-APM-LICENSE.txt work/decoded/assets/licenses/WEBRTC-APM-LICENSE.txt
