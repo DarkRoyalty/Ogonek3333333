@@ -136,3 +136,19 @@ YAGODKA already has a guarded outgoing-message edit flow. Akane's edit-history s
 - The transactional chat-folder state source had been missing from the branch while referenced by the build and JVM self-test. It was restored in commit `151cc75a4e2da8bdc74b43d630586694a87e4894`.
 - A fresh Actions run was queued for that commit as run `53288974182`; compilation and APK packaging remain unverified until the run completes.
 - No Akane runtime classes have been copied wholesale into the YAGODKA APK. This is intentional: host-specific bridges still require adapters against YAGODKA's actual ABI.
+
+## Outgoing message edit-history adapter (implementation queued)
+
+A code-level check of the actual YAGODKA menu and history pipeline found a specific asymmetry:
+- `MessageHistoryAccess` already gates history visibility by the user's `saveEdits` / `saveDeleted` settings and by account/cache/storage readiness.
+- `ReceivedHistoryBook` already tracks bounded text revisions and the existing SQLite-backed cache persists them.
+- However, `LiveReceivedHistoryKt.receivedObservation` deliberately ignores outgoing messages, and the message menu only exposes HISTORY for incoming messages.
+
+An adapter patch was added in `scripts/patch_outgoing_edit_history.py`:
+- Extends the existing HISTORY menu eligibility to outgoing messages, still gated by `MessageHistoryAccess`.
+- Captures the original row and submitted text in the asynchronous edit callback.
+- Records old/new text versions only after `MessageEditResult.Saved`, using the existing `LiveReceivedHistory` cache, account generation ticket, size limits and `saveEdits` preference.
+- Skips unavailable, incomplete, deleted, unchanged, over-limit, stale-account or storage-failed cases.
+- Does not create a second database and does not send message contents to diagnostics or external services.
+
+This is a Smali-level adapter because the production APK is patched from VK CAT 2.2.6; recovered Java sources alone are not part of the production build input. The workflow now invokes this patch after decoding the base APK. CI and DEX verification are pending; do not mark the feature complete until the patch step, APK rebuild and artifact checks pass.
