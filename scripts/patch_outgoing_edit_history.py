@@ -172,14 +172,45 @@ def patch(decoded: Path) -> None:
     invoke-static {v0, p4, p2, p3}, Lapp/vkcat/next/network/LiveReceivedHistoryKt;->recordOutgoingEdit(Lapp/vkcat/next/network/LiveReceivedHistory;Lapp/vkcat/next/domain/history/HistoryTicket;Lapp/vkcat/next/domain/service/VkMessage;Ljava/lang/String;)Z
 
 """
-    saved_branch = re.search(
-        r"(sget-object \w+, Lapp/vkcat/next/network/MessageEditResult\$Saved;->INSTANCE:Lapp/vkcat/next/network/MessageEditResult\$Saved;.*?if-eqz \w+, :[A-Za-z0-9_]+\n(?:(?!^\s*:[A-Za-z0-9_]+).*(?:\n|$))*?)(\s*iget-object \w+, p0, Lapp/vkcat/next/ui/LiveConversationPage;->live:Lapp/vkcat/next/network/LiveMessagesController;)",
-        callback,
-        re.S,
+    # Avoid a backtracking-heavy DOTALL regex over Smali instructions. Walk
+    # the Saved fall-through block line by line and stop at its next label.
+    callback_lines = callback.splitlines(keepends=True)
+    saved_lines = [
+        i for i, line in enumerate(callback_lines)
+        if "MessageEditResult$Saved;->INSTANCE:" in line
+    ]
+    if len(saved_lines) != 1:
+        raise RuntimeError(
+            f"successful edit history hook: expected one Saved singleton load, found {len(saved_lines)}"
+        )
+    saved_index = saved_lines[0]
+    branch_index = next(
+        (
+            i for i in range(saved_index + 1, len(callback_lines))
+            if callback_lines[i].lstrip().startswith("if-eqz ")
+        ),
+        None,
     )
-    if not saved_branch:
-        raise RuntimeError("successful edit history hook: Saved branch structure not found")
-    callback = callback[:saved_branch.start(2)] + hook + callback[saved_branch.start(2):]
+    if branch_index is None:
+        raise RuntimeError("successful edit history hook: Saved equality branch not found")
+    block_end = next(
+        (
+            i for i in range(branch_index + 1, len(callback_lines))
+            if callback_lines[i].lstrip().startswith(":")
+        ),
+        len(callback_lines),
+    )
+    live_loads = [
+        i for i in range(branch_index + 1, block_end)
+        if "->live:Lapp/vkcat/next/network/LiveMessagesController;" in callback_lines[i]
+        and callback_lines[i].lstrip().startswith("iget-object ")
+    ]
+    if len(live_loads) != 1:
+        raise RuntimeError(
+            f"successful edit history hook: expected one Live controller load in Saved block, found {len(live_loads)}"
+        )
+    callback_lines.insert(live_loads[0], hook)
+    callback = "".join(callback_lines)
     ui = ui[:cb_start] + callback + ui[cb_end:]
 
     # Extend the synthetic lambda object to carry the old row, submitted text,
