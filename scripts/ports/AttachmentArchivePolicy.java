@@ -61,6 +61,50 @@ public final class AttachmentArchivePolicy {
         return allowedDownloadUrl("https://" + host + "/");
     }
 
+    /** Returns a conservative MIME hint from typed VK metadata and a URL path. */
+    public static String inferMimeType(String type, String extension, String url) {
+        String ext = extension == null ? "" : extension.toLowerCase(Locale.ROOT).replaceFirst("^\\\\.", "");
+        if (ext.matches("[a-z0-9]{1,8}")) {
+            String fromExtension = mimeForExtension(ext);
+            if (fromExtension != null) return fromExtension;
+        }
+        if (url != null) {
+            try {
+                String path = new URI(url).getPath();
+                if (path != null) {
+                    int dot = path.lastIndexOf('.');
+                    if (dot >= 0 && dot + 1 < path.length()) {
+                        String fromUrl = mimeForExtension(path.substring(dot + 1).toLowerCase(Locale.ROOT));
+                        if (fromUrl != null) return fromUrl;
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        String kind = type == null ? "" : type.toLowerCase(Locale.ROOT);
+        if ("photo".equals(kind) || "graffiti".equals(kind)) return "image/jpeg";
+        if ("video".equals(kind) || "clip".equals(kind)) return "video/mp4";
+        if ("audio".equals(kind) || "audio_message".equals(kind) || "voice".equals(kind)) return "audio/ogg";
+        if ("doc".equals(kind) || "document".equals(kind)) return "application/octet-stream";
+        return null;
+    }
+
+    private static String mimeForExtension(String ext) {
+        switch (ext) {
+            case "jpg": case "jpeg": return "image/jpeg";
+            case "png": return "image/png";
+            case "webp": return "image/webp";
+            case "gif": return "image/gif";
+            case "mp4": case "m4v": return "video/mp4";
+            case "mp3": return "audio/mpeg";
+            case "ogg": case "opus": return "audio/ogg";
+            case "pdf": return "application/pdf";
+            case "zip": return "application/zip";
+            case "txt": return "text/plain";
+            default: return null;
+        }
+    }
+
     public static String safeSourceHost(String value) {
         if (!allowedDownloadUrl(value)) return null;
         try {
