@@ -1,9 +1,7 @@
 package app.vkcat.next.storage;
 
 import android.content.Context;
-import app.vkcat.next.domain.service.VkAttachment;
-import app.vkcat.next.domain.service.VkMessage;
-import java.net.URI;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
@@ -24,16 +22,13 @@ public final class AttachmentArchiveCapture {
 
     private AttachmentArchiveCapture() {}
 
-    /**
-     * Called on the UI thread after a message page is received. The bounded
-     * worker queue prevents disk I/O on UI and prevents unbounded backlog.
-     */
-    public static void capture(Context context, String accountKey, List<VkMessage> messages) {
+    /** Enqueues a bounded snapshot; this method performs no disk I/O on the UI thread. */
+    public static void capture(Context context, String accountKey, List<?> messages) {
         if (context == null || accountKey == null || accountKey.trim().isEmpty()
                 || messages == null || messages.isEmpty()) return;
         final Context app = context.getApplicationContext();
         final String account = accountKey;
-        final ArrayList<VkMessage> snapshot = new ArrayList<>(messages);
+        final ArrayList<?> snapshot = new ArrayList<Object>(messages);
         try {
             WORKER.execute(() -> captureWorker(app, account, snapshot));
         } catch (RuntimeException ignored) {
@@ -41,37 +36,38 @@ public final class AttachmentArchiveCapture {
         }
     }
 
-    private static void captureWorker(Context context, String account, List<VkMessage> messages) {
+    private static void captureWorker(Context context, String account, List<?> messages) {
         AttachmentArchiveStore store = null;
         try {
             AttachmentArchivePreferences preferences = new AttachmentArchivePreferences(context, account);
             if (!preferences.isEnabled()) return;
             store = AttachmentArchiveStore.open(context, account);
-            for (VkMessage message : messages) {
-                if (message == null || message.getPeerId() == 0 || message.getId() <= 0
-                        || !message.getDirectionKnown() || message.getUnavailable()) continue;
-                List<VkAttachment> attachments = message.getAttachments();
-                if (attachments == null) continue;
+            for (Object message : messages) {
+                if (message == null) continue;
+                long peerId = number(message, "getPeerId", 0L);
+                long messageId = number(message, "getId", 0L);
+                if (peerId == 0 || messageId <= 0
+                        || !bool(message, "getDirectionKnown")
+                        || bool(message, "getUnavailable")) continue;
+                Object rawAttachments = invoke(message, "getAttachments");
+                if (!(rawAttachments instanceof List)) continue;
+                List<?> attachments = (List<?>) rawAttachments;
                 int count = Math.min(attachments.size(), AttachmentArchivePolicy.MAX_ITEMS_PER_MESSAGE);
-                int kind = message.getOutgoing() ? 1 : 0;
+                int kind = bool(message, "getOutgoing") ? 1 : 0;
                 for (int index = 0; index < count; index++) {
-                    VkAttachment attachment = attachments.get(index);
+                    Object attachment = attachments.get(index);
                     if (attachment == null) continue;
-                    String type = AttachmentArchivePolicy.cleanText(attachment.getType(),
-                            AttachmentArchivePolicy.MAX_TYPE_CHARS);
+                    String type = clean(string(attachment, "getType"), AttachmentArchivePolicy.MAX_TYPE_CHARS);
                     if (type == null) type = "unknown";
-                    Long declared = attachment.getDocumentBytes();
-                    long declaredBytes = declared == null ? -1L : declared.longValue();
+                    long declaredBytes = number(attachment, "getDocumentBytes", -1L);
                     if (!AttachmentArchivePolicy.validDeclaredSize(declaredBytes)) declaredBytes = -1L;
-                    String url = attachment.getUrl();
-                    String sourceHost = AttachmentArchivePolicy.safeSourceHost(url);
-                    String reference = attachment.getReference();
-                    if (reference == null || reference.length() == 0) reference = attachment.getTitle();
-                    long duration = Math.max(0, attachment.getDuration()) * 1000L;
+                    String sourceHost = AttachmentArchivePolicy.safeSourceHost(string(attachment, "getUrl"));
+                    String reference = string(attachment, "getReference");
+                    if (reference == null || reference.length() == 0) reference = string(attachment, "getTitle");
+                    long duration = Math.max(0L, number(attachment, "getDuration", 0L)) * 1000L;
                     AttachmentArchiveRecord record = new AttachmentArchiveRecord(
-                            localId(message.getPeerId(), message.getId(), kind, index),
-                            message.getPeerId(), message.getId(), kind, index, type,
-                            attachment.getTitle(), reference, sourceHost, null,
+                            localId(peerId, messageId, kind, index), peerId, messageId, kind, index,
+                            type, string(attachment, "getTitle"), reference, sourceHost, null,
                             declaredBytes, duration, 0, 0, Math.max(0L, System.currentTimeMillis()),
                             AttachmentArchiveRecord.State.METADATA_ONLY, null, 0L);
                     store.putMetadata(record);
@@ -84,6 +80,32 @@ public final class AttachmentArchiveCapture {
                 try { store.close(); } catch (Exception ignored) {}
             }
         }
+    }
+
+    private static Object invoke(Object target, String method) {
+        try {
+            Method m = target.getClass().getMethod(method);
+            return m.invoke(target);
+        } catch (Exception ignored) { return null; }
+    }
+
+    private static String string(Object target, String method) {
+        Object value = invoke(target, method);
+        return value instanceof String ? (String) value : null;
+    }
+
+    private static long number(Object target, String method, long fallback) {
+        Object value = invoke(target, method);
+        return value instanceof Number ? ((Number) value).longValue() : fallback;
+    }
+
+    private static boolean bool(Object target, String method) {
+        Object value = invoke(target, method);
+        return value instanceof Boolean && (Boolean) value;
+    }
+
+    private static String clean(String value, int limit) {
+        return AttachmentArchivePolicy.cleanText(value, limit);
     }
 
     private static String localId(long peerId, long messageId, int kind, int index) {
