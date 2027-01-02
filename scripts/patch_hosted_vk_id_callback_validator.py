@@ -31,9 +31,12 @@ def patch(root: Path) -> Path:
             raise SystemExit("Partial VK ID callback validator patch detected")
         return path
 
-    for field in ("->redirect:Ljava/lang/String;", "->state:Ljava/lang/String;"):
-        if field not in source:
-            raise SystemExit(f"HostedVkIdRequest field is missing: {field}")
+    for getter in (
+        ".method public final getRedirect()Ljava/lang/String;",
+        ".method public final getState()Ljava/lang/String;",
+    ):
+        if getter not in source:
+            raise SystemExit(f"HostedVkIdRequest accessor is missing: {getter}")
 
     annotation = ""
     annotation_start = method.find("    .annotation ")
@@ -47,9 +50,13 @@ def patch(root: Path) -> Path:
     replacement = f""".method public final callback(Ljava/lang/String;)Ljava/util/Map;
     .locals 2
 {annotation}    # {MARKER}
-    iget-object v0, p0, Lapp/vkcat/next/auth/HostedVkIdRequest;->redirect:Ljava/lang/String;
+    invoke-virtual {p0}, Lapp/vkcat/next/auth/HostedVkIdRequest;->getRedirect()Ljava/lang/String;
 
-    iget-object v1, p0, Lapp/vkcat/next/auth/HostedVkIdRequest;->state:Ljava/lang/String;
+    move-result-object v0
+
+    invoke-virtual {p0}, Lapp/vkcat/next/auth/HostedVkIdRequest;->getState()Ljava/lang/String;
+
+    move-result-object v1
 
     invoke-static {{p1, v0, v1}}, {HELPER}->parse(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/util/Map;
 
@@ -68,7 +75,7 @@ if __name__ == "__main__":
     method_start = source.find(SIGNATURE)
     method_end = source.find(".end method", method_start)
     method = source[method_start:method_end]
-    required = (MARKER, "->redirect:Ljava/lang/String;", "->state:Ljava/lang/String;",
+    required = (MARKER, "->getRedirect()Ljava/lang/String;", "->getState()Ljava/lang/String;",
                 HELPER + "->parse(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/util/Map;")
     missing = [item for item in required if item not in method]
     if missing:
