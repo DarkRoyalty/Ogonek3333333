@@ -104,3 +104,18 @@ Every feature is tracked as one of:
 - **Blocked** — a specific external dependency, permission, license, or missing artifact prevents safe implementation.
 
 A green APK build is not proof of successful login, session restore, microphone routing, playback, or message delivery. Device-only claims require device evidence.
+
+## Current YAGODKA host manifest inventory
+
+The checked-in decoded baseline currently declares:
+- Application: `app.vkcat.next.CatApplication`.
+- Main UI: `app.vkcat.next.ui.MainActivity`.
+- Integration entry point for incoming intents and share actions: `IntegrationEntryActivity`.
+- Launcher indirection: `LauncherEntryActivity` plus three activity aliases; the YAGODKA paw launcher alias is enabled in the decoded baseline.
+- Auth browser and return activities: `HostedVkIdBrowserActivity` and `HostedVkIdReturnActivity`; the latter is disabled and carries an unconfigured placeholder scheme in the raw reconstruction, so the existing callback patch/validator remains a required build gate.
+- Media/UI activities: `MiniAppsActivity`, `QrScannerActivity`, `MediaViewerActivity`, plus VK SDK captcha/confirmation activities.
+- Services: `MusicPlaybackService` (media playback) and `MessageNotificationsService` (special-use foreground service).
+- Providers: AndroidX FileProvider and AndroidX Startup initializer provider.
+- Runtime permissions/features include network, notifications, camera, location, microphone, audio settings, media access, foreground service, wake lock, and optional camera hardware.
+
+These are the YAGODKA host components, not an Akane component inventory. They must be reconciled against the complete Akane manifest and runtime dependency graph before any entry-point replacement. In particular, do not remove a host component just because a similarly named Akane screen exists; trace every intent, service binding, notification action, provider authority and deep link first.
