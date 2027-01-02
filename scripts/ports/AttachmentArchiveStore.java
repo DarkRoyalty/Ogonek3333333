@@ -116,7 +116,6 @@ public final class AttachmentArchiveStore extends SQLiteOpenHelper {
             File part = File.createTempFile("attachment-", ".part", tempDir);
             long count = 0;
             MessageDigest digest = digest();
-            boolean renamed = false;
             String hash;
             try {
                 try (InputStream in = new BufferedInputStream(source);
@@ -145,12 +144,18 @@ public final class AttachmentArchiveStore extends SQLiteOpenHelper {
                 }
 
                 File blob = new File(blobsDir, hash + ".blob");
+                if (blob.isFile() && (blob.length() != count || !hashFile(blob).equals(hash))) {
+                    if (!blob.delete()) throw new IOException("Unable to replace invalid archived blob");
+                }
                 if (!blob.isFile()) {
                     if (!part.renameTo(blob)) {
-                        copyAndSync(part, blob);
-                        if (!part.delete()) part.deleteOnExit();
-                    } else {
-                        renamed = true;
+                        File staging = File.createTempFile("blob-", ".part", blobsDir);
+                        try {
+                            copyAndSync(part, staging);
+                            if (!staging.renameTo(blob)) throw new IOException("Unable to atomically publish attachment blob");
+                        } finally {
+                            if (staging.exists() && !staging.delete()) staging.deleteOnExit();
+                        }
                     }
                 }
                 AttachmentArchiveRecord saved = new AttachmentArchiveRecord(
@@ -287,6 +292,16 @@ public final class AttachmentArchiveStore extends SQLiteOpenHelper {
             out.getFD().sync();
         }
         if (!source.delete()) source.deleteOnExit();
+    }
+
+    private static String hashFile(File file) throws IOException {
+        MessageDigest digest = digest();
+        try (InputStream in = new BufferedInputStream(new FileInputStream(file))) {
+            byte[] buffer = new byte[32 * 1024];
+            int read;
+            while ((read = in.read(buffer)) != -1) digest.update(buffer, 0, read);
+        }
+        return hex(digest.digest());
     }
 
     private static MessageDigest digest() {
