@@ -1,6 +1,6 @@
 # YAGODKA message attachment archive
 
-Status: implementation design, not yet shipped.
+Status: implementation in progress; source integration and UI are being built. APK/DEX validation is pending CI.
 
 ## Goals
 
@@ -24,14 +24,14 @@ No new VK method is required for the initial archive path: attachment metadata a
 
 A message archive record is keyed by (accountHash, peerId, messageId, messageIdKind, attachmentIndex) and contains:
 
-- stable local attachment ID (random UUID);
+- stable local attachment ID derived from SHA-256(peerId, messageId, message kind, attachment index);
 - normalized attachment type and original index;
 - title/name and extension (length- and control-character-bounded);
 - source reference/owner and attachment ID when parsed safely;
 - MIME type when known, byte size when known, duration and dimensions when known;
-- first-seen and last-checked timestamps;
+- first-seen timestamp;
 - capture state: METADATA_ONLY, QUEUED, DOWNLOADING, SAVED, REMOTE_UNAVAILABLE, UNSUPPORTED, FAILED_RETRYABLE, FAILED_PERMANENT;
-- local content hash, byte count and relative blob path only when a verified local copy exists;
+- local content hash and byte count only when a verified local copy exists; the blob path is derived from the hash and is not stored;
 - a sanitized source host, never a URL containing auth parameters.
 
 Do not persist access tokens, cookies, authorization headers, message text, or raw signed CDN URLs in archive metadata. Signed URLs are transient download inputs only.
@@ -62,13 +62,13 @@ This is safer than forcing an unrelated attachment feature into the current text
 
 - Download only HTTPS URLs from an explicit VK-owned/CDN host allowlist.
 - Reject user-info, non-default ports, IP literals, localhost/private-network destinations, and unsafe redirects; revalidate every redirect target.
-- Use the existing authenticated session only where the endpoint requires it. Never attach VK API credentials to arbitrary CDN hosts.
+- Current downloader sends no VK bearer token, Authorization header, or Cookie header. It only accepts already-issued HTTPS URLs from the VK/CDN allowlist.
 - Enforce per-file, per-message, per-account, and total archive quotas before and during streaming.
 - Stream to a temporary file; do not buffer whole media files in memory.
 - Verify actual bytes against declared limits, calculate SHA-256 while streaming, sniff MIME independently of filename, then atomically commit.
-- Handle cancellation, process death, low storage, HTTP errors, expired links, and account switching without leaving a partial blob.
+- Handle bounded retries, process interruption, low storage, HTTP errors, and expired links without publishing partial blobs. Downloads are partitioned by account hash; a task cannot write into another account's directory.
 - Deduplicate by content hash only within the same account.
-- Do not automatically download huge video/audio originals by default. Make media classes and size thresholds configurable; metadata remains available when download is skipped.
+- Automatic downloads are opt-in, bounded to 64 MiB per file and 512 MiB per account. The current collector downloads only when the message exposes an allowlisted URL; otherwise it preserves metadata.
 
 ## Privacy and retention
 
