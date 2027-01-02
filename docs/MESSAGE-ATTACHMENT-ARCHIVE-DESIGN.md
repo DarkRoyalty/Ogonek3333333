@@ -1,6 +1,6 @@
 # YAGODKA message attachment archive
 
-Status: implementation in progress; attachment capture, per-account SQLite/blob storage, settings toggle, archive browser, verified offline opening, deletion, and Android share-sheet export are implemented in source. APK/DEX validation is pending CI.
+Status: implementation in progress; opt-in incoming-attachment capture, per-account SQLite/blob storage, MIME hints, settings toggle, archive browser, verified offline opening, deletion, and Android share-sheet export are implemented in source. APK/DEX validation is pending CI.
 
 ## Goals
 
@@ -28,7 +28,7 @@ A message archive record is keyed by (accountHash, peerId, messageId, messageIdK
 - normalized attachment type and original index;
 - title/name and extension (length- and control-character-bounded);
 - source reference/owner and attachment ID when parsed safely;
-- MIME type when known, byte size when known, duration and dimensions when known;
+- MIME type when inferred from typed VK metadata or a known extension; unknown types remain generic. Byte size, duration and dimensions are retained when known;
 - first-seen timestamp;
 - capture state: METADATA_ONLY, QUEUED, DOWNLOADING, SAVED, REMOTE_UNAVAILABLE, UNSUPPORTED, FAILED_RETRYABLE, FAILED_PERMANENT;
 - local content hash and byte count only when a verified local copy exists; the blob path is derived from the hash and is not stored;
@@ -65,7 +65,7 @@ This is safer than forcing an unrelated attachment feature into the current text
 - Current downloader sends no VK bearer token, Authorization header, or Cookie header. It only accepts already-issued HTTPS URLs from the VK/CDN allowlist.
 - Enforce per-file, per-message, per-account, and total archive quotas before and during streaming.
 - Stream to a temporary file; do not buffer whole media files in memory.
-- Verify actual bytes against declared limits, calculate SHA-256 while streaming, sniff MIME independently of filename, then atomically commit.
+- Verify actual bytes against declared limits, calculate SHA-256 while streaming, preserve a conservative MIME hint derived from typed VK metadata/known extensions, then atomically commit. Unknown MIME remains generic rather than guessing from an untrusted filename.
 - Handle bounded retries, process interruption, low storage, HTTP errors, and expired links without publishing partial blobs. Downloads are partitioned by account hash; a task cannot write into another account's directory.
 - Deduplicate by content hash only within the same account.
 - Automatic downloads are opt-in, bounded to 64 MiB per file, 128 MiB per message, and 512 MiB per account. The current collector downloads only when the message exposes an allowlisted URL; otherwise it preserves metadata.
@@ -74,7 +74,7 @@ This is safer than forcing an unrelated attachment feature into the current text
 
 - Add an explicit saveAttachments setting separate from saveEdits and saveDeleted.
 - Reuse the current account-active, history-ready, storage-healthy and generation-ticket gates.
-- Do not capture outgoing messages unless the user separately enables that behavior; current history defaults to received messages.
+- Current automatic capture is incoming-only. Outgoing capture requires a separate explicit setting and is not enabled by this implementation.
 - Respect retention settings and delete expired blobs only after no retained record references them.
 - Deleting an account or clearing its archive removes only that account's database and blobs.
 - Do not log filenames, URLs, message IDs, peer IDs, message content, tokens, or downloaded bytes.
