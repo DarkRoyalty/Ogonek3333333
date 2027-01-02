@@ -13,6 +13,9 @@ FIXTURE = """.class public final Lapp/vkcat/next/auth/HostedVkIdRequest;
 
 .method public final callback(Ljava/lang/String;)Ljava/util/Map;
     .locals 12
+    .annotation system Ldalvik/annotation/Signature;
+        value = {"(Ljava/lang/String;)Ljava/util/Map<Ljava/lang/String;Ljava/lang/String;>;"}
+    .end annotation
     return-object v0
 .end method
 
@@ -40,6 +43,9 @@ class HostedVkIdCallbackPatchTests(unittest.TestCase):
         self.assertIn(MARKER, result)
         self.assertIn(HELPER + "->parse(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/util/Map;", result)
         self.assertIn(".method public close()V", result)
+        self.assertIn(".locals 2", result)
+        self.assertIn(".annotation system Ldalvik/annotation/Signature;", result)
+        self.assertIn(".end annotation", result)
         self.assertIn("iget-object v0, p0, Lapp/vkcat/next/auth/HostedVkIdRequest;->redirect:Ljava/lang/String;", result)
         self.assertIn("iget-object v1, p0, Lapp/vkcat/next/auth/HostedVkIdRequest;->state:Ljava/lang/String;", result)
 
