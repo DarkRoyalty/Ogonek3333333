@@ -31,7 +31,7 @@ def main() -> None:
 
 .method private static final messageMenu$lambda$251$lambda$241({PAGE}Lapp/vkcat/next/network/MessageEditTarget;{MESSAGE}Ljava/lang/String;{FUNCTION})Lkotlin/Unit;
     .locals 3
-    new-instance v0, {LAMBDA};
+    new-instance v0, {LAMBDA}
     invoke-direct {{v0, p0, p4}}, {LAMBDA}-><init>({PAGE}{FUNCTION})V
     invoke-virtual {{p2, v1, p3, v0}}, Lapp/vkcat/next/network/MessageEditService;->save()V
 .end method
