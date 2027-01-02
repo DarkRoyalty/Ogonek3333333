@@ -108,7 +108,7 @@ s = strip.read_text(encoding="utf-8")
 if r'const-string v7, "\u041f\u0430\u043f\u043a\u0438"' not in s:
     import re
     pinned = re.search(
-        r'(?m)^    const-string v7, "[^"\\n]*"\\n\\n    const/4 v9, 0x2\\n\\n    aput-object v7, v6, v9$',
+        r'''(?m)^    const-string v7, "[^"\\n]+"\n\n    const/4 v9, 0x2\n\n    aput-object v7, v6, v9$''',
         s,
     )
     if not pinned:
@@ -121,13 +121,6 @@ if r'const-string v7, "\u041f\u0430\u043f\u043a\u0438"' not in s:
 
     aput-object v7, v6, v9'''
     s = s[:pinned.start()] + insertion + s[pinned.end():]
-    array = re.search(
-        r'(?m)^    const/4 v6, 0x3\n\n    \.line 91\n    new-array v6, v6, \\[Ljava/lang/String;\[\\]$',
-        s,
-    )
-    if not array:
-        raise SystemExit("ChatFilterStrip base array size pattern not found")
-    s = s[:array.start()] + array.group(0).replace("0x3", "0x4", 1) + s[array.end():]
     array_marker = r'''    const/4 v6, 0x3
 
     .line 91
