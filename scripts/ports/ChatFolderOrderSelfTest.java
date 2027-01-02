@@ -31,7 +31,8 @@ public final class ChatFolderOrderSelfTest {
         List<String> request = state.beginCommit();
         expect(Arrays.asList("C", "A", "B"), request, "commit snapshot");
         if (state.move(0, 1)) throw new AssertionError("moves are blocked during commit");
-        if (!state.commitFailed(request) || !state.isDirty()) throw new AssertionError("failed commit preserves local order");
+        expect(Arrays.asList("C", "A", "B"), state.commitFailed(request), "failed commit preserves local order");
+        if (!state.isDirty()) throw new AssertionError("failed commit must remain dirty");
         List<String> retry = state.beginCommit();
         if (!state.commitSucceeded(retry) || state.isDirty()) throw new AssertionError("successful commit confirms order");
         System.out.println("ChatFolderOrder JVM tests passed.");
