@@ -229,6 +229,7 @@ import re
 lambda_pattern = re.compile(
     r'(?ms)^\.method [^\n]*\([^)]*\)Lkotlin/Unit;\n'
     r'(?P<body>.*?)^\.end method[ \t]*$'
+)
 lambda_match = None
 for candidate in lambda_pattern.finditer(s):
     body = candidate.group("body")
