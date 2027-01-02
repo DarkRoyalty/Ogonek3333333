@@ -36,7 +36,7 @@ def find_edit_method(source: str) -> tuple[int, int, str]:
         header = block.splitlines()[0]
         if (
             "MessageEditService;->save(" in block
-            and "LiveConversationPage$ExternalSyntheticLambda107;" in block
+            and "LiveConversationPage$$ExternalSyntheticLambda107;" in block
             and "MessageEditTarget;" in header
             and "Function1;" in header
         ):
@@ -240,11 +240,11 @@ def patch(decoded: Path) -> None:
 
     invoke-static {v0, v1, p1}, Lapp/vkcat/next/ui/LiveConversationPage;->""" + bridge_name + """(Lapp/vkcat/next/ui/LiveConversationPage;Lkotlin/jvm/functions/Function1;Lapp/vkcat/next/network/MessageEditResult;)Lkotlin/Unit;
 """
-    new_forward = """    iget-object v2, p0, Lapp/vkcat/next/ui/LiveConversationPage$ExternalSyntheticLambda107;->f$2:Lapp/vkcat/next/domain/service/VkMessage;
+    new_forward = """    iget-object v2, p0, Lapp/vkcat/next/ui/LiveConversationPage$$ExternalSyntheticLambda107;->f$2:Lapp/vkcat/next/domain/service/VkMessage;
 
-    iget-object v3, p0, Lapp/vkcat/next/ui/LiveConversationPage$ExternalSyntheticLambda107;->f$3:Ljava/lang/String;
+    iget-object v3, p0, Lapp/vkcat/next/ui/LiveConversationPage$$ExternalSyntheticLambda107;->f$3:Ljava/lang/String;
 
-    iget-object v4, p0, Lapp/vkcat/next/ui/LiveConversationPage$ExternalSyntheticLambda107;->f$4:Lapp/vkcat/next/domain/history/HistoryTicket;
+    iget-object v4, p0, Lapp/vkcat/next/ui/LiveConversationPage$$ExternalSyntheticLambda107;->f$4:Lapp/vkcat/next/domain/history/HistoryTicket;
 
     check-cast p1, Lapp/vkcat/next/network/MessageEditResult;
 
