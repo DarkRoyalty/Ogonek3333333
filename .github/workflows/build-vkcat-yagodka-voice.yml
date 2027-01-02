@@ -211,6 +211,13 @@ jobs:
             exit 1
           fi
           echo "Verified encrypted SharedPreferences account adapter is present in classes5.dex."
+          for required_class in SavedAccountReadFallback HostedVkIdCallbackValidator; do
+            if ! strings work/classes5.dex | grep -q "$required_class"; then
+              echo "::error::Required auth component $required_class is missing from injected DEX."
+              exit 1
+            fi
+          done
+          echo "Verified saved-account fallback and strict VK ID callback validator are present in classes5.dex."
           {
             sha256sum work/module/classes.jar "$OPUS_JAR" work/classes5.dex
             echo "Voice Studio DEX generated."
