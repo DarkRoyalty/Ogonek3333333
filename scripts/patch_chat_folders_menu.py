@@ -7,21 +7,21 @@ root = Path(sys.argv[1])
 base = root / "smali_classes2/app/vkcat/next"
 page = base / "ui/LiveChatsPage.smali"
 text = page.read_text(encoding="utf-8")
-marker = "    :cond_7\n    iget-object v0, p0, Lapp/vkcat/next/ui/LiveChatsPage;->live:"
+marker = """    :cond_9
+    iget-object v0, p0, Lapp/vkcat/next/ui/LiveChatsPage;->chatActions:Landroid/app/AlertDialog;"""
 if "ChatFoldersMenuLambda" not in text:
     if marker not in text:
-        raise SystemExit("LiveChatsPage insertion point not found")
-    item = """    move-object v0, v4
-    check-cast v0, Ljava/util/Collection;
-    new-instance v6, Lapp/vkcat/next/ui/ChatDialogMenuItem;
+        raise SystemExit("LiveChatsPage chat-menu insertion point not found")
+    item = """    new-instance v6, Lapp/vkcat/next/ui/ChatDialogMenuItem;
     sget-object v7, Lapp/vkcat/next/domain/chats/ChatDialogAction;->FOLDER:Lapp/vkcat/next/domain/chats/ChatDialogAction;
     new-instance v8, Lapp/vkcat/next/ui/ChatFoldersMenuLambda;
     invoke-direct {v8, p0, p1}, Lapp/vkcat/next/ui/ChatFoldersMenuLambda;-><init>(Lapp/vkcat/next/ui/LiveChatsPage;Lapp/vkcat/next/domain/service/VkConversation;)V
-    const-string v9, "\u041f\u0430\u043f\u043a\u0438 \u0434\u0438\u0430\u043b\u043e\u0433\u0430"
+    const-string v9, "\\u041f\\u0430\\u043f\\u043a\\u0438 \\u0434\\u0438\\u0430\\u043b\\u043e\\u0433\\u0430"
     invoke-direct {v6, v7, v9, v8}, Lapp/vkcat/next/ui/ChatDialogMenuItem;-><init>(Lapp/vkcat/next/domain/chats/ChatDialogAction;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
-    invoke-interface {v0, v6}, Ljava/util/Collection;->add(Ljava/lang/Object;)Z
+    invoke-interface {v5, v6}, Ljava/util/Collection;->add(Ljava/lang/Object;)Z
 
 """
+    text = text.replace(marker, marker.split("\n",1)[0] + "\n" + item + marker.split("\n",1)[1], 1)
     page.write_text(text.replace(marker, item + marker, 1), encoding="utf-8")
 
 lambda_path = base / "ui/ChatFoldersMenuLambda.smali"
