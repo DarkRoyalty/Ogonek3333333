@@ -20,6 +20,7 @@ on:
       - "scripts/validate_auth_store_diagnostics.py"
       - "scripts/patch_akane_compatible_storage.py"
       - "scripts/validate_akane_compatible_storage.py"
+      - "scripts/validate_yagodka_auth_lifecycle.py"
       - "scripts/tests/test_akane_compatible_storage_patch.py"
       - "scripts/tests/test_chat_folders_menu_patch.py"
       - "scripts/validate_chat_voice_studio.py"
@@ -250,6 +251,7 @@ jobs:
           python scripts/patch_auth_store_diagnostics.py work/decoded
           python scripts/patch_akane_compatible_storage.py work/decoded
           python scripts/validate_akane_compatible_storage.py work/decoded | tee work/report/akane-storage-validation.txt
+          python scripts/validate_yagodka_auth_lifecycle.py work/decoded | tee work/report/auth-lifecycle-validation.txt
           python scripts/validate_auth_store_diagnostics.py work/decoded | tee work/report/auth-store-diagnostics-validation.txt
           python scripts/patch_chat_voice_recording.py work/decoded
           python scripts/patch_chat_voice_studio.py work/decoded
