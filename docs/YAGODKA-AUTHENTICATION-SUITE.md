@@ -68,6 +68,7 @@ These findings come from reconstructed JADX/Smali output, not original editable 
 
 ### Phase 2 — flow reliability
 - [ ] Verify full PKCE/state lifecycle and callback replay rejection end-to-end.\n- [x] Add a strict callback parser: exact redirect, one matching state, bounded code/device fields, duplicate security-parameter rejection, ignored unknown provider metadata, and rejection of token-shaped callback payloads.
+- [x] Add a static CI contract audit for the existing account coordinator, VK ID browser hand-off, callback bridge, exchange, abort wiring, and exact Keystore alias continuity.
 - [ ] Verify timeout, cancellation, process recreation, and duplicate-tap handling.
 - [ ] Verify exchange failure mapping and safe retry semantics.
 - [ ] Verify account commit is atomic and does not replace a valid session on failed login.
@@ -81,7 +82,7 @@ These findings come from reconstructed JADX/Smali output, not original editable 
 - [ ] Verify legacy migration and rollback without destructive fallback.
 
 ### Phase 4 — build and device acceptance
-- [x] Add callback-parser patcher and tests to the existing signed APK workflow.\n- [ ] Confirm the updated validator and saved-account fallback tests pass in CI.
+- [x] Add callback-parser patcher and tests to the existing signed APK workflow.\n- [ ] Confirm the updated validator, saved-account fallback, and full auth lifecycle contract audit pass in CI.
 - [ ] Build with the existing release signing identity.
 - [ ] Verify package, callback, manifest, APK signature, and ZIP integrity.
 - [ ] Test on a device: fresh sign-in, callback return, restore, add/switch account, cancellation, expiry, offline, and storage failure.
