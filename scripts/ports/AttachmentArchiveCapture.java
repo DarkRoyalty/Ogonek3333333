@@ -28,7 +28,9 @@ public final class AttachmentArchiveCapture {
                 || messages == null || messages.isEmpty()) return;
         final Context app = context.getApplicationContext();
         final String account = accountKey;
-        final ArrayList<?> snapshot = new ArrayList<Object>(messages);
+        final int boundedCount = Math.min(messages.size(), 100);
+        final ArrayList<Object> snapshot = new ArrayList<>(boundedCount);
+        for (int i = 0; i < boundedCount; i++) snapshot.add(messages.get(i));
         try {
             WORKER.execute(() -> captureWorker(app, account, snapshot));
         } catch (RuntimeException ignored) {
