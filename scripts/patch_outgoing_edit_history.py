@@ -115,7 +115,7 @@ def patch(decoded: Path) -> None:
     new_desc = "(Lapp/vkcat/next/ui/LiveConversationPage;Lkotlin/jvm/functions/Function1;Lapp/vkcat/next/domain/service/VkMessage;Ljava/lang/String;Lapp/vkcat/next/domain/history/HistoryTicket;Lapp/vkcat/next/network/MessageEditResult;)Lkotlin/Unit;"
 
     lambda_bridge = re.search(
-        r"->([A-Za-z_$][A-Za-z0-9_$-]*)\\(Lapp/vkcat/next/ui/LiveConversationPage;Lkotlin/jvm/functions/Function1;Lapp/vkcat/next/network/MessageEditResult;\\)Lkotlin/Unit;",
+        r"->([A-Za-z_$][A-Za-z0-9_$-]*)\(Lapp/vkcat/next/ui/LiveConversationPage;Lkotlin/jvm/functions/Function1;Lapp/vkcat/next/network/MessageEditResult;\)Lkotlin/Unit;",
         lam,
     )
     if not lambda_bridge:
@@ -128,7 +128,7 @@ def patch(decoded: Path) -> None:
     bridge_end = ui.find(".end method", bridge_start) + len(".end method")
     bridge_block = ui[bridge_start:bridge_end]
     callback_target = re.search(
-        r"->([A-Za-z_$][A-Za-z0-9_$-]*)\\(Lapp/vkcat/next/ui/LiveConversationPage;Lkotlin/jvm/functions/Function1;Lapp/vkcat/next/network/MessageEditResult;\\)Lkotlin/Unit;",
+        r"->([A-Za-z_$][A-Za-z0-9_$-]*)\(Lapp/vkcat/next/ui/LiveConversationPage;Lkotlin/jvm/functions/Function1;Lapp/vkcat/next/network/MessageEditResult;\)Lkotlin/Unit;",
         bridge_block,
     )
     if not callback_target:
