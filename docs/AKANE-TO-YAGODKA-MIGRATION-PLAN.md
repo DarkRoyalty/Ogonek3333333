@@ -51,7 +51,7 @@ This is a staged replacement of the client foundation, not a blind APK/DEX trans
 - [x] Record package/signing/VK ID constraints.
 - [x] Inspect YAGODKA authentication and storage reconstruction.
 - [x] Map the supplied Akane session-storage classes at the behavioral level.
-- [ ] Inventory every Akane Activity, Service, Receiver, Provider, manifest permission, database, preference namespace, network client, and feature entry point from the full decoded archive.
+- [x] Obtain and fully extract the complete Akane decoded archive; confirm the archive reader reached EOF without a read/CRC error. Inventory every Activity, Service, Receiver, Provider, manifest permission, database, preference namespace, network client, and feature entry point from the full decoded archive (detailed component inventory remains in progress).
 - [ ] Record dependencies and native libraries, including versions and license notices.
 - [ ] Produce a screen/feature matrix with current YAGODKA coverage and testability.
 
@@ -124,4 +124,12 @@ These are the YAGODKA host components, not an Akane component inventory. They mu
 
 The owner explicitly confirmed they hold the necessary transfer rights and authorized full Akane VK migration into YAGODKA NEXT. The migration scope is therefore the whole compatible client foundation and feature set, with YAGODKA identity/data constraints and Voice Studio retention above.
 
-Operational source-access limitation: the Akane audit repo currently exposes a 276 MB RAR only as a GitHub Release binary plus a selected text export. The connected GitHub source reader can read repository text and metadata but cannot fetch binary release assets. The complete decoded tree must be made available as repository files or a source archive attached/materialized in the working environment before individual source files can be ported and built. This is an input-access limitation, not a request for renewed permission.
+Source-access update — 2027-01-02: the complete RAR was downloaded from the authorized GitHub Actions artifact and its bytes matched the previously recorded SHA-256. The archive was then extracted in resumable passes, preserving the 19,947 files already present and skipping them when their extracted sizes matched. The extraction completed at end-of-archive with no libarchive read error.
+
+Verified decoded-tree inventory:
+- 232,983 regular files; 11,559 directories; 214,972 Smali files; no Java or Kotlin source files.
+- Top-level decoded APK structure: AndroidManifest.xml, assets, original, res, smali, and smali_classes2 through smali_classes22.
+- The archive is a decoded APK/Smali tree, not an original Gradle source project. A source-level migration therefore requires reconstruction/adaptation of selected behavior into YAGODKA's maintainable modules; bulk copying all DEX/Smali is not a safe replacement for the host app.
+- Source access is no longer blocked. The next concrete step is to finish the Akane manifest/component/dependency inventory, then select and port feature slices with YAGODKA-owned APIs and tests.
+
+The full archive is retained in the working environment for analysis. Do not add the entire decoded tree to the shipping repository: it includes large bundled SDK/resource trees and would obscure the actual source migration. Third-party license/notice inventory remains required.
