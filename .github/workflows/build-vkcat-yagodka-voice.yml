@@ -14,6 +14,8 @@ on:
       - "scripts/tests/test_yagodka_vk_id_callback.py"
       - "scripts/patch_hosted_vk_id_callback_validator.py"
       - "scripts/tests/test_hosted_vk_id_callback_validator_patch.py"
+      - "scripts/patch_yagodka_auth_presentation.py"
+      - "scripts/tests/test_yagodka_auth_presentation.py"
       - "scripts/patch_auth_store_diagnostics.py"
       - "scripts/validate_auth_store_diagnostics.py"
       - "scripts/patch_akane_compatible_storage.py"
@@ -222,9 +224,11 @@ jobs:
           python scripts/migrate_android_package_identity.py work/decoded
           python -m unittest discover -s scripts/tests -p "test_yagodka_vk_id_callback.py" -v
           python -m unittest discover -s scripts/tests -p "test_hosted_vk_id_callback_validator_patch.py" -v
+          python -m unittest discover -s scripts/tests -p "test_yagodka_auth_presentation.py" -v
           python -m unittest discover -s scripts/tests -p "test_akane_compatible_storage_patch.py" -v
           python scripts/patch_yagodka_vk_id_callback.py work/decoded --expected-client-id 2274003
           python scripts/patch_hosted_vk_id_callback_validator.py work/decoded
+          python scripts/patch_yagodka_auth_presentation.py work/decoded
           mkdir -p work/decoded/assets/licenses
           cp voice-studio-native/third_party/WEBRTC-APM-LICENSE.txt work/decoded/assets/licenses/WEBRTC-APM-LICENSE.txt
           cp voice-studio-native/third_party/WEBRTC-APM-NOTICE.md work/decoded/assets/licenses/WEBRTC-APM-NOTICE.md
