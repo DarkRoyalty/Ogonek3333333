@@ -72,7 +72,7 @@ No such code change is made by this document.
 
 ## Diagnostic patch safety note
 
-The existing `scripts/patch_auth_store_diagnostics.py` is not suitable for the minimal diagnostic policy above: it passes caught `Throwable` objects to Android `Log.e`, which can emit exception messages and stack traces. Do not run that script for this recovery. If diagnostic instrumentation is later authorized, it must be revised to log only fixed categories and exception class names, with no Throwable logging, messages, stack traces, aliases, paths, or account data.
+The current `scripts/patch_auth_store_diagnostics.py` and `scripts/validate_auth_store_diagnostics.py` implement the minimal diagnostic policy: the helper receives a `Throwable` only to extract its exception class simple name, then logs that class with a fixed stage tag using two-string `Log.i`. The validator rejects `Log.e` calls with a Throwable, exception-message access, and stack-trace printing. File probes log only fixed labels and byte lengths; they do not log file paths, aliases, account identifiers, ciphertext, credentials, or tokens. Keep this validator in CI and do not weaken the logging contract.
 
 ## Current status
 
