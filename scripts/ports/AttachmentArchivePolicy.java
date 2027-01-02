@@ -29,6 +29,10 @@ public final class AttachmentArchivePolicy {
         return size >= 0 && size <= MAX_FILE_BYTES;
     }
 
+    public static boolean validDeclaredSize(long size) {
+        return size == -1 || validSize(size);
+    }
+
     public static boolean allowedDownloadUrl(String value) {
         if (value == null || value.length() == 0 || value.length() > 8192) return false;
         try {
