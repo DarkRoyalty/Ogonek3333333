@@ -50,7 +50,9 @@ public final class AttachmentArchiveStore extends SQLiteOpenHelper {
         if (context == null || stableAccountKey == null || stableAccountKey.trim().isEmpty()) {
             throw new IllegalArgumentException("A stable account key is required");
         }
-        return new AttachmentArchiveStore(context.getApplicationContext(), sha256(stableAccountKey));
+        AttachmentArchiveStore store = new AttachmentArchiveStore(context.getApplicationContext(), sha256(stableAccountKey));
+        store.cleanupOrphans();
+        return store;
     }
 
     @Override public void onCreate(SQLiteDatabase db) {
@@ -85,6 +87,30 @@ public final class AttachmentArchiveStore extends SQLiteOpenHelper {
                 + oldVersion + " -> " + newVersion);
     }
 
+    /** Removes crash leftovers without touching recent in-flight temporary files. */
+    private void cleanupOrphans() throws IOException {
+        synchronized (IO_LOCK) {
+            SQLiteDatabase db = getWritableDatabase();
+            File[] blobs = blobsDir.listFiles();
+            if (blobs != null) {
+                for (File blob : blobs) {
+                    String name = blob.getName();
+                    if (!blob.isFile() || !name.matches("[0-9a-f]{64}\\.blob")) continue;
+                    String hash = name.substring(0, 64);
+                    Cursor refs = db.rawQuery("SELECT COUNT(*) FROM " + TABLE + " WHERE sha256=?", new String[]{hash});
+                    boolean unused;
+                    try { refs.moveToFirst(); unused = refs.getLong(0) == 0; }
+                    finally { refs.close(); }
+                    if (unused) blob.delete();
+                }
+            }
+            File[] parts = tempDir.listFiles();
+            long staleBefore = System.currentTimeMillis() - 24L * 60L * 60L * 1000L;
+            if (parts != null) for (File part : parts) {
+                if (part.isFile() && part.lastModified() > 0 && part.lastModified() < staleBefore) part.delete();
+            }
+        }
+    }
     /** Inserts or refreshes metadata without downgrading an already saved blob. */
     public boolean putMetadata(AttachmentArchiveRecord record) {
         if (record == null) return false;
@@ -210,8 +236,9 @@ public final class AttachmentArchiveStore extends SQLiteOpenHelper {
         } finally { cursor.close(); }
         if (hash == null || !hash.matches("[0-9a-f]{64}")) return null;
         File blob = new File(blobsDir, hash + ".blob");
-        if (!blob.isFile() || blob.length() <= 0 || blob.length() > AttachmentArchivePolicy.MAX_FILE_BYTES) {
-            throw new IOException("Saved attachment blob is missing or invalid");
+        if (!blob.isFile() || blob.length() <= 0 || blob.length() > AttachmentArchivePolicy.MAX_FILE_BYTES
+                || !hashFile(blob).equals(hash)) {
+            throw new IOException("Saved attachment blob is missing, corrupt, or invalid");
         }
         return new BufferedInputStream(new FileInputStream(blob));
     }
