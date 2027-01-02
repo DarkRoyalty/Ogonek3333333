@@ -68,7 +68,7 @@ These findings come from reconstructed JADX/Smali output, not original editable 
 
 ### Phase 2 — flow reliability
 - [ ] Verify full PKCE/state lifecycle and callback replay rejection end-to-end.\n- [x] Add a strict callback parser: exact redirect, one matching state, bounded code/device fields, duplicate security-parameter rejection, ignored unknown provider metadata, and rejection of token-shaped callback payloads.
-- [x] Add a static CI contract audit for the existing account coordinator, VK ID browser hand-off, callback bridge, exchange, abort wiring, and exact Keystore alias continuity.
+- [x] Add a static CI contract audit for the existing account coordinator, VK ID browser hand-off, callback bridge, PKCE S256 challenge/verifier, authorization-code exchange, abort wiring, and exact Keystore alias continuity.
 - [ ] Verify timeout, cancellation, process recreation, and duplicate-tap handling.
 - [ ] Verify exchange failure mapping and safe retry semantics.
 - [ ] Verify account commit is atomic and does not replace a valid session on failed login.
