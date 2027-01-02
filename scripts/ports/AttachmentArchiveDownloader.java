@@ -6,6 +6,10 @@ import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URL;
 import java.util.Locale;
+import android.content.Context;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Downloads only explicit VK/CDN attachment URLs. Redirects are manual and
@@ -18,7 +22,39 @@ public final class AttachmentArchiveDownloader {
     private static final int MAX_REDIRECTS = 5;
     private static final int MAX_ATTEMPTS = 3;
 
+    private static final ThreadPoolExecutor DOWNLOADS = new ThreadPoolExecutor(
+            2, 2, 30L, TimeUnit.SECONDS, new ArrayBlockingQueue<Runnable>(64),
+            r -> {
+                Thread t = new Thread(r, "Yagodka-AttachmentDownload");
+                t.setDaemon(true);
+                return t;
+            }, new ThreadPoolExecutor.DiscardPolicy());
+
     private AttachmentArchiveDownloader() {}
+
+    /** Bounded background queue; the signed URL remains in memory only. */
+    public static void enqueue(Context context, String accountKey,
+            AttachmentArchiveRecord record, String url) {
+        if (context == null || accountKey == null || record == null || url == null
+                || !AttachmentArchivePolicy.allowedDownloadUrl(url)) return;
+        final Context app = context.getApplicationContext();
+        final String account = accountKey;
+        final AttachmentArchiveRecord item = record;
+        final String ephemeralUrl = url;
+        DOWNLOADS.execute(() -> {
+            AttachmentArchiveStore store = null;
+            try {
+                store = AttachmentArchiveStore.open(app, account);
+                download(store, item, ephemeralUrl);
+            } catch (Exception ignored) {
+                // Metadata remains available; a later observation can retry.
+            } finally {
+                if (store != null) {
+                    try { store.close(); } catch (Exception ignored) {}
+                }
+            }
+        });
+    }
 
     public static boolean download(AttachmentArchiveStore store,
             AttachmentArchiveRecord record, String initialUrl) {
