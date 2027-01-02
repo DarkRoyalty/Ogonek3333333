@@ -122,9 +122,11 @@ def patch_manifest(manifest: Path, expected_client_id: str) -> bool:
         else:
             representation = "malformed-or-unsupported"
 
+        safe_identifier = value if re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]{0,63}", value) else "<non-identifier>"
         raise ValueError(
             "VK ID metadata representation is " + representation + " (" +
             describe_metadata_source(manifest.parent, value) +
+            ", literal_identifier=" + safe_identifier +
             ") and does not match the configured YAGODKA app ID; refusing to rewrite callback."
         )
     opening = set_attr(opening, "enabled", "true")
