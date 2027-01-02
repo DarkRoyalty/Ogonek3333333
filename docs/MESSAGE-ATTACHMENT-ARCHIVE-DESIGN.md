@@ -1,6 +1,6 @@
 # YAGODKA message attachment archive
 
-Status: implementation in progress; opt-in incoming-attachment capture, per-account SQLite/blob storage, MIME hints, settings toggle, archive browser, verified offline opening, deletion, single and bounded multi-select share-sheet export, pagination, and configurable retention are implemented in source. APK/DEX validation is pending CI.
+Status: implementation in progress; opt-in incoming/outgoing attachment capture, per-account SQLite/blob storage, MIME hints, settings toggle, archive browser, verified offline opening, deletion, single and bounded multi-select share-sheet export, pagination, and configurable retention are implemented in source. APK/DEX validation is pending CI.
 
 ## Goals
 
@@ -74,7 +74,7 @@ This is safer than forcing an unrelated attachment feature into the current text
 
 - Add an explicit saveAttachments setting separate from saveEdits and saveDeleted.
 - Reuse the current account-active, history-ready, storage-healthy and generation-ticket gates.
-- Current automatic capture is incoming-only. Outgoing capture requires a separate explicit setting and is not enabled by this implementation.
+- Current automatic capture includes incoming and outgoing messages once the account-level attachment archive switch is enabled; no separate outgoing toggle is needed.
 - Respect retention settings and delete expired blobs only after no retained record references them.
 - Deleting an account or clearing its archive removes only that account's database and blobs.
 - Do not log filenames, URLs, message IDs, peer IDs, message content, tokens, or downloaded bytes.
@@ -89,7 +89,7 @@ This is safer than forcing an unrelated attachment feature into the current text
 - Implemented: pagination through the archive in deterministic pages of 300 entries.
 - Implemented: per-account retention selection (no expiry, 30, 90, 180, or 365 days); expired metadata and unreferenced blobs are pruned on selection.
 - Not yet implemented: direct per-item retry from the archive browser.
-- Retry limitation: raw signed URLs are intentionally not persisted. A later observation of the message can supply a fresh URL and automatically enqueue another attempt. A true manual retry must first refresh the message through the existing VK message lookup flow and re-enter the collector; do not add a button that simply reuses an expired URL.
+- Retry limitation: raw signed URLs are intentionally not persisted. A later observation of the message can supply a fresh URL and automatically enqueue another attempt. The existing `messages.getByConversationMessageId` transport currently parses the response down to a `HistoryMessageTarget` and discards attachment fields; a true manual retry must extend this parser to a bounded typed attachment snapshot (or equivalent) and route it through the same collector. The API method itself already exists, so do not add a duplicate VK method or a button that simply reuses an expired URL.
 - Never display a misleading restored status for a file that was not saved locally.
 
 ## Test matrix
