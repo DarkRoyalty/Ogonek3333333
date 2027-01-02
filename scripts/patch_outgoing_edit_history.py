@@ -20,6 +20,32 @@ def replace_once(text: str, old: str, new: str, label: str) -> str:
     return text.replace(old, new, 1)
 
 
+def find_edit_method(source: str) -> tuple[int, int, str]:
+    """Find the method by its stable edit-service call, not Kotlin's lambda ordinal."""
+    matches = []
+    pos = 0
+    while True:
+        start = source.find(".method ", pos)
+        if start < 0:
+            break
+        end_marker = source.find(".end method", start)
+        if end_marker < 0:
+            raise RuntimeError("unterminated Smali method while locating edit action")
+        end = end_marker + len(".end method")
+        block = source[start:end]
+        header = block.splitlines()[0]
+        if (
+            "MessageEditService;->save(" in block
+            and "LiveConversationPage$ExternalSyntheticLambda107;" in block
+            and "MessageEditTarget;" in header
+            and "Function1;" in header
+        ):
+            matches.append((start, end, block))
+        pos = end
+    if len(matches) != 1:
+        raise RuntimeError(f"outgoing edit action method: expected one structural match, found {len(matches)}")
+    return matches[0]
+
 def patch(decoded: Path) -> None:
     ui_path = decoded / "smali_classes2/app/vkcat/next/ui/LiveConversationPage.smali"
     lambda_path = decoded / "smali_classes2/app/vkcat/next/ui/LiveConversationPage$$ExternalSyntheticLambda107.smali"
@@ -51,9 +77,7 @@ def patch(decoded: Path) -> None:
     # Capture the generation ticket before starting the asynchronous edit.
     # Capture the actual row selected from the current conversation (v1), not
     # the stale row passed into the edit dialog (p2).
-    edit_start = ui.index(".method private static final messageMenu$lambda$251$lambda$241(")
-    edit_end = ui.index(".end method", edit_start) + len(".end method")
-    edit_method = ui[edit_start:edit_end]
+    edit_start, edit_end, edit_method = find_edit_method(ui)
     edit_method = replace_once(
         edit_method,
         "    .locals 3\n",
