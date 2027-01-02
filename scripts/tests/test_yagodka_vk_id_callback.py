@@ -49,6 +49,10 @@ class CallbackPatchTests(unittest.TestCase):
         result = self.run_patch(MANIFEST.replace('android:value="2274003"', 'android:value="vk2274003"'))
         self.assertIn('android:scheme="vk2274003"', result)
 
+    def test_accepts_full_redirect_uri_metadata(self):
+        result = self.run_patch(MANIFEST.replace('android:value="2274003"', 'android:value="vk2274003://vk.ru/blank.html"'))
+        self.assertIn('android:scheme="vk2274003"', result)
+
     def test_rejects_mismatched_metadata(self):
         with self.assertRaisesRegex(ValueError, "does not match"):
             self.run_patch(MANIFEST.replace('android:value="2274003"', 'android:value="54994063"'))
