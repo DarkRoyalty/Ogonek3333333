@@ -18,6 +18,11 @@ public final class AttachmentArchivePolicySelfTest {
         check(!AttachmentArchivePolicy.allowedSourceHost("example.org"), "foreign source host rejected");
         check(AttachmentArchivePolicy.MAX_MESSAGE_BYTES == 128L * 1024L * 1024L, "per-message quota is bounded");
         check(AttachmentArchivePolicy.MAX_ACCOUNT_BYTES == 512L * 1024L * 1024L, "per-account quota is bounded");
+        check("image/jpeg".equals(AttachmentArchivePolicy.inferMimeType("photo", null, null)), "photo MIME inferred");
+        check("video/mp4".equals(AttachmentArchivePolicy.inferMimeType("doc", ".mp4", null)), "document extension MIME inferred");
+        check("audio/ogg".equals(AttachmentArchivePolicy.inferMimeType("audio_message", null, null)), "voice attachment MIME inferred");
+        check("image/webp".equals(AttachmentArchivePolicy.inferMimeType("doc", null, "https://sun1.userapi.com/image.webp?token=redacted")), "URL path MIME inferred");
+        check(AttachmentArchivePolicy.inferMimeType("unknown", null, null) == null, "unknown MIME remains unspecified");
         check(AttachmentArchivePolicy.validSize(AttachmentArchivePolicy.MAX_FILE_BYTES), "limit accepted");
         check(!AttachmentArchivePolicy.validSize(AttachmentArchivePolicy.MAX_FILE_BYTES + 1), "over-limit rejected");
         check(AttachmentArchivePolicy.validDeclaredSize(-1), "unknown declared size accepted");
