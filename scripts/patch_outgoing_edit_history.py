@@ -172,10 +172,14 @@ def patch(decoded: Path) -> None:
     invoke-static {v0, p4, p2, p3}, Lapp/vkcat/next/network/LiveReceivedHistoryKt;->recordOutgoingEdit(Lapp/vkcat/next/network/LiveReceivedHistory;Lapp/vkcat/next/domain/history/HistoryTicket;Lapp/vkcat/next/domain/service/VkMessage;Ljava/lang/String;)Z
 
 """
-    saved_anchor = "    .line 1659"
-    if callback.count(saved_anchor) != 1:
-        raise RuntimeError(f"successful edit history hook: expected one Saved branch anchor, found {callback.count(saved_anchor)}")
-    callback = callback.replace(saved_anchor, hook + saved_anchor, 1)
+    saved_branch = re.search(
+        r"(sget-object \\w+, Lapp/vkcat/next/network/MessageEditResult\\$Saved;->INSTANCE:Lapp/vkcat/next/network/MessageEditResult\\$Saved;.*?if-eqz \\w+, :[A-Za-z0-9_]+\\n)(?:\\s*\\.line \\d+\\n)?(\\s*iget-object \\w+, p0, Lapp/vkcat/next/ui/LiveConversationPage;->live:Lapp/vkcat/next/network/LiveMessagesController;)",
+        callback,
+        re.S,
+    )
+    if not saved_branch:
+        raise RuntimeError("successful edit history hook: Saved branch structure not found")
+    callback = callback[:saved_branch.start(2)] + hook + callback[saved_branch.start(2):]
     ui = ui[:cb_start] + callback + ui[cb_end:]
 
     # Extend the synthetic lambda object to carry the old row, submitted text,
@@ -232,24 +236,21 @@ def patch(decoded: Path) -> None:
 """,
         "lambda invoke locals",
     )
-    lam = replace_once(
-        lam,
-        """    check-cast p1, Lapp/vkcat/next/network/MessageEditResult;
+    old_forward = """    check-cast p1, Lapp/vkcat/next/network/MessageEditResult;
 
-    invoke-static {v0, v1, p1}, Lapp/vkcat/next/ui/LiveConversationPage;->$r8$lambda$7qFQp0HFnsulGcL6yn9x8G10gcg(Lapp/vkcat/next/ui/LiveConversationPage;Lkotlin/jvm/functions/Function1;Lapp/vkcat/next/network/MessageEditResult;)Lkotlin/Unit;
-""",
-        """    iget-object v2, p0, Lapp/vkcat/next/ui/LiveConversationPage$$ExternalSyntheticLambda107;->f$2:Lapp/vkcat/next/domain/service/VkMessage;
+    invoke-static {v0, v1, p1}, Lapp/vkcat/next/ui/LiveConversationPage;->""" + bridge_name + """(Lapp/vkcat/next/ui/LiveConversationPage;Lkotlin/jvm/functions/Function1;Lapp/vkcat/next/network/MessageEditResult;)Lkotlin/Unit;
+"""
+    new_forward = """    iget-object v2, p0, Lapp/vkcat/next/ui/LiveConversationPage$ExternalSyntheticLambda107;->f$2:Lapp/vkcat/next/domain/service/VkMessage;
 
-    iget-object v3, p0, Lapp/vkcat/next/ui/LiveConversationPage$$ExternalSyntheticLambda107;->f$3:Ljava/lang/String;
+    iget-object v3, p0, Lapp/vkcat/next/ui/LiveConversationPage$ExternalSyntheticLambda107;->f$3:Ljava/lang/String;
 
-    iget-object v4, p0, Lapp/vkcat/next/ui/LiveConversationPage$$ExternalSyntheticLambda107;->f$4:Lapp/vkcat/next/domain/history/HistoryTicket;
+    iget-object v4, p0, Lapp/vkcat/next/ui/LiveConversationPage$ExternalSyntheticLambda107;->f$4:Lapp/vkcat/next/domain/history/HistoryTicket;
 
     check-cast p1, Lapp/vkcat/next/network/MessageEditResult;
 
-    invoke-static {v0, v1, v2, v3, v4, p1}, Lapp/vkcat/next/ui/LiveConversationPage;->$r8$lambda$7qFQp0HFnsulGcL6yn9x8G10gcg(Lapp/vkcat/next/ui/LiveConversationPage;Lkotlin/jvm/functions/Function1;Lapp/vkcat/next/domain/service/VkMessage;Ljava/lang/String;Lapp/vkcat/next/domain/history/HistoryTicket;Lapp/vkcat/next/network/MessageEditResult;)Lkotlin/Unit;
-""",
-        "lambda invoke forwarding",
-    )
+    invoke-static {v0, v1, v2, v3, v4, p1}, Lapp/vkcat/next/ui/LiveConversationPage;->""" + bridge_name + """(Lapp/vkcat/next/ui/LiveConversationPage;Lkotlin/jvm/functions/Function1;Lapp/vkcat/next/domain/service/VkMessage;Ljava/lang/String;Lapp/vkcat/next/domain/history/HistoryTicket;Lapp/vkcat/next/network/MessageEditResult;)Lkotlin/Unit;
+"""
+    lam = replace_once(lam, old_forward, new_forward, "lambda invoke forwarding")
 
     helper = r"""
 .method public static final recordOutgoingEdit(Lapp/vkcat/next/network/LiveReceivedHistory;Lapp/vkcat/next/domain/history/HistoryTicket;Lapp/vkcat/next/domain/service/VkMessage;Ljava/lang/String;)Z
