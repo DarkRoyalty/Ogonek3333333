@@ -35,6 +35,31 @@ def set_attr(tag: str, name: str, value: str) -> str:
     return tag[:-1] + f' {A}{name}="{value}">'
 
 
+def describe_metadata_source(decoded_dir: Path, value: str) -> str:
+    """Describe metadata provenance without printing the metadata value."""
+    if value.startswith("@string/"):
+        return "source=string-resource:" + value.split("/", 1)[1]
+    if value.startswith("@"):
+        return "source=android-resource-reference"
+    import xml.etree.ElementTree as ET
+    matches: list[str] = []
+    for resource_file in (decoded_dir / "res").glob("values*/*.xml"):
+        try:
+            root = ET.parse(resource_file).getroot()
+        except (OSError, ET.ParseError):
+            continue
+        for item in root:
+            if item.tag in {"string", "item"} and (item.text or "").strip() == value:
+                name = item.attrib.get("name")
+                if name:
+                    matches.append(name)
+    if matches:
+        return "source=literal-also-defined-in-resources:" + ",".join(sorted(set(matches))[:5])
+    if re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]*", value):
+        return "source=literal-identifier-not-found-in-string-resources"
+    return "source=literal-non-identifier"
+
+
 def patch_manifest(manifest: Path, expected_client_id: str) -> bool:
     if not re.fullmatch(r"[0-9]{4,12}", expected_client_id):
         raise ValueError("Expected VK app ID must be numeric.")
@@ -98,8 +123,9 @@ def patch_manifest(manifest: Path, expected_client_id: str) -> bool:
             representation = "malformed-or-unsupported"
 
         raise ValueError(
-            "VK ID metadata representation is " + representation +
-            " and does not match the configured YAGODKA app ID; refusing to rewrite callback."
+            "VK ID metadata representation is " + representation + " (" +
+            describe_metadata_source(manifest.parent, value) +
+            ") and does not match the configured YAGODKA app ID; refusing to rewrite callback."
         )
     opening = set_attr(opening, "enabled", "true")
     opening = set_attr(opening, "exported", "true")
