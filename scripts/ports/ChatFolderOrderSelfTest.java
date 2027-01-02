@@ -24,6 +24,16 @@ public final class ChatFolderOrderSelfTest {
                 ChatFolderOrder.merge(Arrays.asList("A", "A", null, "  ", "B"),
                         Arrays.asList("B", "A")),
                 "nulls, blanks and duplicates are removed");
+        ChatFolderOrderState state = new ChatFolderOrderState();
+        expect(Arrays.asList("A", "B", "C"), state.serverLoaded(Arrays.asList("A", "B", "C")),
+                "initial server order");
+        if (!state.move(2, 0) || !state.isDirty()) throw new AssertionError("move marks state dirty");
+        List<String> request = state.beginCommit();
+        expect(Arrays.asList("C", "A", "B"), request, "commit snapshot");
+        if (state.move(0, 1)) throw new AssertionError("moves are blocked during commit");
+        if (!state.commitFailed(request) || !state.isDirty()) throw new AssertionError("failed commit preserves local order");
+        List<String> retry = state.beginCommit();
+        if (!state.commitSucceeded(retry) || state.isDirty()) throw new AssertionError("successful commit confirms order");
         System.out.println("ChatFolderOrder JVM tests passed.");
     }
 }
