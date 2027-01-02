@@ -263,7 +263,7 @@ public final class AttachmentArchiveStore extends SQLiteOpenHelper {
 
     /** Bounded keyset-style page by stable offset; rows are ordered newest first. */
     public List<AttachmentArchiveRecord> listRecent(int requestedLimit, int requestedOffset) {
-        int limit = Math.max(1, Math.min(300, requestedLimit));
+        int limit = Math.max(1, Math.min(301, requestedLimit));
         int offset = Math.max(0, Math.min(100000, requestedOffset));
         ArrayList<AttachmentArchiveRecord> records = new ArrayList<>();
         Cursor cursor = getReadableDatabase().rawQuery(
