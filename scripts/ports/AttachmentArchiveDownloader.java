@@ -121,6 +121,9 @@ public final class AttachmentArchiveDownloader {
                     }
                     if (mime.length() > 127 || mime.indexOf('/') <= 0) mime = null;
                 }
+                if (mime == null || "application/octet-stream".equals(mime)) {
+                    mime = record.getMimeType();
+                }
                 AttachmentArchiveRecord withMime = copyWithMime(record, mime);
                 try (InputStream input = connection.getInputStream()) {
                     store.saveStream(withMime, input);
