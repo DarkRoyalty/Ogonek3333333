@@ -124,7 +124,7 @@ if r'const-string v7, "\u041f\u0430\u043f\u043a\u0438"' not in s:
     insertion = pinned.group(0) + f"""
 
     const/4 {index_reg}, 0x3
-    const-string {value_reg}, "\u041f\u0430\u043f\u043a\u0438"
+    const-string {value_reg}, "\\u041f\\u0430\\u043f\\u043a\\u0438"
     aput-object {value_reg}, {array_reg}, {index_reg}"""
     s = s[:pinned.start()] + insertion + s[pinned.end():]
 
@@ -132,7 +132,7 @@ if r'const-string v7, "\u041f\u0430\u043f\u043a\u0438"' not in s:
     # by the array register captured above and its size register.
     array_size = re.search(
         rf'''(?ms)^\s*const/4 (?P<size>v\d+), 0x3\s+'''
-        rf'''(?:\\.line \d+\s+)*new-array {re.escape(array_reg)}, (?P=size), \[Ljava/lang/String;\s*$''',
+        rf'''(?:\.line \d+\s+)*new-array {re.escape(array_reg)}, (?P=size), \[Ljava/lang/String;\s*$''',
         s,
     )
     if not array_size:
