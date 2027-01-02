@@ -35,7 +35,7 @@ public final class AttachmentArchiveRecord {
                 || peerId == 0 || messageId <= 0 || messageKind < 0
                 || attachmentIndex < 0 || attachmentIndex >= AttachmentArchivePolicy.MAX_ITEMS_PER_MESSAGE
                 || firstSeenMillis < 0 || state == null
-                || !AttachmentArchivePolicy.validSize(declaredBytes)
+                || !AttachmentArchivePolicy.validDeclaredSize(declaredBytes)
                 || storedBytes < 0 || storedBytes > AttachmentArchivePolicy.MAX_FILE_BYTES
                 || durationMillis < 0 || width < 0 || height < 0) {
             throw new IllegalArgumentException("Invalid attachment archive record");
@@ -49,8 +49,9 @@ public final class AttachmentArchiveRecord {
         this.attachmentIndex = attachmentIndex;
         this.type = cleanType;
         this.title = AttachmentArchivePolicy.cleanText(title, AttachmentArchivePolicy.MAX_TITLE_CHARS);
-        this.reference = AttachmentArchivePolicy.cleanText(reference, AttachmentArchivePolicy.MAX_REFERENCE_CHARS);
-        this.sourceHost = AttachmentArchivePolicy.cleanText(sourceHost, 253);
+        String safeReference = AttachmentArchivePolicy.cleanText(reference, AttachmentArchivePolicy.MAX_REFERENCE_CHARS);
+        this.reference = safeReference != null && safeReference.contains("://") ? null : safeReference;
+        this.sourceHost = sourceHost != null && sourceHost.matches("[A-Za-z0-9.-]{1,253}") ? sourceHost.toLowerCase(java.util.Locale.ROOT) : null;
         this.mimeType = AttachmentArchivePolicy.cleanText(mimeType, 127);
         this.declaredBytes = declaredBytes;
         this.durationMillis = durationMillis;
