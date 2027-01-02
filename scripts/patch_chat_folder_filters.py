@@ -116,6 +116,17 @@ if r'const-string v7, "\u041f\u0430\u043f\u043a\u0438"' not in s:
         s,
     )
     if not pinned:
+        # Emit a narrow structural diagnostic from the filter-strip class.
+        # This contains only Smali instructions, never runtime values/secrets.
+        diagnostic = [
+            line for line in s.splitlines()
+            if any(marker in line for marker in (
+                "new-array", "const-string", "const/4", "aput-object",
+                "ChatFilterStrip", ".method",
+            ))
+        ]
+        print("ChatFilterStrip array diagnostic (structural Smali only):")
+        print("\\n".join(diagnostic[:180]))
         raise SystemExit("ChatFilterStrip pinned tab array pattern not found")
     value_reg = pinned.group("value")
     index_reg = pinned.group("index")
