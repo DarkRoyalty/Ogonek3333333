@@ -117,14 +117,18 @@ public final class AttachmentArchiveStore extends SQLiteOpenHelper {
         synchronized (IO_LOCK) {
             SQLiteDatabase db = getWritableDatabase();
             ContentValues values = values(record);
-            Cursor cursor = db.query(TABLE, new String[]{"state","sha256","stored_bytes"},
+            Cursor cursor = db.query(TABLE, new String[]{"state","sha256","stored_bytes","first_seen_ms"},
                     "peer_id=? AND message_id=? AND message_kind=? AND attachment_index=?",
                     keys(record), null, null, null);
             try {
-                if (cursor.moveToFirst() && AttachmentArchiveRecord.State.SAVED.name().equals(cursor.getString(0))) {
-                    values.put("state", AttachmentArchiveRecord.State.SAVED.name());
-                    values.put("sha256", cursor.getString(1));
-                    values.put("stored_bytes", cursor.getLong(2));
+                if (cursor.moveToFirst()) {
+                    // Retention is measured from the first observation, not each later refresh.
+                    values.put("first_seen_ms", cursor.getLong(3));
+                    if (AttachmentArchiveRecord.State.SAVED.name().equals(cursor.getString(0))) {
+                        values.put("state", AttachmentArchiveRecord.State.SAVED.name());
+                        values.put("sha256", cursor.getString(1));
+                        values.put("stored_bytes", cursor.getLong(2));
+                    }
                 }
             } finally { cursor.close(); }
             return db.insertWithOnConflict(TABLE, null, values, SQLiteDatabase.CONFLICT_REPLACE) != -1;
