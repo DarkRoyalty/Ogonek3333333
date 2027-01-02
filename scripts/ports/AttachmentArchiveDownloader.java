@@ -69,6 +69,8 @@ public final class AttachmentArchiveDownloader {
     public static boolean download(AttachmentArchiveStore store,
             AttachmentArchiveRecord record, String initialUrl) {
         if (store == null || record == null || initialUrl == null) return false;
+        // A later observation may repeat the same signed URL; never download a verified-state row again.
+        if (store.isSaved(record.getLocalId())) return true;
         if (!AttachmentArchivePolicy.allowedDownloadUrl(initialUrl)) {
             store.updateState(record, AttachmentArchiveRecord.State.FAILED_PERMANENT);
             return false;
