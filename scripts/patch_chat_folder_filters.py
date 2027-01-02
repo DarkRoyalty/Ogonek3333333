@@ -124,7 +124,7 @@ if r'const-string v7, "\\u041f\\u0430\\u043f\\u043a\\u0438"' not in s:
     insertion = pinned.group(0) + f"""
 
     const/4 {index_reg}, 0x3
-    const-string {value_reg}, "\\\\u041f\\\\u0430\\\\u043f\\\\u043a\\\\u0438"
+    const-string {value_reg}, "\\u041f\\u0430\\u043f\\u043a\\u0438"
     aput-object {value_reg}, {array_reg}, {index_reg}"""
     s = s[:pinned.start()] + insertion + s[pinned.end():]
 
