@@ -1,0 +1,163 @@
+package app.vkcat.next.storage;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+import android.widget.Toast;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** Bounded, account-scoped browser for local attachment archive entries. */
+public final class AttachmentArchiveBrowser {
+    private static final ExecutorService IO = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "Yagodka-AttachmentBrowser");
+        t.setDaemon(true);
+        return t;
+    });
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final String AUTHORITY = "com.vknofeelings.app.attachmentarchive";
+
+    private AttachmentArchiveBrowser() {}
+
+    public static void show(Activity activity, String accountKey) {
+        if (activity == null || accountKey == null || accountKey.trim().isEmpty()) return;
+        AlertDialog loading = new AlertDialog.Builder(activity)
+                .setTitle("Архив вложений").setMessage("Загружаем локальный архив…")
+                .setNegativeButton("Закрыть", null).create();
+        loading.show();
+        final String account = accountKey;
+        IO.execute(() -> {
+            List<AttachmentArchiveRecord> records = new ArrayList<>();
+            long used = 0;
+            String error = null;
+            AttachmentArchiveStore store = null;
+            try {
+                store = AttachmentArchiveStore.open(activity.getApplicationContext(), account);
+                records = store.listRecent(300);
+                used = store.usedBytes();
+            } catch (Exception failure) {
+                error = "Не удалось прочитать локальный архив.";
+            } finally {
+                if (store != null) try { store.close(); } catch (Exception ignored) {}
+            }
+            final List<AttachmentArchiveRecord> snapshot = records;
+            final long usedBytes = used;
+            final String loadError = error;
+            MAIN.post(() -> {
+                if (activity.isFinishing() || activity.isDestroyed()) return;
+                if (loading.isShowing()) loading.dismiss();
+                if (loadError != null) {
+                    Toast.makeText(activity, loadError, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                showList(activity, account, snapshot, usedBytes);
+            });
+        });
+    }
+
+    private static void showList(Activity activity, String account,
+            List<AttachmentArchiveRecord> records, long usedBytes) {
+        if (records.isEmpty()) {
+            new AlertDialog.Builder(activity).setTitle("Архив вложений")
+                    .setMessage("Пока нет сохранённых вложений. Включите архивирование и откройте нужные диалоги, чтобы приложение получило метаданные и доступные ссылки.")
+                    .setPositiveButton("Закрыть", null).show();
+            return;
+        }
+        String[] labels = new String[records.size()];
+        for (int i = 0; i < records.size(); i++) labels[i] = label(records.get(i));
+        new AlertDialog.Builder(activity)
+                .setTitle("Архив вложений · " + records.size() + " записей · " + formatBytes(usedBytes))
+                .setItems(labels, (dialog, which) -> showItem(activity, account, records.get(which)))
+                .setNegativeButton("Закрыть", null)
+                .show();
+    }
+
+    private static void showItem(Activity activity, String account, AttachmentArchiveRecord record) {
+        boolean saved = record.getState() == AttachmentArchiveRecord.State.SAVED;
+        StringBuilder detail = new StringBuilder();
+        detail.append("Тип: ").append(record.getType()).append("\n");
+        if (record.getTitle() != null) detail.append("Название: ").append(record.getTitle()).append("\n");
+        detail.append("Состояние: ").append(stateLabel(record.getState())).append("\n");
+        if (record.getStoredBytes() > 0) detail.append("Размер локальной копии: ").append(formatBytes(record.getStoredBytes())).append("\n");
+        if (record.getDeclaredBytes() >= 0) detail.append("Размер по сообщению: ").append(formatBytes(record.getDeclaredBytes())).append("\n");
+        detail.append("\nЛокальные копии доступны без обращения к VK.");
+        AlertDialog.Builder builder = new AlertDialog.Builder(activity)
+                .setTitle(record.getTitle() == null ? "Вложение" : record.getTitle())
+                .setMessage(detail.toString())
+                .setNegativeButton("Назад", (d, w) -> show(activity, account));
+        if (saved) {
+            builder.setPositiveButton("Открыть", (d, w) -> open(activity, account, record));
+        }
+        builder.setNeutralButton("Удалить", (d, w) -> confirmDelete(activity, account, record));
+        builder.show();
+    }
+
+    private static void open(Activity activity, String account, AttachmentArchiveRecord record) {
+        try {
+            String accountHash = AttachmentArchiveStore.accountHash(account);
+            Uri uri = new Uri.Builder().scheme("content").authority(AUTHORITY)
+                    .appendPath(accountHash).appendPath(record.getLocalId()).build();
+            String mime = record.getMimeType();
+            if (mime == null || mime.trim().isEmpty()) mime = "application/octet-stream";
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setDataAndType(uri, mime);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            activity.startActivity(intent);
+        } catch (Exception failure) {
+            Toast.makeText(activity, "Не удалось открыть локальную копию. Возможно, нет приложения для этого формата.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private static void confirmDelete(Activity activity, String account, AttachmentArchiveRecord record) {
+        new AlertDialog.Builder(activity).setTitle("Удалить вложение?")
+                .setMessage("Локальная копия и её запись будут удалены с этого устройства.")
+                .setNegativeButton("Отмена", null)
+                .setPositiveButton("Удалить", (d, w) -> IO.execute(() -> {
+                    AttachmentArchiveStore store = null;
+                    boolean removed = false;
+                    try {
+                        store = AttachmentArchiveStore.open(activity.getApplicationContext(), account);
+                        removed = store.remove(record.getLocalId());
+                    } catch (Exception ignored) {
+                    } finally {
+                        if (store != null) try { store.close(); } catch (Exception ignored) {}
+                    }
+                    final boolean result = removed;
+                    MAIN.post(() -> {
+                        if (activity.isFinishing() || activity.isDestroyed()) return;
+                        Toast.makeText(activity, result ? "Вложение удалено" : "Не удалось удалить вложение", Toast.LENGTH_SHORT).show();
+                        show(activity, account);
+                    });
+                })).show();
+    }
+
+    private static String label(AttachmentArchiveRecord r) {
+        String name = r.getTitle() == null ? r.getType() : r.getTitle();
+        return name + " · " + stateLabel(r.getState())
+                + (r.getStoredBytes() > 0 ? " · " + formatBytes(r.getStoredBytes()) : "");
+    }
+
+    private static String stateLabel(AttachmentArchiveRecord.State state) {
+        switch (state) {
+            case SAVED: return "Сохранено";
+            case QUEUED: return "В очереди";
+            case DOWNLOADING: return "Загружается";
+            case REMOTE_UNAVAILABLE: return "Источник недоступен";
+            case UNSUPPORTED: return "Формат не поддерживается";
+            case FAILED_RETRYABLE: return "Ошибка, можно повторить";
+            case FAILED_PERMANENT: return "Ошибка";
+            default: return "Только метаданные";
+        }
+    }
+
+    private static String formatBytes(long bytes) {
+        if (bytes < 1024) return bytes + " Б";
+        if (bytes < 1024L * 1024L) return String.format(java.util.Locale.ROOT, "%.1f КиБ", bytes / 1024.0);
+        return String.format(java.util.Locale.ROOT, "%.1f МиБ", bytes / (1024.0 * 1024.0));
+    }
+}
