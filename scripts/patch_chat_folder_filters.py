@@ -222,24 +222,89 @@ listener.write_text(r""".class public final Lapp/vkcat/next/ui/ChatFoldersFilter
 
 # Route the new tab to the picker; normal filters clear folder selection.
 s = page.read_text(encoding="utf-8")
-old = """.method private static final filters$lambda$11(Lapp/vkcat/next/ui/LiveChatsPage;I)Lkotlin/Unit;
-    .locals 0
-
-    .line 125
-    iput p1, p0, Lapp/vkcat/next/ui/LiveChatsPage;->filterMode:I
-
-    invoke-direct {p0}, Lapp/vkcat/next/ui/LiveChatsPage;->update()V
-
-    sget-object p0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
-
-    return-object p0
-.end method"""
-new = """.method private static final filters$lambda$11(Lapp/vkcat/next/ui/LiveChatsPage;I)Lkotlin/Unit;
+# Kotlin compiler versions rename synthetic lambda methods. Locate the method
+# structurally by its filterMode assignment and update() call instead of its
+# unstable generated name or line number.
+import re
+lambda_pattern = re.compile(
+    r'(?ms)^\.method (?P<flags>[^\n]*?)\((?P<args>[^)]*)\)Lkotlin/Unit;\n'
+    r'(?P<body>.*?)^\.end method\s*
+if new not in s:
+    if old not in s: raise SystemExit("LiveChatsPage filter lambda marker not found")
+    s=s.replace(old,new,1)
+method = r"""
+.method public final applyFolderFilter(Ljava/lang/String;)V
     .locals 2
+    const-string v0, "folder"
+    invoke-static {p1, v0}, Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V
+    iget-object v0, p0, Lapp/vkcat/next/ui/LiveChatsPage;->host:Lapp/vkcat/next/ui/MainActivity;
+    invoke-static {v0, p1}, Lapp/vkcat/next/storage/ChatFolderStore;->setActiveFolder(Landroid/content/Context;Ljava/lang/String;)V
+    const/4 v0, 0x3
+    iput v0, p0, Lapp/vkcat/next/ui/LiveChatsPage;->filterMode:I
+    iget-object v0, p0, Lapp/vkcat/next/ui/LiveChatsPage;->projection:Lapp/vkcat/next/ui/LiveChatListProjection;
+    invoke-virtual {v0}, Lapp/vkcat/next/ui/LiveChatListProjection;->invalidate()V
+    invoke-direct {p0}, Lapp/vkcat/next/ui/LiveChatsPage;->update()V
+    return-void
+.end method
+"""
+if ".method public final applyFolderFilter(Ljava/lang/String;)V" not in s:
+    pos=s.find(".method private final update()V")
+    if pos<0: raise SystemExit("LiveChatsPage update method not found")
+    s=s[:pos]+method+"\n"+s[pos:]
+page.write_text(s, encoding="utf-8")
+
+# Projection applies folder membership before existing unread/pinned/search filters.
+s = projection.read_text(encoding="utf-8")
+marker = """    const/4 v15, 0x1
+
+    if-ne v10, v15, :cond_7"""
+insert = """    const/4 v15, 0x1
+
+    const/4 v14, 0x3
+    if-ne v10, v14, :folder_filter_done
+    invoke-virtual {v3}, Lapp/vkcat/next/domain/service/VkConversation;->getPeerId()J
+    move-result-wide v5
+    invoke-static {v5, v6}, Lapp/vkcat/next/storage/ChatFolderStore;->matchesActive(J)Z
+    move-result v14
+    if-nez v14, :folder_filter_done
+    goto :cond_6
+:folder_filter_done
+    if-ne v10, v15, :cond_7"""
+if "ChatFolderStore;->matchesActive(J)Z" not in s:
+    if marker not in s: raise SystemExit("Projection loop marker not found")
+    s=s.replace(marker,insert,1)
+# Force a new projection when the selected folder changes but filter index stays 3.
+invalidate = r"""
+.method public final invalidate()V
+    .locals 1
+    const/4 v0, -0x1
+    iput v0, p0, Lapp/vkcat/next/ui/LiveChatListProjection;->lastFilter:I
+    return-void
+.end method
+"""
+if ".method public final invalidate()V" not in s:
+    pos=s.find(".method public final project(")
+    if pos<0: raise SystemExit("Projection project method not found")
+    s=s[:pos]+invalidate+"\n"+s[pos:]
+projection.write_text(s, encoding="utf-8")
+
+print("Patched chat folder picker, active-folder filtering and projection invalidation")
+
+)
+lambda_match = None
+for candidate in lambda_pattern.finditer(s):
+    body = candidate.group("body")
+    if ("->filterMode:I" in body and "->update()V" in body
+            and "iput p1" in body):
+        lambda_match = candidate
+        break
+if not lambda_match:
+    raise SystemExit("LiveChatsPage filter lambda not found by filterMode/update structure")
+method_header = s[lambda_match.start():s.find("\n", lambda_match.start())]
+new = """.locals 2
     const/4 v0, 0x3
     if-ne p1, v0, :normal_filter
-    invoke-static {p0}, Lapp/vkcat/next/ui/LiveChatsPage;->access$getHost$p(Lapp/vkcat/next/ui/LiveChatsPage;)Lapp/vkcat/next/ui/MainActivity;
-    move-result-object v0
+    iget-object v0, p0, Lapp/vkcat/next/ui/LiveChatsPage;->host:Lapp/vkcat/next/ui/MainActivity;
     invoke-static {v0, p0}, Lapp/vkcat/next/ui/ChatFoldersFilterDialog;->show(Landroid/content/Context;Lapp/vkcat/next/ui/LiveChatsPage;)V
     sget-object p0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
     return-object p0
@@ -250,8 +315,8 @@ new = """.method private static final filters$lambda$11(Lapp/vkcat/next/ui/LiveC
     invoke-virtual {v0}, Lapp/vkcat/next/ui/LiveChatListProjection;->invalidate()V
     invoke-direct {p0}, Lapp/vkcat/next/ui/LiveChatsPage;->update()V
     sget-object p0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
-    return-object p0
-.end method"""
+    return-object p0"""
+s = s[:lambda_match.start()] + method_header + "\n" + new + "\n.end method" + s[lambda_match.end():]
 if new not in s:
     if old not in s: raise SystemExit("LiveChatsPage filter lambda marker not found")
     s=s.replace(old,new,1)
