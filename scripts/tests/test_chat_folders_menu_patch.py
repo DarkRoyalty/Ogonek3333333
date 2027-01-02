@@ -52,7 +52,7 @@ class ChatFolderMenuPatchTest(unittest.TestCase):
             subprocess.run([sys.executable, str(PATCH), str(root)], check=True)
             twice = page.read_text(encoding="utf-8")
             self.assertEqual(once, twice)
-            self.assertEqual(1, twice.count("ChatFoldersMenuLambda"))
+            self.assertEqual(1, twice.count("new-instance v11, Lapp/vkcat/next/ui/ChatFoldersMenuLambda;"))
         finally:
             temp.cleanup()
 
