@@ -83,7 +83,6 @@ public final class AttachmentArchiveProvider extends ContentProvider {
     @Override public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder) {
         return new MatrixCursor(projection == null ? new String[]{"_display_name","_size"} : projection, 0);
     }
-    @Override public String getType(Uri uri, boolean unused) { return getType(uri); }
     @Override public Uri insert(Uri uri, ContentValues values) { throw new UnsupportedOperationException("Read-only archive"); }
     @Override public int delete(Uri uri, String selection, String[] selectionArgs) { throw new UnsupportedOperationException("Read-only archive"); }
     @Override public int update(Uri uri, ContentValues values, String selection, String[] selectionArgs) { throw new UnsupportedOperationException("Read-only archive"); }
