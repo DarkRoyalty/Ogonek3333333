@@ -50,11 +50,11 @@ def patch(root: Path) -> Path:
     replacement = f""".method public final callback(Ljava/lang/String;)Ljava/util/Map;
     .locals 2
 {annotation}    # {MARKER}
-    invoke-virtual {p0}, Lapp/vkcat/next/auth/HostedVkIdRequest;->getRedirect()Ljava/lang/String;
+    invoke-virtual {{p0}}, Lapp/vkcat/next/auth/HostedVkIdRequest;->getRedirect()Ljava/lang/String;
 
     move-result-object v0
 
-    invoke-virtual {p0}, Lapp/vkcat/next/auth/HostedVkIdRequest;->getState()Ljava/lang/String;
+    invoke-virtual {{p0}}, Lapp/vkcat/next/auth/HostedVkIdRequest;->getState()Ljava/lang/String;
 
     move-result-object v1
 
