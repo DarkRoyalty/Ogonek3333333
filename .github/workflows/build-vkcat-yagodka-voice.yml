@@ -10,6 +10,8 @@ on:
       - "scripts/patch_chat_voice_recording.py"
       - "scripts/patch_chat_voice_studio.py"
       - "scripts/patch_login_action_buttons.py"
+      - "scripts/patch_yagodka_vk_id_callback.py"
+      - "scripts/tests/test_yagodka_vk_id_callback.py"
       - "scripts/patch_auth_store_diagnostics.py"
       - "scripts/validate_auth_store_diagnostics.py"
       - "scripts/validate_chat_voice_studio.py"
@@ -175,6 +177,8 @@ jobs:
           java -jar tools/apktool.jar d -f "VK CAT 2.2.6.apk" -o work/decoded
           python scripts/preserve_apk_version_metadata.py work/decoded "base/YAGODKA-NEXT-base.apk" "$ANDROID_HOME/build-tools/35.0.0/aapt"
           python scripts/migrate_android_package_identity.py work/decoded
+          python -m unittest discover -s scripts/tests -p "test_yagodka_vk_id_callback.py" -v
+          python scripts/patch_yagodka_vk_id_callback.py work/decoded --expected-client-id 2274003
           mkdir -p work/decoded/assets/licenses
           cp voice-studio-native/third_party/WEBRTC-APM-LICENSE.txt work/decoded/assets/licenses/WEBRTC-APM-LICENSE.txt
           cp voice-studio-native/third_party/WEBRTC-APM-NOTICE.md work/decoded/assets/licenses/WEBRTC-APM-NOTICE.md
