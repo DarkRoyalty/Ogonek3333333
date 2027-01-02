@@ -55,7 +55,6 @@ public final class AttachmentArchiveCapture {
                 long conversationMessageId = number(message, "getConversationMessageId", 0L);
                 long globalMessageId = number(message, "getId", 0L);
                 if (peerId == 0 || !bool(message, "getDirectionKnown")
-                        || bool(message, "getOutgoing")
                         || bool(message, "getUnavailable")) continue;
                 int kind;
                 long messageId;
@@ -72,7 +71,7 @@ public final class AttachmentArchiveCapture {
                 if (!(rawAttachments instanceof List)) continue;
                 List<?> attachments = (List<?>) rawAttachments;
                 int count = Math.min(attachments.size(), AttachmentArchivePolicy.MAX_ITEMS_PER_MESSAGE);
-                // Incoming messages only until outgoing capture has its own explicit setting.
+                // Archive both directions; the account-level archive switch is the explicit opt-in.
                 for (int index = 0; index < count; index++) {
                     Object attachment = attachments.get(index);
                     if (attachment == null) continue;
