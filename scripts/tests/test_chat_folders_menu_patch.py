@@ -9,7 +9,7 @@ PATCH = ROOT / "patch_chat_folders_menu.py"
 
 
 class ChatFolderMenuPatchTest(unittest.TestCase):
-    def make_tree(self, dex="smali_classes4", locals_count=11, list_register="v4"):
+    def make_tree(self, dex="smali_classes4", locals_count=11, list_register="v4", method_name="chatMenu"):
         temp = tempfile.TemporaryDirectory()
         root = pathlib.Path(temp.name)
         page = root / dex / "app/vkcat/next/ui/LiveChatsPage.smali"
@@ -18,7 +18,7 @@ class ChatFolderMenuPatchTest(unittest.TestCase):
         page.write_text(
             ".class public Lapp/vkcat/next/ui/LiveChatsPage;\n"
             ".super Ljava/lang/Object;\n"
-            ".method private final chatMenu(Lapp/vkcat/next/domain/service/VkConversation;)V\n"
+            f".method private final {method_name}(Lapp/vkcat/next/domain/service/VkConversation;)V\n"
             f"    .locals {locals_count}\n"
             "    new-instance v0, Ljava/util/ArrayList;\n"
             "    invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V\n"
@@ -41,6 +41,16 @@ class ChatFolderMenuPatchTest(unittest.TestCase):
             self.assertIn("new-instance v11, Lapp/vkcat/next/ui/ChatDialogMenuItem;", patched)
             self.assertIn("invoke-interface {v4, v11}, Ljava/util/Collection;->add", patched)
             self.assertTrue((root / "smali_classes2/app/vkcat/next/ui/ChatFoldersMenuLambda.smali").is_file())
+        finally:
+            temp.cleanup()
+
+    def test_finds_menu_invocation_after_kotlin_method_rename(self):
+        temp, root, page = self.make_tree(method_name="onConversationAction")
+        try:
+            subprocess.run([sys.executable, str(PATCH), str(root)], check=True)
+            patched = page.read_text(encoding="utf-8")
+            self.assertIn("new-instance v11, Lapp/vkcat/next/ui/ChatDialogMenuItem;", patched)
+            self.assertIn("invoke-interface {v4, v11}, Ljava/util/Collection;->add", patched)
         finally:
             temp.cleanup()
 
