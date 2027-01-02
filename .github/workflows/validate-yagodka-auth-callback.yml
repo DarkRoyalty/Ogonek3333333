@@ -58,10 +58,14 @@ jobs:
           python scripts/patch_yagodka_vk_id_callback.py work/decoded --expected-client-id 2274003
           # The second pass must be a no-op; this also checks deterministic output.
           python scripts/patch_yagodka_vk_id_callback.py work/decoded --expected-client-id 2274003
-          for CLASS in HostedVkIdReturnActivity HostedVkIdFlow HostedVkIdRequest HostedVkIdExchange AccountAuthCoordinator NativeLoginScreen; do
+          for CLASS in HostedVkIdReturnActivity HostedVkIdFlow HostedVkIdRequest HostedVkIdExchange AccountAuthCoordinator; do
             if ! find work/decoded -path "*/app/vkcat/next/auth/$CLASS.smali" -print -quit | grep -q .; then
               echo "::error::Required YAGODKA auth class is missing: $CLASS"
               exit 1
             fi
           done
+          if ! find work/decoded -path "*/app/vkcat/next/ui/NativeLoginScreen.smali" -print -quit | grep -q .; then
+            echo "::error::Required YAGODKA login UI class is missing: NativeLoginScreen"
+            exit 1
+          fi
           echo "VK ID callback and auth-class inventory validation passed; private OAuth values were not emitted."
