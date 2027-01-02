@@ -1,6 +1,6 @@
 # YAGODKA message attachment archive
 
-Status: implementation in progress; opt-in incoming-attachment capture, per-account SQLite/blob storage, MIME hints, settings toggle, archive browser, verified offline opening, deletion, and Android share-sheet export are implemented in source. APK/DEX validation is pending CI.
+Status: implementation in progress; opt-in incoming-attachment capture, per-account SQLite/blob storage, MIME hints, settings toggle, archive browser, verified offline opening, deletion, single and bounded multi-select share-sheet export, pagination, and configurable retention are implemented in source. APK/DEX validation is pending CI.
 
 ## Goals
 
@@ -85,9 +85,10 @@ This is safer than forcing an unrelated attachment feature into the current text
 - Add an attachment section to the existing message-history view.
 - Show a clear distinction between locally saved files, metadata-only entries, expired/unavailable originals, and failed downloads.
 - Open saved blobs offline; use the remote source only as an explicit fallback.
-- Implemented: per-item remove, open saved copy, Android share-sheet export, and archive usage display.
+- Implemented: per-item remove, open saved copy, single-item export, bounded multi-select export (up to 25 saved files per batch), and archive usage display.
 - Implemented: pagination through the archive in deterministic pages of 300 entries.
-- Not yet implemented: direct per-item retry, bulk selection/export, and user-configurable retention controls.
+- Implemented: per-account retention selection (no expiry, 30, 90, 180, or 365 days); expired metadata and unreferenced blobs are pruned on selection.
+- Not yet implemented: direct per-item retry from the archive browser.
 - Retry limitation: raw signed URLs are intentionally not persisted. A later observation of the message can supply a fresh URL and automatically enqueue another attempt. A true manual retry must first refresh the message through the existing VK message lookup flow and re-enter the collector; do not add a button that simply reuses an expired URL.
 - Never display a misleading restored status for a file that was not saved locally.
 
