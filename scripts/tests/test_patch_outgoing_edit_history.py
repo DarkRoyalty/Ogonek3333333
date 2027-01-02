@@ -54,6 +54,7 @@ def main() -> None:
 .method public synthetic constructor <init>({PAGE}{FUNCTION})V
     .locals 0
     iput-object p2, p0, {LAMBDA}->f$1:{FUNCTION}
+
     return-void
 .end method
 .method public final invoke(Ljava/lang/Object;)Ljava/lang/Object;
@@ -61,6 +62,7 @@ def main() -> None:
     iget-object v0, p0, {LAMBDA}->f$0:{PAGE}
     iget-object v1, p0, {LAMBDA}->f$1:{FUNCTION}
     check-cast p1, {RESULT}
+
     invoke-static {{v0, v1, p1}}, {BRIDGE}({PAGE}{FUNCTION}{RESULT})Lkotlin/Unit;
     return-object v0
 .end method
