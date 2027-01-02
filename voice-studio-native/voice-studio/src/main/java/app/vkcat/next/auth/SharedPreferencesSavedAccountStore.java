@@ -126,10 +126,12 @@ public final class SharedPreferencesSavedAccountStore {
 
         boolean compareAndSetLocked(long expectedRevision, Object nextSnapshot) {
             Object currentResult = readLocked();
-            if (!isReady(currentResult)) return false;
-
             Object currentSnapshot = null;
             try {
+                // isReady() resolves the Kotlin sealed-result class reflectively and
+                // therefore can throw ClassNotFoundException. Keep that checked
+                // exception inside this method's existing fail-closed boundary.
+                if (!isReady(currentResult)) return false;
                 currentSnapshot = getSnapshot(currentResult);
                 long currentRevision = ((Number) currentSnapshot.getClass()
                         .getMethod("getRevision").invoke(currentSnapshot)).longValue();
