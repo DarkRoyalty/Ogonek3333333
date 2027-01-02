@@ -3,6 +3,7 @@ package app.vkcat.next.storage;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.ClipData;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -127,6 +128,7 @@ public final class AttachmentArchiveBrowser {
             Intent intent = new Intent(Intent.ACTION_SEND);
             intent.setType(mime);
             intent.putExtra(Intent.EXTRA_STREAM, uri);
+            intent.setClipData(ClipData.newUri(activity.getContentResolver(), "YAGODKA attachment", uri));
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             activity.startActivity(Intent.createChooser(intent, "Экспортировать вложение"));
         } catch (Exception failure) {
