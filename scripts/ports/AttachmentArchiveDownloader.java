@@ -115,6 +115,10 @@ public final class AttachmentArchiveDownloader {
                     int semicolon = mime.indexOf(';');
                     if (semicolon >= 0) mime = mime.substring(0, semicolon);
                     mime = mime.trim().toLowerCase(Locale.ROOT);
+                    if (mime.startsWith("text/html") || mime.equals("application/json")) {
+                        store.updateState(record, AttachmentArchiveRecord.State.FAILED_PERMANENT);
+                        return false;
+                    }
                     if (mime.length() > 127 || mime.indexOf('/') <= 0) mime = null;
                 }
                 AttachmentArchiveRecord withMime = copyWithMime(record, mime);
@@ -153,6 +157,8 @@ public final class AttachmentArchiveDownloader {
             connection.setRequestMethod("GET");
             connection.setRequestProperty("Accept", "application/octet-stream, image/*, video/*, audio/*");
             connection.setRequestProperty("User-Agent", "YAGODKA-NEXT-AttachmentArchive");
+            connection.setRequestProperty("Cookie", "");
+            connection.setRequestProperty("Authorization", "");
             connection.setUseCaches(false);
             connection.setDoInput(true);
             int status;
