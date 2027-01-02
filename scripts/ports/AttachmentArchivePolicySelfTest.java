@@ -16,6 +16,8 @@ public final class AttachmentArchivePolicySelfTest {
         check(!AttachmentArchivePolicy.allowedDownloadUrl("https://vk.com:444/file"), "non-default port rejected");
         check(AttachmentArchivePolicy.validSize(AttachmentArchivePolicy.MAX_FILE_BYTES), "limit accepted");
         check(!AttachmentArchivePolicy.validSize(AttachmentArchivePolicy.MAX_FILE_BYTES + 1), "over-limit rejected");
+        check(AttachmentArchivePolicy.validDeclaredSize(-1), "unknown declared size accepted");
+        check(!AttachmentArchivePolicy.validDeclaredSize(-2), "invalid negative declared size rejected");
         check("photo".equals(AttachmentArchivePolicy.cleanText(" photo\n", 32)), "control chars stripped");
         boolean invalidSaved = false;
         try {
