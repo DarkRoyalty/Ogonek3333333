@@ -30,6 +30,8 @@ def set_attr(tag: str, name: str, value: str) -> str:
     pattern = re.compile(r"(\b" + re.escape(A + name) + r'=")[^"]*(")')
     if pattern.search(tag):
         return pattern.sub(lambda m: m.group(1) + value + m.group(2), tag, count=1)
+    if tag.endswith("/>"):
+        return tag[:-2] + f' {A}{name}="{value}"/>'
     return tag[:-1] + f' {A}{name}="{value}">'
 
 
