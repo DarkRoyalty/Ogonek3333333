@@ -41,12 +41,30 @@ public class HostedVkIdCallbackValidatorTest {
                 REDIRECT, STATE));
     }
 
-    @Test public void rejectsUnknownAndTokenParameters() {
+    @Test public void ignoresUnknownProviderMetadataButRejectsTokenFields() {
+        Map<String, String> result = HostedVkIdCallbackValidator.parse(
+                callback("state=" + STATE + "&code=auth-code&device_id=device-1"
+                        + "&type=code_v2&expires_in=600&ext_id=external-id&query=123"),
+                REDIRECT, STATE);
+        assertNotNull(result);
+        assertEquals("auth-code", result.get("code"));
+        assertNull(result.get("type"));
+        assertNull(result.get("expires_in"));
+
         assertNull(HostedVkIdCallbackValidator.parse(
                 callback("state=" + STATE + "&code=auth-code&device_id=device-1&access_token=x"),
                 REDIRECT, STATE));
         assertNull(HostedVkIdCallbackValidator.parse(
-                callback("state=" + STATE + "&code=auth-code&device_id=device-1&extra=x"),
+                callback("state=" + STATE + "&code=auth-code&device_id=device-1&id_token=x"),
+                REDIRECT, STATE));
+    }
+
+    @Test public void rejectsDuplicateSecurityParameters() {
+        assertNull(HostedVkIdCallbackValidator.parse(
+                callback("state=" + STATE + "&code=one&code=two&device_id=device-1"),
+                REDIRECT, STATE));
+        assertNull(HostedVkIdCallbackValidator.parse(
+                callback("state=" + STATE + "&code=one&device_id=one&device_id=two"),
                 REDIRECT, STATE));
     }
 
