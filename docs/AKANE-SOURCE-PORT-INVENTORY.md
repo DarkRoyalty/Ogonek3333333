@@ -152,3 +152,21 @@ An adapter patch was added in `scripts/patch_outgoing_edit_history.py`:
 - Does not create a second database and does not send message contents to diagnostics or external services.
 
 This is a Smali-level adapter because the production APK is patched from VK CAT 2.2.6; recovered Java sources alone are not part of the production build input. The workflow now invokes this patch after decoding the base APK. CI and DEX verification are pending; do not mark the feature complete until the patch step, APK rebuild and artifact checks pass.
+
+## Deletion archive gap identified during deeper storage comparison
+
+Akane's deleted-message archive is materially broader than the current YAGODKA received-history model:
+
+- Akane uses per-account SQLite databases for deleted-message archive records and a separate attachment table. Its archive runtime has bounded pending restores, bounded database work and explicit permanent-delete handling.
+- YAGODKA's `ReceivedHistoryBook` currently stores bounded text revisions and deleted markers. It does not preserve a structured attachment snapshot for a deleted message.
+- YAGODKA currently bounds a message's previous text versions to the last 8, its loaded history book to 2,048 messages and stored text to 2 MiB. Akane's edit-history database has a higher per-message version cap (50) and a one-year retention window. These are not safe constants to copy blindly: YAGODKA's existing memory/disk limits and user retention settings must remain authoritative unless a deliberate schema and migration change is implemented.
+
+Next safe migration slice after outgoing edit-history verification:
+1. Add an account-scoped attachment snapshot model to YAGODKA's existing history schema, with strict size/type limits and no external upload.
+2. Persist only stable attachment metadata and locally available references; never assume a remote attachment remains downloadable.
+3. Add database migration and account-switch isolation tests before exposing deleted-attachment history in the UI.
+4. Keep permanent deletion explicit and irreversible; a local archive must not imply that a server-side deleted message can be restored to VK.
+
+## Edit-history account-generation safeguard
+
+The outgoing-edit adapter now captures `HistoryTicket` before the edit request and carries it through the asynchronous callback. The callback records the old/new text pair only on a confirmed `Saved` result, and the existing history receiver validates that pre-request generation ticket. This prevents a delayed callback from an earlier account session from writing into a newly active account's history cache.
