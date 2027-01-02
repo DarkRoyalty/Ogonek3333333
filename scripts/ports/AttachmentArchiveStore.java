@@ -171,6 +171,10 @@ public final class AttachmentArchiveStore extends SQLiteOpenHelper {
                 if (blob.isFile() && (blob.length() != count || !hashFile(blob).equals(hash))) {
                     if (!blob.delete()) throw new IOException("Unable to replace invalid archived blob");
                 }
+                long messageBytes = messageStoredBytesLocked(metadata);
+                if (messageBytes > AttachmentArchivePolicy.MAX_MESSAGE_BYTES - count) {
+                    throw new IOException("Message attachment archive quota exceeded");
+                }
                 if (!blob.isFile()) {
                     if (usedBytesLocked() + count > AttachmentArchivePolicy.MAX_ACCOUNT_BYTES) {
                         throw new IOException("Account attachment archive quota exceeded");
@@ -316,6 +320,19 @@ public final class AttachmentArchiveStore extends SQLiteOpenHelper {
     }
 
     public long usedBytes() { synchronized (IO_LOCK) { return usedBytesLocked(); } }
+
+    private long messageStoredBytesLocked(AttachmentArchiveRecord record) {
+        Cursor cursor = getReadableDatabase().rawQuery(
+                "SELECT COALESCE(SUM(stored_bytes),0) FROM " + TABLE
+                        + " WHERE peer_id=? AND message_id=? AND message_kind=? AND local_id<>?",
+                new String[]{Long.toString(record.getPeerId()), Long.toString(record.getMessageId()),
+                        Integer.toString(record.getMessageKind()), record.getLocalId()});
+        try {
+            return cursor.moveToFirst() ? Math.max(0L, cursor.getLong(0)) : 0L;
+        } finally {
+            cursor.close();
+        }
+    }
 
     private long usedBytesLocked() {
         long total = 0L;
