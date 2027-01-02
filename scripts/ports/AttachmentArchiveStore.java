@@ -268,7 +268,7 @@ public final class AttachmentArchiveStore extends SQLiteOpenHelper {
         ArrayList<AttachmentArchiveRecord> records = new ArrayList<>();
         Cursor cursor = getReadableDatabase().rawQuery(
                 "SELECT local_id,peer_id,message_id,message_kind,attachment_index,type,title,reference,source_host,mime_type,declared_bytes,duration_ms,width,height,first_seen_ms,state,sha256,stored_bytes FROM "
-                        + TABLE + " ORDER BY first_seen_ms DESC LIMIT ? OFFSET ?",
+                        + TABLE + " ORDER BY first_seen_ms DESC, local_id DESC LIMIT ? OFFSET ?",
                 new String[]{Integer.toString(limit), Integer.toString(offset)});
         try {
             while (cursor.moveToNext()) {
