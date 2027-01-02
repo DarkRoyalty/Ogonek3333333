@@ -68,7 +68,7 @@ This is safer than forcing an unrelated attachment feature into the current text
 - Verify actual bytes against declared limits, calculate SHA-256 while streaming, sniff MIME independently of filename, then atomically commit.
 - Handle bounded retries, process interruption, low storage, HTTP errors, and expired links without publishing partial blobs. Downloads are partitioned by account hash; a task cannot write into another account's directory.
 - Deduplicate by content hash only within the same account.
-- Automatic downloads are opt-in, bounded to 64 MiB per file and 512 MiB per account. The current collector downloads only when the message exposes an allowlisted URL; otherwise it preserves metadata.
+- Automatic downloads are opt-in, bounded to 64 MiB per file, 128 MiB per message, and 512 MiB per account. The current collector downloads only when the message exposes an allowlisted URL; otherwise it preserves metadata.
 
 ## Privacy and retention
 
