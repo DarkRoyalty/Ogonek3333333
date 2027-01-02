@@ -129,6 +129,8 @@ Source-access update — 2027-01-02: the complete RAR was downloaded from the au
 Verified decoded-tree inventory:
 - 232,983 regular files; 11,559 directories; 214,972 Smali files; no Java or Kotlin source files.
 - Top-level decoded APK structure: AndroidManifest.xml, assets, original, res, smali, and smali_classes2 through smali_classes22.
+- Akane manifest inventory baseline: 243 activities, 418 activity aliases, 74 services, 60 receivers, 22 providers, and 85 declared uses-permission entries (817 component declarations total).
+- Akane-specific extension namespace `dev.akane` contains 9,664 Smali files; feature folders include UI, media, messages, navigation, host integration, feed, theme, settings, network, push, profiles, search and privacy. The underlying VK application entry point remains `com.vkontakte.android.VKApplication`, so its app identity, manifest authorities, exported components and startup graph must not be copied wholesale into YAGODKA.
 - The archive is a decoded APK/Smali tree, not an original Gradle source project. A source-level migration therefore requires reconstruction/adaptation of selected behavior into YAGODKA's maintainable modules; bulk copying all DEX/Smali is not a safe replacement for the host app.
 - Source access is no longer blocked. The next concrete step is to finish the Akane manifest/component/dependency inventory, then select and port feature slices with YAGODKA-owned APIs and tests.
 
