@@ -56,6 +56,11 @@ public final class AttachmentArchivePolicy {
         }
     }
 
+    /** Strict matcher for content-addressed archive blob filenames. */
+    public static boolean isBlobFilename(String name) {
+        return name != null && name.matches("[0-9a-f]{64}\\.blob");
+    }
+
     public static boolean allowedSourceHost(String host) {
         if (host == null || host.length() == 0) return false;
         return allowedDownloadUrl("https://" + host + "/");
