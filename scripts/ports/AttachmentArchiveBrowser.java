@@ -92,8 +92,11 @@ public final class AttachmentArchiveBrowser {
                 .setNegativeButton("Назад", (d, w) -> show(activity, account));
         if (saved) {
             builder.setPositiveButton("Открыть", (d, w) -> open(activity, account, record));
+            builder.setNeutralButton("Экспорт / поделиться", (d, w) -> share(activity, account, record));
+        } else {
+            builder.setNeutralButton("Удалить", (d, w) -> confirmDelete(activity, account, record));
         }
-        builder.setNeutralButton("Удалить", (d, w) -> confirmDelete(activity, account, record));
+        if (saved) builder.setNegativeButton("Удалить", (d, w) -> confirmDelete(activity, account, record));
         builder.show();
     }
 
@@ -110,6 +113,24 @@ public final class AttachmentArchiveBrowser {
             activity.startActivity(intent);
         } catch (Exception failure) {
             Toast.makeText(activity, "Не удалось открыть локальную копию. Возможно, нет приложения для этого формата.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** Shares a verified, read-only archive URI; receiving apps can save/export a copy. */
+    private static void share(Activity activity, String account, AttachmentArchiveRecord record) {
+        try {
+            String accountHash = AttachmentArchiveStore.accountHash(account);
+            Uri uri = new Uri.Builder().scheme("content").authority(AUTHORITY)
+                    .appendPath(accountHash).appendPath(record.getLocalId()).build();
+            String mime = record.getMimeType();
+            if (mime == null || mime.trim().isEmpty()) mime = "application/octet-stream";
+            Intent intent = new Intent(Intent.ACTION_SEND);
+            intent.setType(mime);
+            intent.putExtra(Intent.EXTRA_STREAM, uri);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            activity.startActivity(Intent.createChooser(intent, "Экспортировать вложение"));
+        } catch (Exception failure) {
+            Toast.makeText(activity, "Не удалось подготовить экспорт вложения.", Toast.LENGTH_LONG).show();
         }
     }
 
