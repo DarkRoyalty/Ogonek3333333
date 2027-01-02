@@ -50,12 +50,13 @@ public final class AttachmentArchiveCapture {
                 long messageId = number(message, "getId", 0L);
                 if (peerId == 0 || messageId <= 0
                         || !bool(message, "getDirectionKnown")
+                        || bool(message, "getOutgoing")
                         || bool(message, "getUnavailable")) continue;
                 Object rawAttachments = invoke(message, "getAttachments");
                 if (!(rawAttachments instanceof List)) continue;
                 List<?> attachments = (List<?>) rawAttachments;
                 int count = Math.min(attachments.size(), AttachmentArchivePolicy.MAX_ITEMS_PER_MESSAGE);
-                int kind = bool(message, "getOutgoing") ? 1 : 0;
+                int kind = 0; // Incoming messages only until outgoing capture has its own explicit setting.
                 for (int index = 0; index < count; index++) {
                     Object attachment = attachments.get(index);
                     if (attachment == null) continue;
