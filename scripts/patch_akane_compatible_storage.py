@@ -46,9 +46,9 @@ CAS_BODY = """.method public compareAndSet(JLapp/vkcat/next/auth/AccountSnapshot
     # yagodka_akane_storage_adapter_v1
     invoke-static {v0, v1, p1, p2, p3}, Lapp/vkcat/next/auth/SharedPreferencesSavedAccountStore;->compareAndSet(Landroid/content/Context;Ljava/lang/Object;JLapp/vkcat/next/auth/AccountSnapshot;)Z
 
-    move-result p1
+    move-result v0
 
-    return p1
+    return v0
 .end method"""
 
 def replace_method(source: str, signature: str, replacement: str) -> str:
