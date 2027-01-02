@@ -105,46 +105,34 @@ store.write_text(s, encoding="utf-8")
 # Add a visible "Folders" tab and move the optional Archive tab to index 4.
 # The base list is a four-element array; Archive is appended after it.
 s = strip.read_text(encoding="utf-8")
-if r'const-string v7, "\u041f\u0430\u043f\u043a\u0438"' not in s:
+if r'const-string v7, "\\u041f\\u0430\\u043f\\u043a\\u0438"' not in s:
     import re
-    # Locate the third base-tab assignment by its array index, not by
-    # compiler-selected registers or exact whitespace/line directives.
+    # In this compiler output the index is loaded before the string:
+    # const/4 v1, 0x2; const-string v3, <pinned>; aput-object v3, v0, v1.
+    # Match the actual instruction dataflow, not a fixed register/ordering.
     pinned = re.search(
-        r'''(?ms)^\s*const-string (?P<value>v\d+), "[^"]+"\s+'''
-        r'''const/4 (?P<index>v\d+), 0x2\s+'''
-        r'''aput-object (?P=value), (?P<array>v\d+), (?P=index)\s*$''',
+        r'''(?ms)^\\s*const/4 (?P<index>v\\d+), 0x2\\s+'''
+        r'''const-string (?P<value>v\\d+), "[^"]+"\\s+'''
+        r'''aput-object (?P=value), (?P<array>v\\d+), (?P=index)\\s*$''',
         s,
     )
     if not pinned:
-        # Emit a narrow structural diagnostic from the filter-strip class.
-        # This contains only Smali instructions, never runtime values/secrets.
-        diagnostic = [
-            line for line in s.splitlines()
-            if any(marker in line for marker in (
-                "new-array", "const-string", "const/4", "aput-object",
-                "ChatFilterStrip", ".method",
-            ))
-        ]
-        print("ChatFilterStrip array diagnostic (structural Smali only):")
-        print("\\n".join(diagnostic[:180]))
-        raise SystemExit("ChatFilterStrip pinned tab array pattern not found")
+        raise SystemExit("ChatFilterStrip pinned tab array pattern not found (index-2 assignment)")
     value_reg = pinned.group("value")
     index_reg = pinned.group("index")
     array_reg = pinned.group("array")
     insertion = pinned.group(0) + f"""
 
     const/4 {index_reg}, 0x3
-
-    const-string {value_reg}, "\\u041f\\u0430\\u043f\\u043a\\u0438"
-
+    const-string {value_reg}, "\\\\u041f\\\\u0430\\\\u043f\\\\u043a\\\\u0438"
     aput-object {value_reg}, {array_reg}, {index_reg}"""
     s = s[:pinned.start()] + insertion + s[pinned.end():]
 
-    # Grow the same String[] from three to four entries. Register allocation
-    # and debug .line directives vary between APK builds.
+    # Grow the same String[] from three to four entries. Find its allocation
+    # by the array register captured above and its size register.
     array_size = re.search(
-        rf'''(?ms)^\s*const/4 (?P<size>v\d+), 0x3\s+'''
-        rf'''(?:\.line \d+\s+)*new-array {re.escape(array_reg)}, (?P=size), \[Ljava/lang/String;\s*$''',
+        rf'''(?ms)^\\s*const/4 (?P<size>v\\d+), 0x3\\s+'''
+        rf'''(?:\\.line \\d+\\s+)*new-array {re.escape(array_reg)}, (?P=size), \\[Ljava/lang/String;\\s*$''',
         s,
     )
     if not array_size:
