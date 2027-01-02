@@ -15,8 +15,8 @@ import java.util.concurrent.RejectedExecutionException;
 
 /**
  * Downloads only explicit VK/CDN attachment URLs. Redirects are manual and
- * revalidated at every hop; cookies, authorization headers and URL logs are
- * deliberately absent.
+ * revalidated at every hop. App bearer tokens and authorization headers are
+ * never forwarded; only allowlisted VK hosts can receive platform-scoped cookies.
  */
 public final class AttachmentArchiveDownloader {
     private static final int CONNECT_TIMEOUT_MS = 12000;
@@ -74,7 +74,6 @@ public final class AttachmentArchiveDownloader {
             return false;
         }
         store.updateState(record, AttachmentArchiveRecord.State.QUEUED);
-        IOException lastFailure = null;
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
             if (Thread.currentThread().isInterrupted()) {
                 store.updateState(record, AttachmentArchiveRecord.State.FAILED_RETRYABLE);
@@ -124,7 +123,6 @@ public final class AttachmentArchiveDownloader {
                 }
                 return true;
             } catch (IOException failure) {
-                lastFailure = failure;
                 if (attempt + 1 < MAX_ATTEMPTS) {
                     try {
                         Thread.sleep(500L * (attempt + 1));
