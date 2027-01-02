@@ -51,7 +51,7 @@ public final class AttachmentArchiveRecord {
         this.title = AttachmentArchivePolicy.cleanText(title, AttachmentArchivePolicy.MAX_TITLE_CHARS);
         String safeReference = AttachmentArchivePolicy.cleanText(reference, AttachmentArchivePolicy.MAX_REFERENCE_CHARS);
         this.reference = safeReference != null && safeReference.contains("://") ? null : safeReference;
-        this.sourceHost = sourceHost != null && sourceHost.matches("[A-Za-z0-9.-]{1,253}") ? sourceHost.toLowerCase(java.util.Locale.ROOT) : null;
+        this.sourceHost = AttachmentArchivePolicy.allowedSourceHost(sourceHost) ? sourceHost.toLowerCase(java.util.Locale.ROOT) : null;
         this.mimeType = AttachmentArchivePolicy.cleanText(mimeType, 127);
         this.declaredBytes = declaredBytes;
         this.durationMillis = durationMillis;
