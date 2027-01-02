@@ -5,22 +5,46 @@ import sys
 
 root = Path(sys.argv[1])
 base = root / "smali_classes2/app/vkcat/next"
-page = base / "ui/LiveChatsPage.smali"
+# The upstream APK may place this page in a different dex than the reconstruction.
+candidates = list(root.glob("smali*/app/vkcat/next/ui/LiveChatsPage.smali"))
+if not candidates:
+    raise SystemExit("LiveChatsPage.smali not found in decoded APK")
+page = next((p for p in candidates if "showChatDialogMenu" in p.read_text(encoding="utf-8")), None)
+if page is None:
+    raise SystemExit("LiveChatsPage has no showChatDialogMenu call; searched: " + ", ".join(str(p.relative_to(root)) for p in candidates))
 text = page.read_text(encoding="utf-8")
-marker = """    invoke-static {v0, v4, v2}, Lapp/vkcat/next/ui/ChatDialogMenuViewKt;->showChatDialogMenu(Lapp/vkcat/next/ui/UiKit;Ljava/util/List;Lkotlin/jvm/functions/Function0;)Landroid/app/AlertDialog;"""
 if "ChatFoldersMenuLambda" not in text:
-    if marker not in text:
-        raise SystemExit("LiveChatsPage chat-menu builder call not found")
-    item = """    new-instance v6, Lapp/vkcat/next/ui/ChatDialogMenuItem;
-    sget-object v7, Lapp/vkcat/next/domain/chats/ChatDialogAction;->FOLDER:Lapp/vkcat/next/domain/chats/ChatDialogAction;
-    new-instance v8, Lapp/vkcat/next/ui/ChatFoldersMenuLambda;
-    invoke-direct {v8, p0, p1}, Lapp/vkcat/next/ui/ChatFoldersMenuLambda;-><init>(Lapp/vkcat/next/ui/LiveChatsPage;Lapp/vkcat/next/domain/service/VkConversation;)V
-    const-string v9, "\\u041f\\u0430\\u043f\\u043a\\u0438 \\u0434\\u0438\\u0430\\u043b\\u043e\\u0433\\u0430"
-    invoke-direct {v6, v7, v9, v8}, Lapp/vkcat/next/ui/ChatDialogMenuItem;-><init>(Lapp/vkcat/next/domain/chats/ChatDialogAction;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
-    invoke-interface {v4, v6}, Ljava/util/Collection;->add(Ljava/lang/Object;)Z
+    import re
+    method_match = re.search(r"(?ms)^\.method[^\n]*chatMenu\([^\n]*\).*?^\.end method", text)
+    if not method_match:
+        raise SystemExit("LiveChatsPage chatMenu method not found in " + str(page))
+    method = method_match.group(0)
+    call_match = re.search(r"(?m)^\s*invoke-static\s+\{([^}]+)\},\s*Lapp/vkcat/next/ui/ChatDialogMenuViewKt;->showChatDialogMenu\(", method)
+    if not call_match:
+        raise SystemExit("showChatDialogMenu invocation not found in chatMenu method")
+    regs = [x.strip() for x in call_match.group(1).split(",")]
+    if len(regs) != 3:
+        raise SystemExit("Unexpected showChatDialogMenu register list: " + call_match.group(1))
+    list_reg = regs[1]
+    locals_match = re.search(r"(?m)^\s*\.locals\s+(\d+)", method)
+    if not locals_match:
+        raise SystemExit("chatMenu must use .locals for safe register allocation")
+    first = int(locals_match.group(1))
+    # Add four fresh locals rather than borrowing live compiler temporaries.
+    method = method[:locals_match.start(1)] + str(first + 4) + method[locals_match.end(1):]
+    item_reg, action_reg, lambda_reg, label_reg = [f"v{first+i}" for i in range(4)]
+    item = f"""    new-instance {item_reg}, Lapp/vkcat/next/ui/ChatDialogMenuItem;
+    sget-object {action_reg}, Lapp/vkcat/next/domain/chats/ChatDialogAction;->FOLDER:Lapp/vkcat/next/domain/chats/ChatDialogAction;
+    new-instance {lambda_reg}, Lapp/vkcat/next/ui/ChatFoldersMenuLambda;
+    invoke-direct {{{lambda_reg}, p0, p1}}, Lapp/vkcat/next/ui/ChatFoldersMenuLambda;-><init>(Lapp/vkcat/next/ui/LiveChatsPage;Lapp/vkcat/next/domain/service/VkConversation;)V
+    const-string {label_reg}, "\\u041f\\u0430\\u043f\\u043a\\u0438 \\u0434\\u0438\\u0430\\u043b\\u043e\\u0433\\u0430"
+    invoke-direct {{{item_reg}, {action_reg}, {label_reg}, {lambda_reg}}}, Lapp/vkcat/next/ui/ChatDialogMenuItem;-><init>(Lapp/vkcat/next/domain/chats/ChatDialogAction;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+    invoke-interface {{{list_reg}, {item_reg}}}, Ljava/util/Collection;->add(Ljava/lang/Object;)Z
 
 """
-    text = text.replace(marker, item + marker, 1)
+    call_start = call_match.start()
+    method = method[:call_start] + item + method[call_start:]
+    text = text[:method_match.start()] + method + text[method_match.end():]
     page.write_text(text, encoding="utf-8")
 lambda_path = base / "ui/ChatFoldersMenuLambda.smali"
 lambda_source = r""".class public final Lapp/vkcat/next/ui/ChatFoldersMenuLambda;
