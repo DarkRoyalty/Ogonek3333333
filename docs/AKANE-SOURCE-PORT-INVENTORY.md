@@ -49,6 +49,19 @@ Smali counts under `dev/akane/runtime` (top-level category, direct files only):
 
 Patch/host bridge groups include community, contacts, feed, friends, media, messages, music, network, player artists, posting, presence, profile, search, sharing, video and viewport.
 
+## YAGODKA host surfaces already present
+
+The current YAGODKA JADX reconstruction contains 2,246 application-package Java files under `app.vkcat.next`, including 885 UI, 841 domain, 252 network, 74 music, 63 auth, 43 voice, 37 recording, 17 video and 11 storage files. These are recovered views of the existing APK, not a clean original source project.
+
+Verified existing host surfaces include:
+- Global people/community search: `GlobalSearchController`, `SearchKind.PEOPLE`, `SearchKind.COMMUNITIES`, `ServiceSearchReader`, `GlobalSearchPage`.
+- Message search and chat management: `MessageSearchController`, `LiveConversationPage`, `MessageDeletionFlow`, history and attachment modules.
+- Feed/profile/community: `LiveFeedPage`, `CommunitiesPage`, profile controllers and readers.
+- Media: `MusicPlaybackService`, `MusicRadioStations`, playlist/catalog domain, attachment picker and video domain.
+- Voice: existing recording and Voice Studio integration surfaces remain separately owned.
+
+This means some features named in earlier requests already exist in the YAGODKA baseline. The port should focus on gaps and behavior differences rather than duplicate whole screens or replace working controllers. For example, YAGODKA global search already distinguishes people and communities; this is a confirmed host capability, not a missing Akane feature.
+
 ## Compatibility findings
 
 1. Akane host adapters are tightly coupled to VK host classes and obfuscated symbols. For example, `AkaneVk8191PeopleSearchControls` uses `xsna/xdb0`, `xsna/yut`, Compose internals and `AkaneVk8191PeopleSearchUi`. The feed bridge uses VK DTOs such as `com.vk.feed.core.models.news.NewsEntry`, `com.vk.dto.newsfeed.entries.Post`, plus host holder `xsna/zq6`.
