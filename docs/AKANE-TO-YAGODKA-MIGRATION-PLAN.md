@@ -1,0 +1,106 @@
+# Akane → YAGODKA NEXT migration program
+
+Status: active architecture and compatibility program
+Target repository: `DarkRoyalty/Ogonek3333333`
+Working branch: `feature/yagodka-auth-suite`
+Product identity: `com.vknofeelings.app`
+
+## Product decision
+
+YAGODKA NEXT is the shipping product. Akane is an architectural and behavioral reference for rebuilding the strongest compatible client capabilities. Voice Studio remains a first-class, separately testable YAGODKA module and is not discarded during the migration.
+
+This is a staged replacement of the client foundation, not a blind APK/DEX transplant. The available Akane material is a decoded APK audit archive with selected Smali classes, not an original editable source project. The private audit repository currently contains the archive README and selected auth/storage Smali export; it has no declared open-source license. Before redistributing or copying third-party implementation code/assets, verify the rights and applicable license. Where source-level rights are not established, implement equivalent behavior independently against supported interfaces and YAGODKA's own configuration.
+
+## Immutable YAGODKA compatibility contract
+
+- Android application ID remains `com.vknofeelings.app`.
+- VK ID client identity remains YAGODKA's configured App ID and matching redirect; currently documented as App ID `2274003` and `vk2274003://vk.ru/blank.html`.
+- Keep the existing release signing certificate and key. Never generate, rotate, or replace it.
+- Do not import Akane app IDs, OAuth secrets, tokens, cookies, PKCE state, private endpoints, signing material, or ciphertext.
+- Preserve existing YAGODKA account data and Keystore aliases. No clear-data, uninstall, destructive migration, or key rotation as a troubleshooting shortcut.
+- Voice Studio stays isolated behind a stable host-client bridge.
+- Do not claim a capability is migrated until it builds and has an acceptance test.
+
+## Evidence currently available
+
+1. YAGODKA repository contains a decoded VK CAT 2.2.6 baseline, reconstructed Smali/JADX output, APK patch/build workflows, and a native Voice Studio module.
+2. The private Akane audit archive is a 276,929,942-byte RAR decoded-source archive. The private audit repository's checked-in text export contains selected classes `knk0`, `ddq`, `nik0`, `ikk0`, and `uds`; it is not a complete source tree.
+3. Storage audit maps Akane's SQLite session extraction, encrypted SharedPreferences collection, in-memory session source, repository/observer layer, and startup warm-up. It also identifies a dangerous migration pattern: a database read exception can become an empty-list fallback before later migration logic. YAGODKA must never treat an ambiguous empty fallback as a successful migration or retire a source after a failed read.
+4. Current YAGODKA authentication is reconstructed from DEX and includes a VK ID PKCE flow, callback activities, exchange, account coordinator, and encrypted saved-account store. The existing source scaffold is not a clean, complete original source build.
+5. The latest storage-diagnostic APK build is still in progress at the time this plan was written. It is not yet a device-verified storage fix.
+
+## Target module boundaries
+
+| Area | Target owner | Migration rule |
+|---|---|---|
+| Application shell / startup | YAGODKA host | Reconcile manifest, Application, startup ordering and lifecycle before replacing entry points. |
+| Navigation / screens | YAGODKA UI layer | Rebuild coherent screen graph and touch/accessibility behavior; retain only YAGODKA branding. |
+| VK ID authentication | YAGODKA Auth | Keep current PKCE identity and supported VK ID exchange; do not transplant credentials or private auth endpoints. |
+| Session/account domain | YAGODKA Account | One authoritative account model; explicit add/switch/remove/restore states and atomic persistence. |
+| Session persistence | YAGODKA Storage | AES-GCM + existing Keystore identity; non-destructive, versioned migrations with read-back verification. |
+| Messages / conversations | Host client adapter | Preserve host composer and peer identity contracts; test send, retry, unread and lifecycle paths. |
+| Feed / people / communities / search | Feature modules | Port behavior by feature with API/data contracts and regression tests. |
+| Media / music / video / radio | Feature modules | Preserve working host integrations; inventory each service, permission, cache and playback lifecycle. |
+| Voice Studio | `voice-studio-native` | Keep as isolated module; verify record, pause/recovery, DSP, OGG/Opus and composer delivery. |
+| Diagnostics | Shared diagnostics | Fixed categories only; never log tokens, codes, cookies, secrets, key aliases, ciphertext or personal account data. |
+
+## Work program
+
+### Track A — baseline inventory
+- [x] Confirm active repository and branch.
+- [x] Record package/signing/VK ID constraints.
+- [x] Inspect YAGODKA authentication and storage reconstruction.
+- [x] Map the supplied Akane session-storage classes at the behavioral level.
+- [ ] Inventory every Akane Activity, Service, Receiver, Provider, manifest permission, database, preference namespace, network client, and feature entry point from the full decoded archive.
+- [ ] Record dependencies and native libraries, including versions and license notices.
+- [ ] Produce a screen/feature matrix with current YAGODKA coverage and testability.
+
+### Track B — clean host foundation
+- [ ] Define application startup and lifecycle ownership.
+- [ ] Define a single navigation graph and screen-state model.
+- [ ] Define stable adapters for account/session, messaging, media and feature services.
+- [ ] Remove duplicate/competing session authorities only after call-site and data migration tests exist.
+- [ ] Keep old entry points available behind reversible integration gates until acceptance is complete.
+
+### Track C — authentication and storage
+- [ ] Finish read-only diagnosis of the tablet's existing saved-account state.
+- [ ] Fix the exact failure category without changing the VK ID identity.
+- [ ] Verify login → callback → exchange → atomic account commit → force-stop → restore.
+- [ ] Verify existing ciphertext/key combinations before any migration.
+- [ ] Add failure-injection tests for missing key, invalid tag, truncated data, failed commit and interrupted migration.
+- [ ] Preserve every original copy until the replacement is independently decrypted and validated.
+
+### Track D — client feature migration
+- [ ] Navigation and home.
+- [ ] Messages, conversation list and chat.
+- [ ] Search, people and communities.
+- [ ] Feed and profile.
+- [ ] Music, video, radio and media sessions.
+- [ ] Stickers, gallery, attachments and message management.
+- [ ] Offline/error/retry behavior and lifecycle restoration.
+- [ ] Remove/replace VK Clips only after checking all entry points and deep links.
+
+### Track E — Voice Studio integration
+- [ ] Preserve the current standalone module and its tests.
+- [ ] Reconnect the recording composer bridge to the selected host chat.
+- [ ] Validate mic focus, interruptions, background behavior, duplicate-start protection and recoverable pause.
+- [ ] Validate original/clean/studio processing and OGG/Opus output.
+- [ ] Verify actual host composer delivery callback, not just bridge invocation.
+
+### Track F — release gates
+- [ ] CI build and all static/unit checks green.
+- [ ] Manifest/package/callback verification.
+- [ ] Existing signing certificate fingerprint verification.
+- [ ] APK install-over-existing test without uninstall or data clearing.
+- [ ] Device acceptance for auth/session restore, navigation, messages, media and Voice Studio.
+- [ ] Publish a test APK only after the above gates; keep release separate from draft integration work.
+
+## Acceptance and reporting
+
+Every feature is tracked as one of:
+- **Confirmed** — code path and test evidence exist.
+- **In progress** — implementation or test work is active.
+- **Unverified** — requires device/provider behavior or missing source evidence.
+- **Blocked** — a specific external dependency, permission, license, or missing artifact prevents safe implementation.
+
+A green APK build is not proof of successful login, session restore, microphone routing, playback, or message delivery. Device-only claims require device evidence.
