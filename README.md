@@ -11,9 +11,17 @@ Android VK client derived from the VK CAT 2.2.6 baseline.
 - Minimum Android: API 26; target SDK: 35.
 - APK updates must use the existing signing certificate. Expected SHA-256 certificate fingerprint: `72b7f9cecb7d162a29ecb24779d05d2ac6d749d4dafd88d388c7fbd9cf87cd`. Never replace or regenerate the user's signing key.
 
-## Protected authentication boundary
+## Authentication implementation scope
 
-The VK authentication implementation is outside the patch scope. Do not edit OAuth configuration, VK application identifiers, client secrets, endpoints, credentials, token/session handling, encrypted account storage, or authentication callbacks. Login UI diagnostics may inspect touch/click dispatch without reading or logging authentication state. The release build must not include temporary login diagnostic probes.
+Authentication work is authorized on the dedicated YAGODKA feature branch. The current VK ID identity must be preserved: App ID `2274003` and redirect URI `vk2274003://vk.ru/blank.html`. Do not substitute Akane or historical app identities.
+
+- Client secrets, tokens, cookies, PKCE verifiers, and signing keys must never be committed, logged, or placed in build artifacts.
+- Private values remain in protected GitHub Actions secrets / the existing secure configuration path.
+- Use the existing VK ID Authorization Code + PKCE flow and supported VK session interfaces.
+- Do not use password-grant shortcuts, cookie extraction, client-identity spoofing, or treat a VK ID token as a VK API session token.
+- Preserve saved-account ciphertext and Android Keystore keys during auth UI and callback work.
+- Keep package `com.vknofeelings.app` and the existing release signing certificate so updates remain installable.
+- Akane is a behavior reference only: do not copy its DEX, source, resources, proprietary bridges, private endpoints, or credentials.
 
 ## Voice Studio
 

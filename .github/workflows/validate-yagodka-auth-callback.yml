@@ -1,0 +1,71 @@
+name: YAGODKA — VK ID callback validation
+
+on:
+  push:
+    branches: [feature/yagodka-auth-suite]
+    paths:
+      - "VK CAT 2.2.6.apk"
+      - "tools/apktool.jar"
+      - "scripts/migrate_android_package_identity.py"
+      - "scripts/patch_yagodka_vk_id_callback.py"
+      - "scripts/tests/test_yagodka_vk_id_callback.py"
+      - ".github/workflows/validate-yagodka-auth-callback.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "VK CAT 2.2.6.apk"
+      - "tools/apktool.jar"
+      - "scripts/migrate_android_package_identity.py"
+      - "scripts/patch_yagodka_vk_id_callback.py"
+      - "scripts/tests/test_yagodka_vk_id_callback.py"
+      - ".github/workflows/validate-yagodka-auth-callback.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  callback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Unit-test callback patch
+        run: python -m unittest discover -s scripts/tests -p "test_yagodka_vk_id_callback.py" -v
+
+      - name: Decode the actual VK CAT 2.2.6 build input
+        run: |
+          set -euo pipefail
+          java -jar tools/apktool.jar d -f "VK CAT 2.2.6.apk" -o work/decoded
+          python scripts/migrate_android_package_identity.py work/decoded
+
+      - name: Validate and repair the YAGODKA VK ID callback
+        run: |
+          set -euo pipefail
+          python scripts/patch_yagodka_vk_id_callback.py work/decoded --expected-client-id 2274003
+          # The second pass must be a no-op; this also checks deterministic output.
+          python scripts/patch_yagodka_vk_id_callback.py work/decoded --expected-client-id 2274003
+          for CLASS in HostedVkIdReturnActivity HostedVkIdFlow HostedVkIdRequest HostedVkIdExchange AccountAuthCoordinator; do
+            if ! find work/decoded -path "*/app/vkcat/next/auth/$CLASS.smali" -print -quit | grep -q .; then
+              echo "::error::Required YAGODKA auth class is missing: $CLASS"
+              exit 1
+            fi
+          done
+          if ! find work/decoded -path "*/app/vkcat/next/ui/NativeLoginScreen.smali" -print -quit | grep -q .; then
+            echo "::error::Required YAGODKA login UI class is missing: NativeLoginScreen"
+            exit 1
+          fi
+          echo "VK ID callback and auth-class inventory validation passed; private OAuth values were not emitted."

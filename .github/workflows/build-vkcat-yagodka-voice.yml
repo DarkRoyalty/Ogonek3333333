@@ -2,7 +2,7 @@ name: YAGODKA NEXT — VK CAT 2.2.6 branding + Voice Studio
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/yagodka-auth-suite]
     paths:
       - "VK CAT 2.2.6.apk"
       - "tools/apktool.jar"
@@ -10,10 +10,19 @@ on:
       - "scripts/patch_chat_voice_recording.py"
       - "scripts/patch_chat_voice_studio.py"
       - "scripts/patch_login_action_buttons.py"
+      - "scripts/patch_yagodka_vk_id_callback.py"
+      - "scripts/tests/test_yagodka_vk_id_callback.py"
       - "scripts/patch_auth_store_diagnostics.py"
       - "scripts/validate_auth_store_diagnostics.py"
+      - "scripts/patch_akane_compatible_storage.py"
+      - "scripts/validate_akane_compatible_storage.py"
+      - "scripts/tests/test_akane_compatible_storage_patch.py"
       - "scripts/validate_chat_voice_studio.py"
       - "scripts/validate_voice_studio_chat_bridge.py"
+      - "scripts/install_chat_folder_store.py"
+      - "scripts/patch_chat_folders_menu.py"
+      - "scripts/patch_chat_folder_filters.py"
+      - "scripts/ports/**"
       - "scripts/integrate_yagodka_visual_theme.py"
       - "scripts/patch_yagodka_visible_branding.py"
       - ".github/workflows/build-vkcat-yagodka-voice.yml"
@@ -159,11 +168,25 @@ jobs:
           (cd work/deps/classpath && unzip -oq ../androidx-core.jar && unzip -oq "$KOTLIN_JAR")
           (cd work/deps/classpath && jar cf ../voice-studio-classpath.jar .)
           test -s work/deps/voice-studio-classpath.jar
+          mkdir -p work/akane-order/classes
+          javac -source 8 -target 8 -cp "$ANDROID_HOME/platforms/android-35/android.jar" \
+            -d work/akane-order/classes \
+            scripts/ports/ChatFolderOrder.java scripts/ports/ChatFolderOrderStore.java scripts/ports/ChatFolderOrderState.java
+          javac -source 8 -target 8 -cp work/akane-order/classes \
+            -d work/akane-order/classes scripts/ports/ChatFolderOrderSelfTest.java
+          java -cp work/akane-order/classes ChatFolderOrderSelfTest
+          jar cf work/akane-order/chat-folder-order.jar -C work/akane-order/classes app
+          test -s work/akane-order/chat-folder-order.jar
           java -cp "$RUNNER_TEMP/r8lib.jar" com.android.tools.r8.D8 --min-api 26 --lib "$ANDROID_HOME/platforms/android-35/android.jar" \
             --classpath work/deps/voice-studio-classpath.jar \
-            --output work/dex work/module/classes.jar work/module/rnnoise-kmp.jar work/module/sherpa-onnx.jar "$OPUS_JAR"
+            --output work/dex work/module/classes.jar work/module/rnnoise-kmp.jar work/module/sherpa-onnx.jar "$OPUS_JAR" work/akane-order/chat-folder-order.jar
           test -s work/dex/classes.dex
           cp work/dex/classes.dex work/classes5.dex
+          if ! strings work/classes5.dex | grep -q "SharedPreferencesSavedAccountStore"; then
+            echo "::error::Encrypted SharedPreferences account adapter is missing from injected DEX."
+            exit 1
+          fi
+          echo "Verified encrypted SharedPreferences account adapter is present in classes5.dex."
           {
             sha256sum work/module/classes.jar "$OPUS_JAR" work/classes5.dex
             echo "Voice Studio DEX generated."
@@ -175,6 +198,9 @@ jobs:
           java -jar tools/apktool.jar d -f "VK CAT 2.2.6.apk" -o work/decoded
           python scripts/preserve_apk_version_metadata.py work/decoded "base/YAGODKA-NEXT-base.apk" "$ANDROID_HOME/build-tools/35.0.0/aapt"
           python scripts/migrate_android_package_identity.py work/decoded
+          python -m unittest discover -s scripts/tests -p "test_yagodka_vk_id_callback.py" -v
+          python -m unittest discover -s scripts/tests -p "test_akane_compatible_storage_patch.py" -v
+          python scripts/patch_yagodka_vk_id_callback.py work/decoded --expected-client-id 2274003
           mkdir -p work/decoded/assets/licenses
           cp voice-studio-native/third_party/WEBRTC-APM-LICENSE.txt work/decoded/assets/licenses/WEBRTC-APM-LICENSE.txt
           cp voice-studio-native/third_party/WEBRTC-APM-NOTICE.md work/decoded/assets/licenses/WEBRTC-APM-NOTICE.md
@@ -187,9 +213,14 @@ jobs:
           python scripts/integrate_voice_studio.py work/decoded
           python scripts/patch_login_action_buttons.py work/decoded
           python scripts/patch_auth_store_diagnostics.py work/decoded
+          python scripts/patch_akane_compatible_storage.py work/decoded
+          python scripts/validate_akane_compatible_storage.py work/decoded | tee work/report/akane-storage-validation.txt
           python scripts/validate_auth_store_diagnostics.py work/decoded | tee work/report/auth-store-diagnostics-validation.txt
           python scripts/patch_chat_voice_recording.py work/decoded
           python scripts/patch_chat_voice_studio.py work/decoded
+          python scripts/install_chat_folder_store.py work/decoded
+          python scripts/patch_chat_folders_menu.py work/decoded
+          python scripts/patch_chat_folder_filters.py work/decoded
           python scripts/validate_chat_voice_studio.py work/decoded
           python scripts/validate_voice_studio_chat_bridge.py work/decoded
           python scripts/integrate_yagodka_visual_theme.py work/decoded

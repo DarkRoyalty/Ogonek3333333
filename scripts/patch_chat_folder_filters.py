@@ -93,6 +93,8 @@ methods = r"""
 :folder_values_done
     new-instance v0, Ljava/util/ArrayList;
     invoke-direct {v0, v1}, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V
+    invoke-static {p0, v0}, Lapp/vkcat/next/storage/ChatFolderOrderStore;->loadAndMerge(Landroid/content/Context;Ljava/util/List;)Ljava/util/List;
+    move-result-object v0
     return-object v0
 .end method
 """
