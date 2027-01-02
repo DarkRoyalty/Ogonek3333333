@@ -2,7 +2,7 @@ name: YAGODKA NEXT — VK CAT 2.2.6 branding + Voice Studio
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/yagodka-auth-suite]
     paths:
       - "VK CAT 2.2.6.apk"
       - "tools/apktool.jar"
