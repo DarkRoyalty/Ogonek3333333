@@ -17,6 +17,7 @@ on:
       - "scripts/patch_akane_compatible_storage.py"
       - "scripts/validate_akane_compatible_storage.py"
       - "scripts/tests/test_akane_compatible_storage_patch.py"
+      - "scripts/tests/test_chat_folders_menu_patch.py"
       - "scripts/validate_chat_voice_studio.py"
       - "scripts/validate_voice_studio_chat_bridge.py"
       - "scripts/install_chat_folder_store.py"
@@ -97,7 +98,9 @@ jobs:
           sha256sum "$MODEL" | tee "$RUNNER_TEMP/dpdfnet-model.sha256"
 
       - name: Validate Akane migration patchers
-        run: python scripts/tests/test_patch_outgoing_edit_history.py
+        run: |
+          python scripts/tests/test_patch_outgoing_edit_history.py
+          python scripts/tests/test_chat_folders_menu_patch.py
 
       - name: Compile native Voice Studio DEX inputs
         shell: bash
