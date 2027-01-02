@@ -214,7 +214,10 @@ def patch(decoded: Path) -> None:
             if callback_lines[i].lstrip().startswith("iget-object ")
             and live_field in callback_lines[i]
         ]
-        if len(live_loads) == 1:
+        if live_loads:
+            # The success branch may read the controller more than once
+            # (retry visible rows, then refresh history). Hook once, before
+            # the first such read.
             candidates.append(live_loads[0])
     if len(candidates) != 1:
         saved_context = [
