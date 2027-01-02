@@ -183,7 +183,12 @@ def patch(decoded: Path) -> None:
     # success callback and once for the exhaustive enum branch. Select only
     # the Saved comparison whose fall-through block loads the live controller.
     candidates = []
+    live_field = "->live:Lapp/vkcat/next/network/LiveMessagesController;"
     for saved_index in saved_lines:
+        # The success branch is the fall-through immediately after the Saved
+        # comparison. Kotlin may insert .line/const instructions before the
+        # controller read; labels mark the branch destination and are reached
+        # only after the success block.
         branch_index = next(
             (
                 i for i in range(saved_index + 1, len(callback_lines))
@@ -193,23 +198,32 @@ def patch(decoded: Path) -> None:
         )
         if branch_index is None:
             continue
-        block_end = next(
+        branch = callback_lines[branch_index].strip().split()
+        target_label = branch[-1] if branch else ""
+        if not target_label.startswith(":"):
+            continue
+        target_index = next(
             (
                 i for i in range(branch_index + 1, len(callback_lines))
-                if callback_lines[i].lstrip().startswith(":")
+                if callback_lines[i].strip() == target_label
             ),
             len(callback_lines),
         )
         live_loads = [
-            i for i in range(branch_index + 1, block_end)
-            if "->live:Lapp/vkcat/next/network/LiveMessagesController;" in callback_lines[i]
-            and callback_lines[i].lstrip().startswith("iget-object ")
+            i for i in range(branch_index + 1, target_index)
+            if callback_lines[i].lstrip().startswith("iget-object ")
+            and live_field in callback_lines[i]
         ]
         if len(live_loads) == 1:
             candidates.append(live_loads[0])
     if len(candidates) != 1:
+        saved_context = [
+            [line.rstrip() for line in callback_lines[i:min(i + 14, len(callback_lines))]]
+            for i in saved_lines[:3]
+        ]
         raise RuntimeError(
-            f"successful edit history hook: expected one Saved success block, found {len(candidates)}"
+            f"successful edit history hook: expected one Saved success block, found {len(candidates)}; "
+            f"Saved contexts={saved_context}"
         )
     callback_lines.insert(candidates[0], hook)
     callback = "".join(callback_lines)
