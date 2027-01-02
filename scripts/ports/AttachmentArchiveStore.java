@@ -256,13 +256,20 @@ public final class AttachmentArchiveStore extends SQLiteOpenHelper {
         return sha256(stableAccountKey);
     }
 
-    /** Most recent archive entries, including metadata-only and failed records. */
+    /** First page of recent archive entries, including metadata-only and failed records. */
     public List<AttachmentArchiveRecord> listRecent(int requestedLimit) {
-        int limit = Math.max(1, Math.min(500, requestedLimit));
+        return listRecent(requestedLimit, 0);
+    }
+
+    /** Bounded keyset-style page by stable offset; rows are ordered newest first. */
+    public List<AttachmentArchiveRecord> listRecent(int requestedLimit, int requestedOffset) {
+        int limit = Math.max(1, Math.min(300, requestedLimit));
+        int offset = Math.max(0, Math.min(100000, requestedOffset));
         ArrayList<AttachmentArchiveRecord> records = new ArrayList<>();
         Cursor cursor = getReadableDatabase().rawQuery(
                 "SELECT local_id,peer_id,message_id,message_kind,attachment_index,type,title,reference,source_host,mime_type,declared_bytes,duration_ms,width,height,first_seen_ms,state,sha256,stored_bytes FROM "
-                        + TABLE + " ORDER BY first_seen_ms DESC LIMIT " + limit, null);
+                        + TABLE + " ORDER BY first_seen_ms DESC LIMIT ? OFFSET ?",
+                new String[]{Integer.toString(limit), Integer.toString(offset)});
         try {
             while (cursor.moveToNext()) {
                 try {
