@@ -63,7 +63,8 @@ public final class AttachmentArchivePolicy {
 
     /** Returns a conservative MIME hint from typed VK metadata and a URL path. */
     public static String inferMimeType(String type, String extension, String url) {
-        String ext = extension == null ? "" : extension.toLowerCase(Locale.ROOT).replaceFirst("^\\\\.", "");
+        String ext = extension == null ? "" : extension.toLowerCase(Locale.ROOT);
+        if (ext.startsWith(".")) ext = ext.substring(1);
         if (ext.matches("[a-z0-9]{1,8}")) {
             String fromExtension = mimeForExtension(ext);
             if (fromExtension != null) return fromExtension;
