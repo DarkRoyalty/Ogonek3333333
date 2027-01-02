@@ -1,6 +1,6 @@
 # YAGODKA message attachment archive
 
-Status: implementation in progress; source integration and UI are being built. APK/DEX validation is pending CI.
+Status: implementation in progress; attachment capture, per-account SQLite/blob storage, settings toggle, archive browser, verified offline opening, deletion, and Android share-sheet export are implemented in source. APK/DEX validation is pending CI.
 
 ## Goals
 
@@ -44,7 +44,7 @@ Use the app's private no-backup storage, partitioned by a stable SHA-256 hash of
 - content-addressed blobs: SHA-256 bytes, deduplicated only inside the same account partition;
 - temporary downloads: random .part files, atomically renamed after size/hash verification.
 
-The archive is not exported to cloud services. A future explicit export action may package selected items locally.
+The archive is not exported to cloud services. The current explicit export action shares a verified read-only ContentProvider URI through Android's system share sheet; the receiving app can save a copy. No archive bytes are uploaded by YAGODKA.
 
 ## SQLite schema migration
 
@@ -85,7 +85,9 @@ This is safer than forcing an unrelated attachment feature into the current text
 - Add an attachment section to the existing message-history view.
 - Show a clear distinction between locally saved files, metadata-only entries, expired/unavailable originals, and failed downloads.
 - Open saved blobs offline; use the remote source only as an explicit fallback.
-- Provide per-item retry, remove, and save/export actions, plus archive usage/retention controls.
+- Implemented: per-item remove, open saved copy, Android share-sheet export, and archive usage display.
+- Not yet implemented: direct per-item retry, pagination beyond the latest 300 visible entries, bulk selection/export, and user-configurable retention controls.
+- Retry limitation: raw signed URLs are intentionally not persisted. A later observation of the message can supply a fresh URL and automatically enqueue another attempt. A true manual retry must first refresh the message through the existing VK message lookup flow and re-enter the collector; do not add a button that simply reuses an expired URL.
 - Never display a misleading restored status for a file that was not saved locally.
 
 ## Test matrix
