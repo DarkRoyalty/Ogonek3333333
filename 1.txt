@@ -1,0 +1,1442 @@
+========== ikk0.smali ==========
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:1:.class public final Lxsna/ikk0;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:2:.super Ljava/lang/Object;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:11:.field public final a:Lxsna/nik0;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:13:.field public final b:Ljava/util/concurrent/CopyOnWriteArr
+ayList;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:23:.field public final c:Ljava/util/concurrent/CopyOnWriteArr
+ayList;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:33:.field public final d:Lxsna/php0;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:37:.method public constructor <init>(Lxsna/nik0;)V
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:69:.end method
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:71:.method public static m(Lxsna/fik0$a$b;Ljava/util/List;)V
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:193:.end method
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:195:.method public static o(Lxsna/fik0;Lxsna/fik0;)Z
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:299:.end method
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:303:.method public final a()Lcom/vk/dto/common/id/UserId;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:334:.end method
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:336:.method public final b()Z
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:348:.end method
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:350:.method public final c()V
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:372:.end method
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:374:.method public final d()Ljava/util/ArrayList;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:382:.end method
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:384:.method public final e()Ljava/util/ArrayList;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:392:.end method
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:394:.method public final f(Lxsna/nnk0;)V
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:413:.end method
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:415:.method public final g()Ljava/util/List;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:433:.end method
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:435:.method public final declared-synchronized h(Lxsna/fik0$a
+;)V
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:582:.end method
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:584:.method public final i()Lxsna/fik0$a;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:598:.end method
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:600:.method public final declared-synchronized j(Lxsna/fik0$a
+;Lxsna/fik0$a;)V
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:793:.end method
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:795:.method public final k(Lxsna/nnk0;)V
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:814:.end method
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:816:.method public final declared-synchronized l(Lxsna/fik0;)
+V
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:993:.end method
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:995:.method public final n(Lxsna/fik0$a;)Ljava/util/ArrayList
+;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:1085:.end method
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:1087:.method public final p(Lxsna/hnk0;)V
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ikk0.smali:1139:.end method
+
+========== uds.smali ==========
+C:\VKMod\akane133-decoded\smali\xsna\uds.smali:1:.class public final synthetic Lxsna/uds;
+C:\VKMod\akane133-decoded\smali\xsna\uds.smali:2:.super Ljava/lang/Object;
+C:\VKMod\akane133-decoded\smali\xsna\uds.smali:10:.field public final synthetic b:I
+C:\VKMod\akane133-decoded\smali\xsna\uds.smali:12:.field public final synthetic c:Ljava/lang/Object;
+C:\VKMod\akane133-decoded\smali\xsna\uds.smali:16:.method public synthetic constructor <init>(Ljava/lang/Object;I)V
+C:\VKMod\akane133-decoded\smali\xsna\uds.smali:26:.end method
+C:\VKMod\akane133-decoded\smali\xsna\uds.smali:30:.method public final run()V
+C:\VKMod\akane133-decoded\smali\xsna\uds.smali:150:.end method
+
+========== nik0.smali ==========
+C:\VKMod\akane133-decoded\smali_classes11\xsna\nik0.smali:1:.class public final Lxsna/nik0;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\nik0.smali:2:.super Ljava/lang/Object;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\nik0.smali:15:.field public final a:Lxsna/yut;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\nik0.smali:25:.field public final b:Lxsna/yut;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\nik0.smali:35:.field public final c:Lxsna/mnk0;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\nik0.smali:37:.field public final d:Lxsna/jjm;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\nik0.smali:39:.field public final e:Lxsna/xmk0;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\nik0.smali:41:.field public final f:Lxsna/tl80;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\nik0.smali:43:.field public final g:Lxsna/edq;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\nik0.smali:45:.field public final h:Lxsna/yut;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\nik0.smali:55:.field public final i:Ljava/util/concurrent/CopyOnWriteArr
+aySet;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\nik0.smali:65:.field public final j:Ljava/util/concurrent/locks/Reentran
+tReadWriteLock;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\nik0.smali:67:.field public final k:Ljava/util/concurrent/CountDownLatch
+;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\nik0.smali:69:.field public volatile l:Ljava/lang/Boolean;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\nik0.smali:73:.method public constructor <init>(Lxsna/yut;Lxsna/yut;Lxsn
+a/mnk0;Lxsna/jjm;Lxsna/xmk0;Lxsna/tl80;Lxsna/edq;Lxsna/yut;)V
+C:\VKMod\akane133-decoded\smali_classes11\xsna\nik0.smali:136:.end method
+C:\VKMod\akane133-decoded\smali_classes11\xsna\nik0.smali:140:.method public final a()Ljava/util/List;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\nik0.smali:258:.end method
+C:\VKMod\akane133-decoded\smali_classes11\xsna\nik0.smali:260:.method public final b()Z
+C:\VKMod\akane133-decoded\smali_classes11\xsna\nik0.smali:291:.end method
+C:\VKMod\akane133-decoded\smali_classes11\xsna\nik0.smali:293:.method public final c(Lxsna/fik0;)Z
+C:\VKMod\akane133-decoded\smali_classes11\xsna\nik0.smali:393:.end method
+C:\VKMod\akane133-decoded\smali_classes11\xsna\nik0.smali:395:.method public final d(Ljava/util/ArrayList;)V
+C:\VKMod\akane133-decoded\smali_classes11\xsna\nik0.smali:495:.end method
+C:\VKMod\akane133-decoded\smali_classes11\xsna\nik0.smali:497:.method public final e()V
+C:\VKMod\akane133-decoded\smali_classes11\xsna\nik0.smali:1379:.end method
+
+========== knk0.smali ==========
+C:\VKMod\akane133-decoded\smali_classes11\xsna\knk0.smali:1:.class public final Lxsna/knk0;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\knk0.smali:2:.super Ljava/lang/Object;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\knk0.smali:12:.field public final a:Lxsna/wmk0;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\knk0.smali:16:.field public final c:Lxsna/xmk0;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\knk0.smali:20:.method public constructor <init>(Lxsna/wmk0;Lxsna/k71;Lxs
+na/xmk0;)V
+C:\VKMod\akane133-decoded\smali_classes11\xsna\knk0.smali:32:.end method
+C:\VKMod\akane133-decoded\smali_classes11\xsna\knk0.smali:36:.method public final declared-synchronized a()Ljava/util/A
+rrayList;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\knk0.smali:192:.end method
+
+========== ddq.smali ==========
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ddq.smali:1:.class public final Lxsna/ddq;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ddq.smali:2:.super Ljava/lang/Object;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ddq.smali:7:.field public final a:Lxsna/hpi0;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ddq.smali:9:.field public final b:Lxsna/xmk0;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ddq.smali:13:.method public constructor <init>(Lxsna/hpi0;Lxsna/xmk0;)V
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ddq.smali:23:.end method
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ddq.smali:27:.method public final a()Ljava/util/List;
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ddq.smali:109:.end method
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ddq.smali:111:.method public final b()Z
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ddq.smali:169:.end method
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ddq.smali:171:.method public final c(Lxsna/fik0$a;)V
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ddq.smali:246:.end method
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ddq.smali:248:.method public final d(Ljava/util/ArrayList;)V
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ddq.smali:340:.end method
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ddq.smali:342:.method public final e()V
+C:\VKMod\akane133-decoded\smali_classes11\xsna\ddq.smali:416:.end method
+
+
+PS C:\Users\Dark\repo> $root = "C:\VKMod\akane133-decoded"
+>>
+>> $targets = @(
+>>     @{ File="$root\smali_classes11\xsna\knk0.smali"; Start=36; End=192 },
+>>     @{ File="$root\smali_classes11\xsna\ddq.smali"; Start=171; End=246 },
+>>     @{ File="$root\smali_classes11\xsna\ddq.smali"; Start=248; End=416 },
+>>     @{ File="$root\smali\xsna\uds.smali"; Start=30; End=150 }
+>> )
+>>
+>> foreach ($item in $targets) {
+>>     Write-Host "`n========== $([IO.Path]::GetFileName($item.File)) : $($item.Start)-$($item.End) ==========" -ForegroundColor Cyan
+>>
+>>     if (Test-Path $item.File) {
+>>         $content = Get-Content -LiteralPath $item.File
+>>         $last = [Math]::Min($item.End, $content.Count)
+>>         for ($i = $item.Start; $i -le $last; $i++) {
+>>             "{0,4}: {1}" -f $i, $content[$i - 1]
+>>         }
+>>     }
+>> }
+
+========== knk0.smali : 36-192 ==========
+  36: .method public final declared-synchronized a()Ljava/util/ArrayList;
+  37:     .locals 11
+  38:
+  39:     monitor-enter p0
+  40:
+  41:     :try_start_0
+  42:     new-instance v0, Ljava/util/ArrayList;
+  43:
+  44:     invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
+  45:
+  46:     iget-object v1, p0, Lxsna/knk0;->a:Lxsna/wmk0;
+  47:
+  48:     invoke-virtual {v1}, Landroid/database/sqlite/SQLiteOpenHelper;->getReadableDatabase()Landroid/database/sqlite/SQLiteDatabase;
+  49:
+  50:     move-result-object v2
+  51:
+  52:     const-string v3, "sessions_authorized"
+  53:
+  54:     const/4 v9, 0x0
+  55:
+  56:     const/4 v10, 0x0
+  57:
+  58:     const/4 v4, 0x0
+  59:
+  60:     const/4 v5, 0x0
+  61:
+  62:     const/4 v6, 0x0
+  63:
+  64:     const/4 v7, 0x0
+  65:
+  66:     const/4 v8, 0x0
+  67:
+  68:     invoke-virtual/range {v2 .. v10}, Landroid/database/sqlite/SQLiteDatabase;->query(Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Landroid/database/Cursor;
+  69:
+  70:     move-result-object v1
+  71:     :try_end_0
+  72:     .catchall {:try_start_0 .. :try_end_0} :catchall_1
+  73:
+  74:     :goto_0
+  75:     :try_start_1
+  76:     invoke-interface {v1}, Landroid/database/Cursor;->moveToNext()Z
+  77:
+  78:     move-result v2
+  79:
+  80:     if-eqz v2, :cond_1
+  81:
+  82:     invoke-static {v1}, Lxsna/pu10;->c(Landroid/database/Cursor;)Lxsna/ak;
+  83:
+  84:     move-result-object v2
+  85:
+  86:     invoke-static {v1}, Lxsna/pu10;->d(Landroid/database/Cursor;)Lxsna/whs0;
+  87:
+  88:     move-result-object v3
+  89:
+  90:     new-instance v4, Lxsna/fik0$a;
+  91:
+  92:     sget-object v5, Lcom/vk/api/sdk/auth/UtilityTokens;->CREATOR:Lcom/vk/api/sdk/auth/UtilityTokens$a;
+  93:
+  94:     invoke-virtual {v5}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
+  95:
+  96:     sget-object v5, Lcom/vk/api/sdk/auth/UtilityTokens;->c:Lcom/vk/api/sdk/auth/UtilityTokens;
+  97:
+  98:     invoke-direct {v4, v2, v3, v5}, Lxsna/fik0$a;-><init>(Lxsna/ak;Lxsna/whs0;Lcom/vk/api/sdk/auth/UtilityTokens;)V
+  99:
+ 100:     invoke-virtual {v2}, Lxsna/ak;->e()Ljava/lang/String;
+ 101:
+ 102:     move-result-object v3
+ 103:
+ 104:     invoke-static {v3}, Lxsna/axd;->B(Ljava/lang/String;)Lxsna/fdq;
+ 105:
+ 106:     move-result-object v3
+ 107:
+ 108:     iget-object v6, p0, Lxsna/knk0;->b:Lxsna/k71;
+ 109:
+ 110:     invoke-static {v4}, Lxsna/pu10;->a(Lxsna/fik0$a;)Ljava/lang/String;
+ 111:
+ 112:     move-result-object v7
+ 113:
+ 114:     invoke-virtual {v6, v7, v3}, Lxsna/k71;->d(Ljava/lang/String;Lxsna/fdq;)[B
+ 115:
+ 116:     move-result-object v3
+ 117:
+ 118:     if-eqz v3, :cond_0
+ 119:
+ 120:     new-instance v6, Ljava/lang/String;
+ 121:
+ 122:     sget-object v7, Lxsna/hyb;->b:Ljava/nio/charset/Charset;
+ 123:
+ 124:     invoke-direct {v6, v3, v7}, Ljava/lang/String;-><init>([BLjava/nio/charset/Charset;)V
+ 125:
+ 126:     goto :goto_1
+ 127:
+ 128:     :catchall_0
+ 129:     move-exception v0
+ 130:
+ 131:     move-object v2, v0
+ 132:
+ 133:     goto :goto_2
+ 134:
+ 135:     :cond_0
+ 136:     invoke-virtual {v2}, Lxsna/ak;->e()Ljava/lang/String;
+ 137:
+ 138:     move-result-object v6
+ 139:
+ 140:     :goto_1
+ 141:     invoke-static {v2, v6}, Lxsna/ak;->b(Lxsna/ak;Ljava/lang/String;)Lxsna/ak;
+ 142:
+ 143:     move-result-object v2
+ 144:
+ 145:     invoke-virtual {v4, v2, v5}, Lxsna/fik0$a;->b(Lxsna/ak;Lcom/vk/api/sdk/auth/UtilityTokens;)Lxsna/fik0$a;
+ 146:
+ 147:     move-result-object v2
+ 148:
+ 149:     invoke-virtual {v0, v2}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+ 150:
+ 151:     goto :goto_0
+ 152:
+ 153:     :cond_1
+ 154:     sget-object v2, Lxsna/f4s0;->a:Lxsna/f4s0;
+ 155:     :try_end_1
+ 156:     .catchall {:try_start_1 .. :try_end_1} :catchall_0
+ 157:
+ 158:     :try_start_2
+ 159:     invoke-interface {v1}, Ljava/io/Closeable;->close()V
+ 160:     :try_end_2
+ 161:     .catchall {:try_start_2 .. :try_end_2} :catchall_1
+ 162:
+ 163:     monitor-exit p0
+ 164:
+ 165:     return-object v0
+ 166:
+ 167:     :catchall_1
+ 168:     move-exception v0
+ 169:
+ 170:     goto :goto_3
+ 171:
+ 172:     :goto_2
+ 173:     :try_start_3
+ 174:     throw v2
+ 175:     :try_end_3
+ 176:     .catchall {:try_start_3 .. :try_end_3} :catchall_2
+ 177:
+ 178:     :catchall_2
+ 179:     move-exception v0
+ 180:
+ 181:     :try_start_4
+ 182:     invoke-static {v1, v2}, Lxsna/d8g;->a(Ljava/io/Closeable;Ljava/lang/Throwable;)V
+ 183:
+ 184:     throw v0
+ 185:
+ 186:     :goto_3
+ 187:     monitor-exit p0
+ 188:     :try_end_4
+ 189:     .catchall {:try_start_4 .. :try_end_4} :catchall_1
+ 190:
+ 191:     throw v0
+ 192: .end method
+
+========== ddq.smali : 171-246 ==========
+ 171: .method public final c(Lxsna/fik0$a;)V
+ 172:     .locals 6
+ 173:
+ 174:     invoke-virtual {p0}, Lxsna/ddq;->a()Ljava/util/List;
+ 175:
+ 176:     move-result-object v0
+ 177:
+ 178:     check-cast v0, Ljava/util/Collection;
+ 179:
+ 180:     new-instance v1, Ljava/util/ArrayList;
+ 181:
+ 182:     invoke-direct {v1, v0}, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V
+ 183:
+ 184:     invoke-virtual {v1}, Ljava/util/ArrayList;->iterator()Ljava/util/Iterator;
+ 185:
+ 186:     move-result-object v0
+ 187:
+ 188:     const/4 v2, 0x0
+ 189:
+ 190:     :goto_0
+ 191:     invoke-interface {v0}, Ljava/util/Iterator;->hasNext()Z
+ 192:
+ 193:     move-result v3
+ 194:
+ 195:     const/4 v4, -0x1
+ 196:
+ 197:     if-eqz v3, :cond_1
+ 198:
+ 199:     invoke-interface {v0}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+ 200:
+ 201:     move-result-object v3
+ 202:
+ 203:     check-cast v3, Lxsna/fik0$a;
+ 204:
+ 205:     invoke-virtual {v3}, Lxsna/fik0$a;->c()Lxsna/whs0;
+ 206:
+ 207:     move-result-object v3
+ 208:
+ 209:     invoke-virtual {v3}, Lxsna/whs0;->b()Lcom/vk/dto/common/id/UserId;
+ 210:
+ 211:     move-result-object v3
+ 212:
+ 213:     invoke-virtual {p1}, Lxsna/fik0$a;->c()Lxsna/whs0;
+ 214:
+ 215:     move-result-object v5
+ 216:
+ 217:     invoke-virtual {v5}, Lxsna/whs0;->b()Lcom/vk/dto/common/id/UserId;
+ 218:
+ 219:     move-result-object v5
+ 220:
+ 221:     invoke-static {v3, v5}, Lxsna/boy;->f(Ljava/lang/Object;Ljava/lang/Object;)Z
+ 222:
+ 223:     move-result v3
+ 224:
+ 225:     if-eqz v3, :cond_0
+ 226:
+ 227:     goto :goto_1
+ 228:
+ 229:     :cond_0
+ 230:     add-int/lit8 v2, v2, 0x1
+ 231:
+ 232:     goto :goto_0
+ 233:
+ 234:     :cond_1
+ 235:     move v2, v4
+ 236:
+ 237:     :goto_1
+ 238:     if-eq v2, v4, :cond_2
+ 239:
+ 240:     invoke-virtual {v1, v2}, Ljava/util/ArrayList;->remove(I)Ljava/lang/Object;
+ 241:
+ 242:     :cond_2
+ 243:     invoke-virtual {p0, v1}, Lxsna/ddq;->d(Ljava/util/ArrayList;)V
+ 244:
+ 245:     return-void
+ 246: .end method
+
+========== ddq.smali : 248-416 ==========
+ 248: .method public final d(Ljava/util/ArrayList;)V
+ 249:     .locals 4
+ 250:
+ 251:     :try_start_0
+ 252:     new-instance v0, Lorg/json/JSONArray;
+ 253:
+ 254:     invoke-direct {v0}, Lorg/json/JSONArray;-><init>()V
+ 255:
+ 256:     invoke-interface {p1}, Ljava/lang/Iterable;->iterator()Ljava/util/Iterator;
+ 257:
+ 258:     move-result-object p1
+ 259:
+ 260:     :goto_0
+ 261:     invoke-interface {p1}, Ljava/util/Iterator;->hasNext()Z
+ 262:
+ 263:     move-result v1
+ 264:
+ 265:     if-eqz v1, :cond_0
+ 266:
+ 267:     invoke-interface {p1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+ 268:
+ 269:     move-result-object v1
+ 270:
+ 271:     check-cast v1, Lxsna/fik0$a;
+ 272:
+ 273:     invoke-virtual {v1}, Lxsna/fik0$a;->d()Lorg/json/JSONObject;
+ 274:
+ 275:     move-result-object v1
+ 276:
+ 277:     invoke-virtual {v0, v1}, Lorg/json/JSONArray;->put(Ljava/lang/Object;)Lorg/json/JSONArray;
+ 278:
+ 279:     goto :goto_0
+ 280:
+ 281:     :cond_0
+ 282:     invoke-virtual {v0}, Lorg/json/JSONArray;->toString()Ljava/lang/String;
+ 283:
+ 284:     move-result-object p1
+ 285:
+ 286:     iget-object v0, p0, Lxsna/ddq;->a:Lxsna/hpi0;
+ 287:
+ 288:     invoke-virtual {v0}, Lxsna/hpi0;->edit()Landroid/content/SharedPreferences$Editor;
+ 289:
+ 290:     move-result-object v0
+ 291:
+ 292:     const-string v1, "authorized"
+ 293:
+ 294:     check-cast v0, Lxsna/hpi0$b;
+ 295:
+ 296:     invoke-virtual {v0, v1, p1}, Lxsna/hpi0$b;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+ 297:
+ 298:     invoke-virtual {v0}, Lxsna/hpi0$b;->commit()Z
+ 299:     :try_end_0
+ 300:     .catchall {:try_start_0 .. :try_end_0} :catchall_0
+ 301:
+ 302:     return-void
+ 303:
+ 304:     :catchall_0
+ 305:     move-exception p1
+ 306:
+ 307:     new-instance v0, Lkotlin/Pair;
+ 308:
+ 309:     const-string v1, "action"
+ 310:
+ 311:     const-string v2, "prefs_replace_all"
+ 312:
+ 313:     invoke-direct {v0, v1, v2}, Lkotlin/Pair;-><init>(Ljava/lang/Object;Ljava/lang/Object;)V
+ 314:
+ 315:     invoke-static {p1}, Lxsna/cth0;->l(Ljava/lang/Throwable;)Ljava/lang/String;
+ 316:
+ 317:     move-result-object v1
+ 318:
+ 319:     new-instance v2, Lkotlin/Pair;
+ 320:
+ 321:     const-string v3, "stacktrace"
+ 322:
+ 323:     invoke-direct {v2, v3, v1}, Lkotlin/Pair;-><init>(Ljava/lang/Object;Ljava/lang/Object;)V
+ 324:
+ 325:     filled-new-array {v0, v2}, [Lkotlin/Pair;
+ 326:
+ 327:     move-result-object v0
+ 328:
+ 329:     invoke-static {v0}, Lxsna/zu10;->n([Lkotlin/Pair;)Ljava/util/Map;
+ 330:
+ 331:     move-result-object v0
+ 332:
+ 333:     iget-object v1, p0, Lxsna/ddq;->b:Lxsna/xmk0;
+ 334:
+ 335:     invoke-interface {v1, v0}, Lxsna/xmk0;->a(Ljava/util/Map;)V
+ 336:
+ 337:     invoke-static {p1}, Lcom/vk/log/L;->i(Ljava/lang/Throwable;)V
+ 338:
+ 339:     return-void
+ 340: .end method
+ 341:
+ 342: .method public final e()V
+ 343:     .locals 6
+ 344:
+ 345:     const/4 v0, 0x1
+ 346:
+ 347:     :try_start_0
+ 348:     iget-object v1, p0, Lxsna/ddq;->a:Lxsna/hpi0;
+ 349:
+ 350:     invoke-virtual {v1}, Lxsna/hpi0;->b()Landroid/content/SharedPreferences;
+ 351:
+ 352:     move-result-object v1
+ 353:
+ 354:     invoke-interface {v1}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
+ 355:
+ 356:     move-result-object v1
+ 357:
+ 358:     const-string v2, "migration_was_completed"
+ 359:
+ 360:     invoke-interface {v1, v2, v0}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
+ 361:
+ 362:     move-result-object v1
+ 363:
+ 364:     invoke-interface {v1}, Landroid/content/SharedPreferences$Editor;->apply()V
+ 365:     :try_end_0
+ 366:     .catchall {:try_start_0 .. :try_end_0} :catchall_0
+ 367:
+ 368:     return-void
+ 369:
+ 370:     :catchall_0
+ 371:     move-exception v1
+ 372:
+ 373:     new-instance v2, Lkotlin/Pair;
+ 374:
+ 375:     const-string v3, "action"
+ 376:
+ 377:     const-string v4, "prefs_set_migration"
+ 378:
+ 379:     invoke-direct {v2, v3, v4}, Lkotlin/Pair;-><init>(Ljava/lang/Object;Ljava/lang/Object;)V
+ 380:
+ 381:     invoke-static {v0}, Ljava/lang/String;->valueOf(Z)Ljava/lang/String;
+ 382:
+ 383:     move-result-object v0
+ 384:
+ 385:     new-instance v3, Lkotlin/Pair;
+ 386:
+ 387:     const-string/jumbo v4, "value"
+ 388:
+ 389:     invoke-direct {v3, v4, v0}, Lkotlin/Pair;-><init>(Ljava/lang/Object;Ljava/lang/Object;)V
+ 390:
+ 391:     invoke-static {v1}, Lxsna/cth0;->l(Ljava/lang/Throwable;)Ljava/lang/String;
+ 392:
+ 393:     move-result-object v0
+ 394:
+ 395:     new-instance v4, Lkotlin/Pair;
+ 396:
+ 397:     const-string v5, "stacktrace"
+ 398:
+ 399:     invoke-direct {v4, v5, v0}, Lkotlin/Pair;-><init>(Ljava/lang/Object;Ljava/lang/Object;)V
+ 400:
+ 401:     filled-new-array {v2, v3, v4}, [Lkotlin/Pair;
+ 402:
+ 403:     move-result-object v0
+ 404:
+ 405:     invoke-static {v0}, Lxsna/zu10;->n([Lkotlin/Pair;)Ljava/util/Map;
+ 406:
+ 407:     move-result-object v0
+ 408:
+ 409:     iget-object v2, p0, Lxsna/ddq;->b:Lxsna/xmk0;
+ 410:
+ 411:     invoke-interface {v2, v0}, Lxsna/xmk0;->a(Ljava/util/Map;)V
+ 412:
+ 413:     invoke-static {v1}, Lcom/vk/log/L;->i(Ljava/lang/Throwable;)V
+ 414:
+ 415:     return-void
+ 416: .end method
+
+========== uds.smali : 30-150 ==========
+  30: .method public final run()V
+  31:     .locals 6
+  32:
+  33:     iget v0, p0, Lxsna/uds;->b:I
+  34:
+  35:     packed-switch v0, :pswitch_data_0
+  36:
+  37:     iget-object v0, p0, Lxsna/uds;->c:Ljava/lang/Object;
+  38:
+  39:     check-cast v0, Lxsna/mq11;
+  40:
+  41:     invoke-static {}, Landroid/os/Looper;->prepare()V
+  42:
+  43:     new-instance v1, Landroid/os/Handler;
+  44:
+  45:     invoke-static {}, Landroid/os/Looper;->myLooper()Landroid/os/Looper;
+  46:
+  47:     move-result-object v2
+  48:
+  49:     invoke-static {v2}, Ljava/util/Objects;->requireNonNull(Ljava/lang/Object;)Ljava/lang/Object;
+  50:
+  51:     invoke-direct {v1, v2}, Landroid/os/Handler;-><init>(Landroid/os/Looper;)V
+  52:
+  53:     iput-object v1, v0, Lxsna/mq11;->g:Landroid/os/Handler;
+  54:
+  55:     new-instance v2, Lxsna/xl11;
+  56:
+  57:     const v3, 0x493e0
+  58:
+  59:     invoke-direct {v2, v1, v3}, Lxsna/xl11;-><init>(Landroid/os/Handler;I)V
+  60:
+  61:     new-instance v1, Lxsna/vds;
+  62:
+  63:     const/4 v3, 0x4
+  64:
+  65:     invoke-direct {v1, v0, v3}, Lxsna/vds;-><init>(Ljava/lang/Object;I)V
+  66:
+  67:     invoke-virtual {v2, v1}, Lxsna/xl11;->c(Ljava/lang/Runnable;)V
+  68:
+  69:     new-instance v1, Lxsna/vds;
+  70:
+  71:     const/4 v2, 0x4
+  72:
+  73:     invoke-direct {v1, v0, v2}, Lxsna/vds;-><init>(Ljava/lang/Object;I)V
+  74:
+  75:     iget-object v0, v0, Lxsna/mq11;->g:Landroid/os/Handler;
+  76:
+  77:     invoke-static {v0}, Ljava/util/Objects;->requireNonNull(Ljava/lang/Object;)Ljava/lang/Object;
+  78:
+  79:     invoke-virtual {v0, v1}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
+  80:
+  81:     invoke-static {}, Landroid/os/Looper;->loop()V
+  82:
+  83:     return-void
+  84:
+  85:     :pswitch_0
+  86:     iget-object v0, p0, Lxsna/uds;->c:Ljava/lang/Object;
+  87:
+  88:     check-cast v0, Lxsna/nik0;
+  89:
+  90:     iget-object v1, v0, Lxsna/nik0;->k:Ljava/util/concurrent/CountDownLatch;
+  91:
+  92:     const-wide/16 v2, 0x0
+  93:
+  94:     :try_start_0
+  95:     invoke-virtual {v0}, Lxsna/nik0;->e()V
+  96:     :try_end_0
+  97:     .catchall {:try_start_0 .. :try_end_0} :catchall_0
+  98:
+  99:     invoke-virtual {v1}, Ljava/util/concurrent/CountDownLatch;->getCount()J
+ 100:
+ 101:     move-result-wide v4
+ 102:
+ 103:     cmp-long v0, v4, v2
+ 104:
+ 105:     if-nez v0, :cond_0
+ 106:
+ 107:     goto :goto_0
+ 108:
+ 109:     :cond_0
+ 110:     invoke-virtual {v1}, Ljava/util/concurrent/CountDownLatch;->countDown()V
+ 111:
+ 112:     :goto_0
+ 113:     return-void
+ 114:
+ 115:     :catchall_0
+ 116:     move-exception v0
+ 117:
+ 118:     invoke-virtual {v1}, Ljava/util/concurrent/CountDownLatch;->getCount()J
+ 120:     move-result-wide v4
+ 121:
+ 122:     cmp-long v2, v4, v2
+ 123:
+ 124:     if-nez v2, :cond_1
+ 125:
+ 126:     goto :goto_1
+ 127:
+ 128:     :cond_1
+ 129:     invoke-virtual {v1}, Ljava/util/concurrent/CountDownLatch;->countDown()V
+ 130:
+ 131:     :goto_1
+ 132:     throw v0
+ 133:
+ 134:     :pswitch_1
+ 135:     iget-object v0, p0, Lxsna/uds;->c:Ljava/lang/Object;
+ 136:
+ 137:     check-cast v0, Lcom/google/firebase/installations/a;
+ 138:
+ 139:     invoke-virtual {v0}, Lcom/google/firebase/installations/a;->a()V
+ 140:
+ 141:     return-void
+ 142:
+ 143:     nop
+ 144:
+ 145:     :pswitch_data_0
+ 146:     .packed-switch 0x0
+ 147:         :pswitch_1
+ 148:         :pswitch_0
+ 149:     .end packed-switch
+ 150: .end method
+PS C:\Users\Dark\repo> $root = "C:\VKMod\akane133-decoded"
+>>
+>> $targets = @(
+>>     @{File="$root\smali_classes11\xsna\nik0.smali"; Start=140; End=495},
+>>     @{File="$root\smali_classes11\xsna\nik0.smali"; Start=497; End=720},
+>>     @{File="$root\smali_classes11\xsna\ddq.smali"; Start=27; End=169},
+>>     @{File="$root\smali_classes11\xsna\ikk0.smali"; Start=350; End=372}
+>> )
+>>
+>> foreach ($t in $targets) {
+>>     Write-Host "`n========== $([IO.Path]::GetFileName($t.File)) [$($t.Start)-$($t.End)] ==========" -ForegroundColor Cyan
+>>     $lines = Get-Content -LiteralPath $t.File
+>>     for ($i = $t.Start; $i -le [Math]::Min($t.End, $lines.Count); $i++) {
+>>         "{0,4}: {1}" -f $i, $lines[$i - 1]
+>>     }
+>> }
+
+========== nik0.smali [140-495] ==========
+ 140: .method public final a()Ljava/util/List;
+ 141:     .locals 6
+ 142:     .annotation system Ldalvik/annotation/Signature;
+ 143:         value = {
+ 144:             "()",
+ 145:             "Ljava/util/List<",
+ 146:             "Lxsna/fik0;",
+ 147:             ">;"
+ 148:         }
+ 149:     .end annotation
+ 150:
+ 151:     iget-object v0, p0, Lxsna/nik0;->k:Ljava/util/concurrent/CountDownLatch;
+ 152:
+ 153:     invoke-virtual {v0}, Ljava/util/concurrent/CountDownLatch;->getCount()J
+ 154:
+ 155:     move-result-wide v1
+ 156:
+ 157:     const-wide/16 v3, 0x0
+ 158:
+ 159:     cmp-long v1, v1, v3
+ 160:
+ 161:     iget-object v2, p0, Lxsna/nik0;->i:Ljava/util/concurrent/CopyOnWriteArraySet;
+ 162:
+ 163:     iget-object v3, p0, Lxsna/nik0;->j:Ljava/util/concurrent/locks/ReentrantReadWriteLock;
+ 164:
+ 165:     if-nez v1, :cond_0
+ 166:
+ 167:     invoke-virtual {v3}, Ljava/util/concurrent/locks/ReentrantReadWriteLock;->readLock()Ljava/util/concurrent/locks/ReentrantReadWriteLock$ReadLock;
+ 168:
+ 169:     move-result-object v0
+ 170:
+ 171:     invoke-virtual {v0}, Ljava/util/concurrent/locks/ReentrantReadWriteLock$ReadLock;->lock()V
+ 172:
+ 173:     :try_start_0
+ 174:     invoke-static {v2}, Lxsna/zhg;->O0(Ljava/lang/Iterable;)Ljava/util/List;
+ 175:
+ 176:     move-result-object v1
+ 177:     :try_end_0
+ 178:     .catchall {:try_start_0 .. :try_end_0} :catchall_0
+ 179:
+ 180:     invoke-virtual {v0}, Ljava/util/concurrent/locks/ReentrantReadWriteLock$ReadLock;->unlock()V
+ 181:
+ 182:     return-object v1
+ 183:
+ 184:     :catchall_0
+ 185:     move-exception v1
+ 186:
+ 187:     invoke-virtual {v0}, Ljava/util/concurrent/locks/ReentrantReadWriteLock$ReadLock;->unlock()V
+ 188:
+ 189:     throw v1
+ 190:
+ 191:     :cond_0
+ 192:     :try_start_1
+ 193:     invoke-virtual {v0}, Ljava/util/concurrent/CountDownLatch;->await()V
+ 194:     :try_end_1
+ 195:     .catchall {:try_start_1 .. :try_end_1} :catchall_1
+ 196:
+ 197:     goto :goto_0
+ 198:
+ 199:     :catchall_1
+ 200:     move-exception v0
+ 201:
+ 202:     invoke-static {v0}, Lcom/vk/log/L;->i(Ljava/lang/Throwable;)V
+ 203:
+ 204:     new-instance v1, Lkotlin/Pair;
+ 205:
+ 206:     const-string v4, "action"
+ 207:
+ 208:     const-string/jumbo v5, "warm_up_sessions"
+ 209:
+ 210:     invoke-direct {v1, v4, v5}, Lkotlin/Pair;-><init>(Ljava/lang/Object;Ljava/lang/Object;)V
+ 211:
+ 212:     invoke-static {v0}, Lxsna/cth0;->l(Ljava/lang/Throwable;)Ljava/lang/String;
+ 213:
+ 214:     move-result-object v0
+ 215:
+ 216:     new-instance v4, Lkotlin/Pair;
+ 217:
+ 218:     const-string v5, "stacktrace"
+ 219:
+ 220:     invoke-direct {v4, v5, v0}, Lkotlin/Pair;-><init>(Ljava/lang/Object;Ljava/lang/Object;)V
+ 221:
+ 222:     filled-new-array {v1, v4}, [Lkotlin/Pair;
+ 223:
+ 224:     move-result-object v0
+ 225:
+ 226:     invoke-static {v0}, Lxsna/zu10;->n([Lkotlin/Pair;)Ljava/util/Map;
+ 227:
+ 228:     move-result-object v0
+ 229:
+ 230:     iget-object v1, p0, Lxsna/nik0;->e:Lxsna/xmk0;
+ 231:
+ 232:     invoke-interface {v1, v0}, Lxsna/xmk0;->a(Ljava/util/Map;)V
+ 233:
+ 234:     :goto_0
+ 235:     invoke-virtual {v3}, Ljava/util/concurrent/locks/ReentrantReadWriteLock;->readLock()Ljava/util/concurrent/locks/ReentrantReadWriteLock$ReadLock;
+ 236:
+ 237:     move-result-object v0
+ 238:
+ 239:     invoke-virtual {v0}, Ljava/util/concurrent/locks/ReentrantReadWriteLock$ReadLock;->lock()V
+ 240:
+ 241:     :try_start_2
+ 242:     invoke-static {v2}, Lxsna/zhg;->O0(Ljava/lang/Iterable;)Ljava/util/List;
+ 243:
+ 244:     move-result-object v1
+ 245:     :try_end_2
+ 246:     .catchall {:try_start_2 .. :try_end_2} :catchall_2
+ 247:
+ 248:     invoke-virtual {v0}, Ljava/util/concurrent/locks/ReentrantReadWriteLock$ReadLock;->unlock()V
+ 249:
+ 250:     return-object v1
+ 251:
+ 252:     :catchall_2
+ 253:     move-exception v1
+ 254:
+ 255:     invoke-virtual {v0}, Ljava/util/concurrent/locks/ReentrantReadWriteLock$ReadLock;->unlock()V
+ 256:
+ 257:     throw v1
+ 258: .end method
+ 259:
+ 260: .method public final b()Z
+ 261:     .locals 1
+ 262:
+ 263:     iget-object v0, p0, Lxsna/nik0;->l:Ljava/lang/Boolean;
+ 264:
+ 265:     if-eqz v0, :cond_0
+ 266:
+ 267:     invoke-virtual {v0}, Ljava/lang/Boolean;->booleanValue()Z
+ 268:
+ 269:     move-result v0
+ 270:
+ 271:     return v0
+ 272:
+ 273:     :cond_0
+ 274:     iget-object v0, p0, Lxsna/nik0;->h:Lxsna/yut;
+ 275:
+ 276:     invoke-interface {v0}, Lxsna/yut;->invoke()Ljava/lang/Object;
+ 277:
+ 278:     move-result-object v0
+ 279:
+ 280:     check-cast v0, Ljava/lang/Boolean;
+ 281:
+ 282:     invoke-virtual {v0}, Ljava/lang/Boolean;->booleanValue()Z
+ 283:
+ 284:     iput-object v0, p0, Lxsna/nik0;->l:Ljava/lang/Boolean;
+ 285:
+ 286:     invoke-virtual {v0}, Ljava/lang/Boolean;->booleanValue()Z
+ 287:
+ 288:     move-result v0
+ 289:
+ 290:     return v0
+ 291: .end method
+ 292:
+ 293: .method public final c(Lxsna/fik0;)Z
+ 294:     .locals 5
+ 295:
+ 296:     iget-object v0, p0, Lxsna/nik0;->j:Ljava/util/concurrent/locks/ReentrantReadWriteLock;
+ 297:
+ 298:     invoke-virtual {v0}, Ljava/util/concurrent/locks/ReentrantReadWriteLock;->readLock()Ljava/util/concurrent/locks/ReentrantReadWriteLock$ReadLock;
+ 299:
+ 300:     move-result-object v1
+ 301:
+ 302:     invoke-virtual {v0}, Ljava/util/concurrent/locks/ReentrantReadWriteLock;->getWriteHoldCount()I
+ 303:
+ 304:     move-result v2
+ 305:
+ 306:     const/4 v3, 0x0
+ 307:
+ 308:     if-nez v2, :cond_0
+ 309:
+ 310:     invoke-virtual {v0}, Ljava/util/concurrent/locks/ReentrantReadWriteLock;->getReadHoldCount()I
+ 311:
+ 312:     move-result v2
+ 313:
+ 314:     goto :goto_0
+ 315:
+ 316:     :cond_0
+ 317:     move v2, v3
+ 318:
+ 319:     :goto_0
+ 320:     move v4, v3
+ 321:
+ 322:     :goto_1
+ 323:     if-ge v4, v2, :cond_1
+ 324:
+ 325:     invoke-virtual {v1}, Ljava/util/concurrent/locks/ReentrantReadWriteLock$ReadLock;->unlock()V
+ 326:
+ 327:     add-int/lit8 v4, v4, 0x1
+ 328:
+ 329:     goto :goto_1
+ 330:
+ 331:     :cond_1
+ 332:     invoke-virtual {v0}, Ljava/util/concurrent/locks/ReentrantReadWriteLock;->writeLock()Ljava/util/concurrent/locks/ReentrantReadWriteLock$WriteLock;
+ 333:
+ 334:     move-result-object v0
+ 335:
+ 336:     invoke-virtual {v0}, Ljava/util/concurrent/locks/ReentrantReadWriteLock$WriteLock;->lock()V
+ 337:
+ 338:     :try_start_0
+ 339:     iget-object v4, p0, Lxsna/nik0;->i:Ljava/util/concurrent/CopyOnWriteArraySet;
+ 340:
+ 341:     invoke-virtual {v4, p1}, Ljava/util/concurrent/CopyOnWriteArraySet;->remove(Ljava/lang/Object;)Z
+ 342:
+ 343:     move-result v4
+ 344:     :try_end_0
+ 345:     .catchall {:try_start_0 .. :try_end_0} :catchall_0
+ 346:
+ 347:     :goto_2
+ 348:     if-ge v3, v2, :cond_2
+ 349:
+ 350:     invoke-virtual {v1}, Ljava/util/concurrent/locks/ReentrantReadWriteLock$ReadLock;->lock()V
+ 351:
+ 352:     add-int/lit8 v3, v3, 0x1
+ 353:
+ 354:     goto :goto_2
+ 355:
+ 356:     :cond_2
+ 357:     invoke-virtual {v0}, Ljava/util/concurrent/locks/ReentrantReadWriteLock$WriteLock;->unlock()V
+ 358:
+ 359:     iget-object v0, p0, Lxsna/nik0;->b:Lxsna/yut;
+ 360:
+ 361:     invoke-interface {v0}, Lxsna/yut;->invoke()Ljava/lang/Object;
+ 362:
+ 363:     move-result-object v0
+ 364:
+ 365:     check-cast v0, Ljava/util/concurrent/Executor;
+ 366:
+ 367:     new-instance v1, Lxsna/c0;
+ 368:
+ 369:     const/16 v2, 0xc
+ 370:
+ 371:     invoke-direct {v1, v2, p1, p0}, Lxsna/c0;-><init>(ILjava/lang/Object;Ljava/lang/Object;)V
+ 372:
+ 373:     invoke-interface {v0, v1}, Ljava/util/concurrent/Executor;->execute(Ljava/lang/Runnable;)V
+ 374:
+ 375:     return v4
+ 376:
+ 377:     :catchall_0
+ 378:     move-exception p1
+ 379:
+ 380:     :goto_3
+ 381:     if-ge v3, v2, :cond_3
+ 382:
+ 383:     invoke-virtual {v1}, Ljava/util/concurrent/locks/ReentrantReadWriteLock$ReadLock;->lock()V
+ 384:
+ 385:     add-int/lit8 v3, v3, 0x1
+ 386:
+ 387:     goto :goto_3
+ 388:
+ 389:     :cond_3
+ 390:     invoke-virtual {v0}, Ljava/util/concurrent/locks/ReentrantReadWriteLock$WriteLock;->unlock()V
+ 391:
+ 392:     throw p1
+ 393: .end method
+ 394:
+ 395: .method public final d(Ljava/util/ArrayList;)V
+ 396:     .locals 6
+ 397:
+ 398:     iget-object v0, p0, Lxsna/nik0;->i:Ljava/util/concurrent/CopyOnWriteArraySet;
+ 399:
+ 400:     iget-object v1, p0, Lxsna/nik0;->j:Ljava/util/concurrent/locks/ReentrantReadWriteLock;
+ 401:
+ 402:     invoke-virtual {v1}, Ljava/util/concurrent/locks/ReentrantReadWriteLock;->readLock()Ljava/util/concurrent/locks/ReentrantReadWriteLock$ReadLock;
+ 403:
+ 404:     move-result-object v2
+ 405:
+ 406:     invoke-virtual {v1}, Ljava/util/concurrent/locks/ReentrantReadWriteLock;->getWriteHoldCount()I
+ 407:
+ 408:     move-result v3
+ 409:
+ 410:     const/4 v4, 0x0
+ 411:
+ 412:     if-nez v3, :cond_0
+ 413:
+ 414:     invoke-virtual {v1}, Ljava/util/concurrent/locks/ReentrantReadWriteLock;->getReadHoldCount()I
+ 415:
+ 416:     move-result v3
+ 417:
+ 418:     goto :goto_0
+ 419:
+ 420:     :cond_0
+ 421:     move v3, v4
+ 422:
+ 423:     :goto_0
+ 424:     move v5, v4
+ 425:
+ 426:     :goto_1
+ 427:     if-ge v5, v3, :cond_1
+ 428:
+ 429:     invoke-virtual {v2}, Ljava/util/concurrent/locks/ReentrantReadWriteLock$ReadLock;->unlock()V
+ 430:
+ 431:     add-int/lit8 v5, v5, 0x1
+ 432:
+ 433:     goto :goto_1
+ 434:
+ 435:     :cond_1
+ 436:     invoke-virtual {v1}, Ljava/util/concurrent/locks/ReentrantReadWriteLock;->writeLock()Ljava/util/concurrent/locks/ReentrantReadWriteLock$WriteLock;
+ 437:
+ 438:     move-result-object v1
+ 439:
+ 440:     invoke-virtual {v1}, Ljava/util/concurrent/locks/ReentrantReadWriteLock$WriteLock;->lock()V
+ 441:
+ 442:     :try_start_0
+ 443:     invoke-virtual {v0}, Ljava/util/concurrent/CopyOnWriteArraySet;->clear()V
+ 444:
+ 445:     invoke-virtual {v0, p1}, Ljava/util/concurrent/CopyOnWriteArraySet;->addAll(Ljava/util/Collection;)Z
+ 446:     :try_end_0
+ 447:     .catchall {:try_start_0 .. :try_end_0} :catchall_0
+ 448:
+ 449:     :goto_2
+ 450:     if-ge v4, v3, :cond_2
+ 451:
+ 452:     invoke-virtual {v2}, Ljava/util/concurrent/locks/ReentrantReadWriteLock$ReadLock;->lock()V
+ 453:
+ 454:     add-int/lit8 v4, v4, 0x1
+ 455:
+ 456:     goto :goto_2
+ 457:
+ 458:     :cond_2
+ 459:     invoke-virtual {v1}, Ljava/util/concurrent/locks/ReentrantReadWriteLock$WriteLock;->unlock()V
+ 460:
+ 461:     iget-object v0, p0, Lxsna/nik0;->b:Lxsna/yut;
+ 462:
+ 463:     invoke-interface {v0}, Lxsna/yut;->invoke()Ljava/lang/Object;
+ 464:
+ 465:     move-result-object v0
+ 466:
+ 467:     check-cast v0, Ljava/util/concurrent/Executor;
+ 468:
+ 469:     new-instance v1, Lxsna/oj6;
+ 470:
+ 471:     const/4 v2, 0x4
+ 472:
+ 473:     invoke-direct {v1, v2, p1, p0}, Lxsna/oj6;-><init>(ILjava/lang/Object;Ljava/lang/Object;)V
+ 474:
+ 475:     invoke-interface {v0, v1}, Ljava/util/concurrent/Executor;->execute(Ljava/lang/Runnable;)V
+ 476:
+ 477:     return-void
+ 478:
+ 479:     :catchall_0
+ 480:     move-exception p1
+ 481:
+ 482:     :goto_3
+ 483:     if-ge v4, v3, :cond_3
+ 484:
+ 485:     invoke-virtual {v2}, Ljava/util/concurrent/locks/ReentrantReadWriteLock$ReadLock;->lock()V
+ 486:
+ 487:     add-int/lit8 v4, v4, 0x1
+ 488:
+ 489:     goto :goto_3
+ 490:
+ 491:     :cond_3
+ 492:     invoke-virtual {v1}, Ljava/util/concurrent/locks/ReentrantReadWriteLock$WriteLock;->unlock()V
+ 493:
+ 494:     throw p1
+ 495: .end method
+
+========== nik0.smali [497-720] ==========
+ 497: .method public final e()V
+ 498:     .locals 11
+ 499:
+ 500:     invoke-virtual {p0}, Lxsna/nik0;->b()Z
+ 501:
+ 502:     move-result v0
+ 503:
+ 504:     iget-object v1, p0, Lxsna/nik0;->f:Lxsna/tl80;
+ 505:
+ 506:     iget-object v1, v1, Lxsna/tl80;->d:Lxsna/php0;
+ 507:
+ 508:     invoke-virtual {v1}, Lxsna/php0;->getValue()Ljava/lang/Object;
+ 509:
+ 510:     move-result-object v1
+ 511:
+ 512:     check-cast v1, Landroid/content/SharedPreferences;
+ 513:
+ 514:     const-string v2, "migration"
+ 515:
+ 516:     const/4 v3, 0x0
+ 517:
+ 518:     invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
+ 519:
+ 520:     move-result v1
+ 521:
+ 522:     if-eqz v1, :cond_0
+ 523:
+ 524:     sget-object v1, Lxsna/nik0$a;->NON_ENCRYPTED_PREFS:Lxsna/nik0$a;
+ 525:
+ 526:     goto :goto_0
+ 527:
+ 528:     :cond_0
+ 529:     iget-object v1, p0, Lxsna/nik0;->g:Lxsna/edq;
+ 530:
+ 531:     monitor-enter v1
+ 532:
+ 533:     :try_start_0
+ 534:     iget-object v2, v1, Lxsna/edq;->a:Lxsna/ddq;
+ 535:
+ 536:     invoke-virtual {v2}, Lxsna/ddq;->b()Z
+ 537:
+ 538:     move-result v2
+ 539:     :try_end_0
+ 540:     .catchall {:try_start_0 .. :try_end_0} :catchall_10
+ 541:
+ 542:     monitor-exit v1
+ 543:
+ 544:     if-eqz v2, :cond_1
+ 545:
+ 546:     sget-object v1, Lxsna/nik0$a;->STABLE_ENCRYPTED_PREFS:Lxsna/nik0$a;
+ 547:
+ 548:     goto :goto_0
+ 549:
+ 550:     :cond_1
+ 551:     sget-object v1, Lxsna/nik0$a;->DATABASE:Lxsna/nik0$a;
+ 552:
+ 553:     :goto_0
+ 554:     sget-object v2, Lxsna/nik0$a;->DATABASE:Lxsna/nik0$a;
+ 555:
+ 556:     const/4 v4, 0x1
+ 557:
+ 558:     if-ne v1, v2, :cond_8
+ 559:
+ 560:     iget-object v2, p0, Lxsna/nik0;->c:Lxsna/mnk0;
+ 561:
+ 562:     iget-object v2, v2, Lxsna/mnk0;->a:Lxsna/knk0;
+ 563:
+ 564:     iget-object v5, v2, Lxsna/knk0;->b:Lxsna/k71;
+ 565:
+ 566:     const-wide/16 v6, 0xbb8
+ 567:
+ 568:     invoke-virtual {v5, v6, v7}, Lxsna/k71;->g(J)Z
+ 569:
+ 570:     :try_start_1
+ 571:     invoke-virtual {v2}, Lxsna/knk0;->a()Ljava/util/ArrayList;
+ 572:
+ 573:     move-result-object v5
+ 574:
+ 575:     new-instance v6, Ljava/util/ArrayList;
+ 576:
+ 577:     invoke-direct {v6}, Ljava/util/ArrayList;-><init>()V
+ 578:
+ 579:     invoke-virtual {v6, v5}, Ljava/util/ArrayList;->addAll(Ljava/util/Collection;)Z
+ 580:     :try_end_1
+ 581:     .catchall {:try_start_1 .. :try_end_1} :catchall_0
+ 582:
+ 583:     goto :goto_1
+ 584:
+ 585:     :catchall_0
+ 586:     move-exception v5
+ 587:
+ 588:     invoke-static {v5}, Lcom/vk/log/L;->i(Ljava/lang/Throwable;)V
+ 589:
+ 590:     iget-object v2, v2, Lxsna/knk0;->c:Lxsna/xmk0;
+ 591:
+ 592:     const-string v6, "action"
+ 593:
+ 594:     const-string v7, "read_all"
+ 595:
+ 596:     new-instance v8, Lkotlin/Pair;
+ 597:
+ 598:     invoke-direct {v8, v6, v7}, Lkotlin/Pair;-><init>(Ljava/lang/Object;Ljava/lang/Object;)V
+ 599:
+ 600:     const-string v6, "stacktrace"
+ 601:
+ 602:     invoke-static {v5}, Lxsna/cth0;->l(Ljava/lang/Throwable;)Ljava/lang/String;
+ 603:
+ 604:     move-result-object v5
+ 605:
+ 606:     new-instance v7, Lkotlin/Pair;
+ 607:
+ 608:     invoke-direct {v7, v6, v5}, Lkotlin/Pair;-><init>(Ljava/lang/Object;Ljava/lang/Object;)V
+ 609:
+ 610:     filled-new-array {v8, v7}, [Lkotlin/Pair;
+ 611:
+ 612:     move-result-object v5
+ 613:
+ 614:     invoke-static {v5}, Lxsna/zu10;->n([Lkotlin/Pair;)Ljava/util/Map;
+ 615:
+ 616:     move-result-object v5
+ 617:
+ 618:     invoke-interface {v2, v5}, Lxsna/xmk0;->a(Ljava/util/Map;)V
+ 619:
+ 620:     sget-object v6, Lkotlin/collections/EmptyList;->b:Lkotlin/collections/EmptyList;
+ 621:
+ 622:     :goto_1
+ 623:     iget-object v2, p0, Lxsna/nik0;->i:Ljava/util/concurrent/CopyOnWriteArraySet;
+ 624:
+ 625:     iget-object v5, p0, Lxsna/nik0;->j:Ljava/util/concurrent/locks/ReentrantReadWriteLock;
+ 626:
+ 627:     invoke-virtual {v5}, Ljava/util/concurrent/locks/ReentrantReadWriteLock;->readLock()Ljava/util/concurrent/locks/ReentrantReadWriteLock$ReadLock;
+ 628:
+ 629:     move-result-object v7
+ 630:
+ 631:     invoke-virtual {v5}, Ljava/util/concurrent/locks/ReentrantReadWriteLock;->getWriteHoldCount()I
+ 632:
+ 633:     move-result v8
+ 634:
+ 635:     if-nez v8, :cond_2
+ 636:
+ 637:     invoke-virtual {v5}, Ljava/util/concurrent/locks/ReentrantReadWriteLock;->getReadHoldCount()I
+ 638:
+ 639:     move-result v8
+ 640:
+ 641:     goto :goto_2
+ 642:
+ 643:     :cond_2
+ 644:     move v8, v3
+ 645:
+ 646:     :goto_2
+ 647:     move v9, v3
+ 648:
+ 649:     :goto_3
+ 650:     if-ge v9, v8, :cond_3
+ 651:
+ 652:     invoke-virtual {v7}, Ljava/util/concurrent/locks/ReentrantReadWriteLock$ReadLock;->unlock()V
+ 653:
+ 654:     add-int/lit8 v9, v9, 0x1
+ 655:
+ 656:     goto :goto_3
+ 657:
+ 658:     :cond_3
+ 659:     invoke-virtual {v5}, Ljava/util/concurrent/locks/ReentrantReadWriteLock;->writeLock()Ljava/util/concurrent/locks/ReentrantReadWriteLock$WriteLock;
+ 660:
+ 661:     move-result-object v5
+ 662:
+ 663:     invoke-virtual {v5}, Ljava/util/concurrent/locks/ReentrantReadWriteLock$WriteLock;->lock()V
+ 664:
+ 665:     :try_start_2
+ 666:     move-object v9, v6
+ 667:
+ 668:     check-cast v9, Ljava/util/Collection;
+ 669:
+ 670:     invoke-virtual {v2, v9}, Ljava/util/concurrent/CopyOnWriteArraySet;->addAll(Ljava/util/Collection;)Z
+ 671:     :try_end_2
+ 672:     .catchall {:try_start_2 .. :try_end_2} :catchall_2
+ 673:
+ 674:     move v2, v3
+ 675:
+ 676:     :goto_4
+ 677:     if-ge v2, v8, :cond_4
+ 678:
+ 679:     invoke-virtual {v7}, Ljava/util/concurrent/locks/ReentrantReadWriteLock$ReadLock;->lock()V
+ 680:
+ 681:     add-int/lit8 v2, v2, 0x1
+ 682:
+ 683:     goto :goto_4
+ 684:
+ 685:     :cond_4
+ 686:     invoke-virtual {v5}, Ljava/util/concurrent/locks/ReentrantReadWriteLock$WriteLock;->unlock()V
+ 687:
+ 688:     iget-object v2, p0, Lxsna/nik0;->k:Ljava/util/concurrent/CountDownLatch;
+ 689:
+ 690:     invoke-virtual {v2}, Ljava/util/concurrent/CountDownLatch;->countDown()V
+ 691:
+ 692:     check-cast v6, Ljava/lang/Iterable;
+ 693:
+ 694:     new-instance v2, Ljava/util/ArrayList;
+ 695:
+ 696:     invoke-direct {v2}, Ljava/util/ArrayList;-><init>()V
+ 697:
+ 698:     invoke-interface {v6}, Ljava/lang/Iterable;->iterator()Ljava/util/Iterator;
+ 699:
+ 700:     move-result-object v5
+ 701:
+ 702:     :cond_5
+ 703:     :goto_5
+ 704:     invoke-interface {v5}, Ljava/util/Iterator;->hasNext()Z
+ 705:
+ 706:     move-result v6
+ 707:
+ 708:     if-eqz v6, :cond_6
+ 709:
+ 710:     invoke-interface {v5}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+ 711:
+ 712:     move-result-object v6
+ 713:
+ 714:     instance-of v7, v6, Lxsna/fik0$a;
+ 715:
+ 716:     if-eqz v7, :cond_5
+ 717:
+ 718:     invoke-virtual {v2, v6}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+ 719:
+ 720:     goto :goto_5
+
+========== ddq.smali [27-169] ==========
+  27: .method public final a()Ljava/util/List;
+  28:     .locals 5
+  29:     .annotation system Ldalvik/annotation/Signature;
+  30:         value = {
+  31:             "()",
+  32:             "Ljava/util/List<",
+  33:             "Lxsna/fik0$a;",
+  34:             ">;"
+  35:         }
+  36:     .end annotation
+  37:
+  38:     :try_start_0
+  39:     iget-object v0, p0, Lxsna/ddq;->a:Lxsna/hpi0;
+  40:
+  41:     const-string v1, "authorized"
+  42:
+  43:     const/4 v2, 0x0
+  44:
+  45:     invoke-virtual {v0, v1, v2}, Lxsna/hpi0;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+  46:
+  47:     move-result-object v0
+  48:
+  49:     if-nez v0, :cond_0
+  50:
+  51:     sget-object v0, Lkotlin/collections/EmptyList;->b:Lkotlin/collections/EmptyList;
+  52:
+  53:     return-object v0
+  54:
+  55:     :catchall_0
+  56:     move-exception v0
+  57:
+  58:     goto :goto_0
+  59:
+  60:     :cond_0
+  61:     new-instance v1, Lorg/json/JSONArray;
+  62:
+  63:     invoke-direct {v1, v0}, Lorg/json/JSONArray;-><init>(Ljava/lang/String;)V
+  64:
+  65:     invoke-static {v1}, Lxsna/fik0$a$a;->a(Lorg/json/JSONArray;)Ljava/util/List;
+  66:
+  67:     move-result-object v0
+  68:     :try_end_0
+  69:     .catchall {:try_start_0 .. :try_end_0} :catchall_0
+  70:
+  71:     return-object v0
+  72:
+  73:     :goto_0
+  74:     new-instance v1, Lkotlin/Pair;
+  75:
+  76:     const-string v2, "action"
+  77:
+  78:     const-string v3, "prefs_read_all"
+  79:
+  80:     invoke-direct {v1, v2, v3}, Lkotlin/Pair;-><init>(Ljava/lang/Object;Ljava/lang/Object;)V
+  81:
+  82:     invoke-static {v0}, Lxsna/cth0;->l(Ljava/lang/Throwable;)Ljava/lang/String;
+  83:
+  84:     move-result-object v2
+  85:
+  86:     new-instance v3, Lkotlin/Pair;
+  87:
+  88:     const-string v4, "stacktrace"
+  89:
+  90:     invoke-direct {v3, v4, v2}, Lkotlin/Pair;-><init>(Ljava/lang/Object;Ljava/lang/Object;)V
+  91:
+  92:     filled-new-array {v1, v3}, [Lkotlin/Pair;
+  93:
+  94:     move-result-object v1
+  95:
+  96:     invoke-static {v1}, Lxsna/zu10;->n([Lkotlin/Pair;)Ljava/util/Map;
+  97:
+  98:     move-result-object v1
+  99:
+ 100:     iget-object v2, p0, Lxsna/ddq;->b:Lxsna/xmk0;
+ 101:
+ 102:     invoke-interface {v2, v1}, Lxsna/xmk0;->a(Ljava/util/Map;)V
+ 103:
+ 104:     invoke-static {v0}, Lcom/vk/log/L;->i(Ljava/lang/Throwable;)V
+ 105:
+ 106:     sget-object v0, Lkotlin/collections/EmptyList;->b:Lkotlin/collections/EmptyList;
+ 107:
+ 108:     return-object v0
+ 109: .end method
+ 110:
+ 111: .method public final b()Z
+ 112:     .locals 6
+ 113:
+ 114:     const/4 v0, 0x0
+ 115:
+ 116:     :try_start_0
+ 117:     iget-object v1, p0, Lxsna/ddq;->a:Lxsna/hpi0;
+ 118:
+ 119:     invoke-virtual {v1}, Lxsna/hpi0;->b()Landroid/content/SharedPreferences;
+ 120:
+ 121:     move-result-object v1
+ 122:
+ 123:     const-string v2, "migration_was_completed"
+ 124:
+ 125:     invoke-interface {v1, v2, v0}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
+ 126:
+ 127:     move-result v0
+ 128:     :try_end_0
+ 129:     .catchall {:try_start_0 .. :try_end_0} :catchall_0
+ 130:
+ 131:     return v0
+ 132:
+ 133:     :catchall_0
+ 134:     move-exception v1
+ 135:
+ 136:     new-instance v2, Lkotlin/Pair;
+ 137:
+ 138:     const-string v3, "action"
+ 139:
+ 140:     const-string v4, "prefs_get_migration"
+ 141:
+ 142:     invoke-direct {v2, v3, v4}, Lkotlin/Pair;-><init>(Ljava/lang/Object;Ljava/lang/Object;)V
+ 143:
+ 144:     invoke-static {v1}, Lxsna/cth0;->l(Ljava/lang/Throwable;)Ljava/lang/String;
+ 145:
+ 146:     move-result-object v3
+ 147:
+ 148:     new-instance v4, Lkotlin/Pair;
+ 149:
+ 150:     const-string v5, "stacktrace"
+ 151:
+ 152:     invoke-direct {v4, v5, v3}, Lkotlin/Pair;-><init>(Ljava/lang/Object;Ljava/lang/Object;)V
+ 153:
+ 154:     filled-new-array {v2, v4}, [Lkotlin/Pair;
+ 155:
+ 156:     move-result-object v2
+ 157:
+ 158:     invoke-static {v2}, Lxsna/zu10;->n([Lkotlin/Pair;)Ljava/util/Map;
+ 159:
+ 160:     move-result-object v2
+ 161:
+ 162:     iget-object v3, p0, Lxsna/ddq;->b:Lxsna/xmk0;
+ 163:
+ 164:     invoke-interface {v3, v2}, Lxsna/xmk0;->a(Ljava/util/Map;)V
+ 165:
+ 166:     invoke-static {v1}, Lcom/vk/log/L;->i(Ljava/lang/Throwable;)V
+ 167:
+ 168:     return v0
+ 169: .end method
+
+========== ikk0.smali [350-372] ==========
+ 350: .method public final c()V
+ 351:     .locals 4
+ 352:
+ 353:     iget-object v0, p0, Lxsna/ikk0;->a:Lxsna/nik0;
+ 354:
+ 355:     iget-object v1, v0, Lxsna/nik0;->a:Lxsna/yut;
+ 356:
+ 357:     invoke-interface {v1}, Lxsna/yut;->invoke()Ljava/lang/Object;
+ 358:
+ 359:     move-result-object v1
+ 360:
+ 361:     check-cast v1, Ljava/util/concurrent/Executor;
+ 362:
+ 363:     new-instance v2, Lxsna/uds;
+ 364:
+ 365:     const/4 v3, 0x1
+ 366:
+ 367:     invoke-direct {v2, v0, v3}, Lxsna/uds;-><init>(Ljava/lang/Object;I)V
+ 368:
+ 369:     invoke-interface {v1, v2}, Ljava/util/concurrent/Executor;->execute(Ljava/lang/Runnable;)V
+ 370:
+ 371:     return-void
+ 372: .end method
+PS C:\Users\Dark\repo>
