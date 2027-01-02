@@ -24,6 +24,8 @@ on:
       - "scripts/patch_chat_folders_menu.py"
       - "scripts/patch_chat_folder_filters.py"
       - "scripts/patch_outgoing_edit_history.py"
+      - "scripts/patch_attachment_archive_capture.py"
+      - "scripts/tests/test_attachment_archive_capture_patch.py"
       - "scripts/tests/test_patch_outgoing_edit_history.py"
       - "scripts/ports/**"
       - "scripts/integrate_yagodka_visual_theme.py"
@@ -101,6 +103,7 @@ jobs:
         run: |
           python scripts/tests/test_patch_outgoing_edit_history.py
           python scripts/tests/test_chat_folders_menu_patch.py
+          python scripts/tests/test_attachment_archive_capture_patch.py
 
       - name: Compile native Voice Studio DEX inputs
         shell: bash
@@ -233,6 +236,7 @@ jobs:
           python scripts/patch_chat_folders_menu.py work/decoded
           python scripts/patch_chat_folder_filters.py work/decoded
           python scripts/patch_outgoing_edit_history.py work/decoded
+          python scripts/patch_attachment_archive_capture.py work/decoded
           python scripts/validate_chat_voice_studio.py work/decoded
           python scripts/validate_voice_studio_chat_bridge.py work/decoded
           python scripts/integrate_yagodka_visual_theme.py work/decoded
