@@ -288,6 +288,41 @@ public final class AttachmentArchiveStore extends SQLiteOpenHelper {
         return records;
     }
 
+    /** Removes entries older than the supplied timestamp and unreferenced blobs. */
+    public int pruneBefore(long cutoffMillis) {
+        if (cutoffMillis <= 0) return 0;
+        synchronized (IO_LOCK) {
+            ArrayList<String> expired = new ArrayList<>();
+            Cursor cursor = getReadableDatabase().query(TABLE, new String[]{"local_id"},
+                    "first_seen_ms<?", new String[]{Long.toString(cutoffMillis)},
+                    null, null, null);
+            try { while (cursor.moveToNext()) expired.add(cursor.getString(0)); }
+            finally { cursor.close(); }
+            int removed = 0;
+            for (String localId : expired) if (remove(localId)) removed++;
+            cleanupOrphanBlobs();
+            return removed;
+        }
+    }
+
+    /** Removes only content-addressed blobs with no remaining metadata reference. */
+    private void cleanupOrphanBlobs() {
+        File[] blobs = blobsDir.listFiles();
+        if (blobs == null) return;
+        SQLiteDatabase db = getReadableDatabase();
+        for (File blob : blobs) {
+            String name = blob.getName();
+            if (!blob.isFile() || !name.matches("[0-9a-f]{64}\\\\.blob")) continue;
+            String hash = name.substring(0, 64);
+            Cursor refs = db.rawQuery("SELECT COUNT(*) FROM " + TABLE + " WHERE sha256=?",
+                    new String[]{hash});
+            boolean unused;
+            try { refs.moveToFirst(); unused = refs.getLong(0) == 0; }
+            finally { refs.close(); }
+            if (unused) blob.delete();
+        }
+    }
+
     /** True when this attachment already has a committed local-copy record. */
     public boolean isSaved(String localId) {
         if (localId == null) return false;
