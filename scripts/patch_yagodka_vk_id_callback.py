@@ -70,9 +70,24 @@ def patch_manifest(manifest: Path, expected_client_id: str) -> bool:
     # contain either the numeric app ID or the already-prefixed URI scheme.
     # Accept only those two exact representations of the configured identity.
     callback_scheme = "vk" + expected_client_id
-    if metadata_value not in {expected_client_id, callback_scheme}:
+    accepted_metadata = {
+        expected_client_id,
+        callback_scheme,
+        callback_scheme + "://vk.ru/blank.html",
+    }
+    if metadata_value not in accepted_metadata:
+        # Report only the representation class; never echo the metadata value.
+        if re.fullmatch(r"[0-9]{4,12}", metadata_value or ""):
+            representation = "numeric-id"
+        elif metadata_value == callback_scheme:
+            representation = "uri-scheme"
+        elif metadata_value == callback_scheme + "://vk.ru/blank.html":
+            representation = "redirect-uri"
+        else:
+            representation = "unrecognized"
         raise ValueError(
-            "VK ID metadata does not match the configured YAGODKA app ID; refusing to rewrite callback."
+            "VK ID metadata representation is " + representation +
+            " and does not match the configured YAGODKA app ID; refusing to rewrite callback."
         )
     opening = set_attr(opening, "enabled", "true")
     opening = set_attr(opening, "exported", "true")
