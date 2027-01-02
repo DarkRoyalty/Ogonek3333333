@@ -122,7 +122,7 @@ if r'const-string v7, "\u041f\u0430\u043f\u043a\u0438"' not in s:
     aput-object v7, v6, v9'''
     s = s[:pinned.start()] + insertion + s[pinned.end():]
     array = re.search(
-        r'(?m)^    const/4 v6, 0x3\\n\\n    \.line 91\\n    new-array v6, v6, \\[Ljava/lang/String;\[\\]$',
+        r'(?m)^    const/4 v6, 0x3\n\n    \.line 91\n    new-array v6, v6, \\[Ljava/lang/String;\[\\]$',
         s,
     )
     if not array:
