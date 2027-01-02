@@ -30,8 +30,7 @@ public final class AttachmentArchivePolicySelfTest {
         check(!AttachmentArchivePolicy.validSize(AttachmentArchivePolicy.MAX_FILE_BYTES + 1), "over-limit rejected");
         check(AttachmentArchivePolicy.validDeclaredSize(-1), "unknown declared size accepted");
         check(!AttachmentArchivePolicy.validDeclaredSize(-2), "invalid negative declared size rejected");
-        check("photo".equals(AttachmentArchivePolicy.cleanText(" photo
-", 32)), "control chars stripped");
+        check("photo".equals(AttachmentArchivePolicy.cleanText(" photo\n", 32)), "control chars stripped");
         boolean invalidSaved = false;
         try {
             new AttachmentArchiveRecord("id", 1, 1, 0, 0, "photo", null, null, null, null,
