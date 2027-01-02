@@ -173,7 +173,7 @@ def patch(decoded: Path) -> None:
 
 """
     saved_branch = re.search(
-        r"(sget-object \\w+, Lapp/vkcat/next/network/MessageEditResult\\$Saved;->INSTANCE:Lapp/vkcat/next/network/MessageEditResult\\$Saved;.*?if-eqz \\w+, :[A-Za-z0-9_]+\\n)(?:\\s*\\.line \\d+\\n)?(\\s*iget-object \\w+, p0, Lapp/vkcat/next/ui/LiveConversationPage;->live:Lapp/vkcat/next/network/LiveMessagesController;)",
+        r"(sget-object \w+, Lapp/vkcat/next/network/MessageEditResult\$Saved;->INSTANCE:Lapp/vkcat/next/network/MessageEditResult\$Saved;.*?if-eqz \w+, :[A-Za-z0-9_]+\n(?:(?!^\s*:[A-Za-z0-9_]+).*(?:\n|$))*?)(\s*iget-object \w+, p0, Lapp/vkcat/next/ui/LiveConversationPage;->live:Lapp/vkcat/next/network/LiveMessagesController;)",
         callback,
         re.S,
     )
