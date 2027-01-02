@@ -9,7 +9,7 @@ Product identity: `com.vknofeelings.app`
 
 YAGODKA NEXT is the shipping product. Akane is an architectural and behavioral reference for rebuilding the strongest compatible client capabilities. Voice Studio remains a first-class, separately testable YAGODKA module and is not discarded during the migration.
 
-This is a staged replacement of the client foundation, not a blind APK/DEX transplant. The available Akane material is a decoded APK audit archive with selected Smali classes, not an original editable source project. The private audit repository currently contains the archive README and selected auth/storage Smali export; it has no declared open-source license. Before redistributing or copying third-party implementation code/assets, verify the rights and applicable license. Where source-level rights are not established, implement equivalent behavior independently against supported interfaces and YAGODKA's own configuration.
+This is a staged replacement of the client foundation, not a blind APK/DEX transplant. The available Akane material is a decoded APK audit archive with selected Smali classes, not an original editable source project. The private audit repository currently contains the archive README and selected auth/storage Smali export; it has no declared open-source license. The project owner has explicitly confirmed that they hold the necessary rights and has authorized transfer of the Akane VK code into YAGODKA NEXT. This authorization is recorded for the migration. Third-party dependencies, SDKs, media assets and bundled libraries still retain their own license/notice obligations and must be inventoried separately.
 
 ## Immutable YAGODKA compatibility contract
 
@@ -119,3 +119,9 @@ The checked-in decoded baseline currently declares:
 - Runtime permissions/features include network, notifications, camera, location, microphone, audio settings, media access, foreground service, wake lock, and optional camera hardware.
 
 These are the YAGODKA host components, not an Akane component inventory. They must be reconciled against the complete Akane manifest and runtime dependency graph before any entry-point replacement. In particular, do not remove a host component just because a similarly named Akane screen exists; trace every intent, service binding, notification action, provider authority and deep link first.
+
+## Owner authorization update — 2027-01-02
+
+The owner explicitly confirmed they hold the necessary transfer rights and authorized full Akane VK migration into YAGODKA NEXT. The migration scope is therefore the whole compatible client foundation and feature set, with YAGODKA identity/data constraints and Voice Studio retention above.
+
+Operational source-access limitation: the Akane audit repo currently exposes a 276 MB RAR only as a GitHub Release binary plus a selected text export. The connected GitHub source reader can read repository text and metadata but cannot fetch binary release assets. The complete decoded tree must be made available as repository files or a source archive attached/materialized in the working environment before individual source files can be ported and built. This is an input-access limitation, not a request for renewed permission.
