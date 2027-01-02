@@ -1,0 +1,103 @@
+# YAGODKA message attachment archive
+
+Status: implementation design, not yet shipped.
+
+## Goals
+
+Preserve attachment material that the client actually received, independently of whether VK later keeps the original message or URL available. The archive is local, account-isolated, bounded, and controlled by an explicit attachment-history setting. It supplements the existing text edit/deletion history; it does not replace it.
+
+The archive must never imply that an unavailable server-side file can be reconstructed. If bytes were not downloaded before access expired, retain a metadata record with an explicit unavailable state.
+
+## Existing YAGODKA integration points
+
+- VkMessage.attachments exposes the attachment list for a message.
+- VkAttachment carries type, title, preview, URL/reference, duration, document byte count/extension, photo/video aspect, and other typed metadata.
+- LiveReceivedHistory.receiveMessages is the current message-history observation path.
+- ReceivedMessageKey identifies a message by peer, message ID, and ID kind.
+- messages.getByConversationMessageId is already used by the single-message lookup flow.
+- photos.getById, docs.getMessagesUploadServer, docs.save, and the existing attachment transfer stack are already present.
+- The current text history model/codec is version 1 and must remain readable.
+
+No new VK method is required for the initial archive path: attachment metadata arrives with the message, and the message lookup method already exists for a controlled refresh. Add a new method only if a concrete attachment type cannot be resolved through existing typed data and documented API routes. Do not invent method names or request parameters.
+
+## Data model
+
+A message archive record is keyed by (accountHash, peerId, messageId, messageIdKind, attachmentIndex) and contains:
+
+- stable local attachment ID (random UUID);
+- normalized attachment type and original index;
+- title/name and extension (length- and control-character-bounded);
+- source reference/owner and attachment ID when parsed safely;
+- MIME type when known, byte size when known, duration and dimensions when known;
+- first-seen and last-checked timestamps;
+- capture state: METADATA_ONLY, QUEUED, DOWNLOADING, SAVED, REMOTE_UNAVAILABLE, UNSUPPORTED, FAILED_RETRYABLE, FAILED_PERMANENT;
+- local content hash, byte count and relative blob path only when a verified local copy exists;
+- a sanitized source host, never a URL containing auth parameters.
+
+Do not persist access tokens, cookies, authorization headers, message text, or raw signed CDN URLs in archive metadata. Signed URLs are transient download inputs only.
+
+## Storage layout
+
+Use the app's private no-backup storage, partitioned by a stable SHA-256 hash of the account identifier. Keep SQLite metadata and content blobs separate:
+
+- per-account SQLite database: attachment records and indexes;
+- content-addressed blobs: SHA-256 bytes, deduplicated only inside the same account partition;
+- temporary downloads: random .part files, atomically renamed after size/hash verification.
+
+The archive is not exported to cloud services. A future explicit export action may package selected items locally.
+
+## SQLite schema migration
+
+The current text history schema is version 1. Do not reinterpret or rewrite its version-1 payloads.
+
+Preferred rollout:
+1. Preserve the existing text-history database and codec as-is.
+2. Introduce a separate attachment archive database with schema version 1. This avoids changing the meaning of the existing messages.payload records and avoids a risky in-place migration of the text history.
+3. If a unified database is later justified, use a transaction to create new attachment tables and indexes, copy/validate existing rows, then update user_version; rollback on any error. Never drop or rewrite v1 rows during migration.
+4. Unknown future schema versions must fail closed as an archive-unavailable state, not initialize an empty database.
+
+This is safer than forcing an unrelated attachment feature into the current text codec and claiming a v1→v2 migration is necessary. A v2 migration is only needed if the existing database itself is extended.
+
+## Download and file safety
+
+- Download only HTTPS URLs from an explicit VK-owned/CDN host allowlist.
+- Reject user-info, non-default ports, IP literals, localhost/private-network destinations, and unsafe redirects; revalidate every redirect target.
+- Use the existing authenticated session only where the endpoint requires it. Never attach VK API credentials to arbitrary CDN hosts.
+- Enforce per-file, per-message, per-account, and total archive quotas before and during streaming.
+- Stream to a temporary file; do not buffer whole media files in memory.
+- Verify actual bytes against declared limits, calculate SHA-256 while streaming, sniff MIME independently of filename, then atomically commit.
+- Handle cancellation, process death, low storage, HTTP errors, expired links, and account switching without leaving a partial blob.
+- Deduplicate by content hash only within the same account.
+- Do not automatically download huge video/audio originals by default. Make media classes and size thresholds configurable; metadata remains available when download is skipped.
+
+## Privacy and retention
+
+- Add an explicit saveAttachments setting separate from saveEdits and saveDeleted.
+- Reuse the current account-active, history-ready, storage-healthy and generation-ticket gates.
+- Do not capture outgoing messages unless the user separately enables that behavior; current history defaults to received messages.
+- Respect retention settings and delete expired blobs only after no retained record references them.
+- Deleting an account or clearing its archive removes only that account's database and blobs.
+- Do not log filenames, URLs, message IDs, peer IDs, message content, tokens, or downloaded bytes.
+- If the account changes during a download, discard the stale result and never attach it to the new account.
+
+## UI
+
+- Add an attachment section to the existing message-history view.
+- Show a clear distinction between locally saved files, metadata-only entries, expired/unavailable originals, and failed downloads.
+- Open saved blobs offline; use the remote source only as an explicit fallback.
+- Provide per-item retry, remove, and save/export actions, plus archive usage/retention controls.
+- Never display a misleading restored status for a file that was not saved locally.
+
+## Test matrix
+
+- Existing v1 text history opens unchanged.
+- Corrupt/unknown archive schema fails closed without deleting data.
+- Account A cannot read Account B's metadata or blobs.
+- Stable keying handles conversation/global message IDs and repeated attachment indexes.
+- Metadata validation rejects oversized fields, control characters, invalid URLs, and malformed sizes.
+- Streaming enforces limits even when Content-Length is missing or false.
+- Redirects to non-allowlisted hosts are rejected.
+- Cancellation and process interruption leave no committed partial file.
+- Hash mismatch and duplicate content are handled deterministically.
+- Retention, clear-account, and account-switch races preserve isolation.
+- Saved local files open when offline; metadata-only records do not claim offline availability.
