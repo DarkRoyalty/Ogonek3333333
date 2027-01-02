@@ -16,6 +16,9 @@ public final class AttachmentArchivePolicySelfTest {
         check(!AttachmentArchivePolicy.allowedDownloadUrl("https://vk.com:444/file"), "non-default port rejected");
         check(AttachmentArchivePolicy.allowedSourceHost("sun1.userapi.com"), "allowlisted source host accepted");
         check(!AttachmentArchivePolicy.allowedSourceHost("example.org"), "foreign source host rejected");
+        check(AttachmentArchivePolicy.isBlobFilename("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.blob"), "valid blob filename accepted");
+        check(!AttachmentArchivePolicy.isBlobFilename("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdefXblob"), "malformed blob filename rejected");
+        check(!AttachmentArchivePolicy.isBlobFilename("../0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.blob"), "path traversal blob filename rejected");
         check(AttachmentArchivePolicy.MAX_MESSAGE_BYTES == 128L * 1024L * 1024L, "per-message quota is bounded");
         check(AttachmentArchivePolicy.MAX_ACCOUNT_BYTES == 512L * 1024L * 1024L, "per-account quota is bounded");
         check("image/jpeg".equals(AttachmentArchivePolicy.inferMimeType("photo", null, null)), "photo MIME inferred");
