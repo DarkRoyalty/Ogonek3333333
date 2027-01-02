@@ -14,6 +14,7 @@ class ChatFolderMenuPatchTest(unittest.TestCase):
         root = pathlib.Path(temp.name)
         page = root / dex / "app/vkcat/next/ui/LiveChatsPage.smali"
         page.parent.mkdir(parents=True)
+        (root / "smali_classes2/app/vkcat/next/ui").mkdir(parents=True)
         page.write_text(
             ".class public Lapp/vkcat/next/ui/LiveChatsPage;\n"
             ".super Ljava/lang/Object;\n"
