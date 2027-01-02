@@ -44,6 +44,12 @@ public final class AttachmentArchiveBrowser {
             AttachmentArchiveStore store = null;
             try {
                 store = AttachmentArchiveStore.open(activity.getApplicationContext(), account);
+                int retentionDays = new AttachmentArchivePreferences(
+                        activity.getApplicationContext(), account).getRetentionDays();
+                if (retentionDays > 0) {
+                    long cutoff = System.currentTimeMillis() - retentionDays * 24L * 60L * 60L * 1000L;
+                    store.pruneBefore(cutoff);
+                }
                 records = store.listRecent(301, offset);
                 used = store.usedBytes();
             } catch (Exception failure) {
