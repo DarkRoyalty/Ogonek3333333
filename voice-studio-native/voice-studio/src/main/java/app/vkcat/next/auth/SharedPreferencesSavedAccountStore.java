@@ -71,16 +71,13 @@ public final class SharedPreferencesSavedAccountStore {
             }
 
             // A genuinely fresh install has no account ciphertext to recover. Do
-            // not make first-run login depend on the old file backend being healthy.
+            // not persist the empty revision-0 snapshot: the account codec requires
+            // persisted snapshots to have a positive revision. The first successful
+            // compareAndSet writes revision 1 together with the first real account.
             if (!hasLegacyData()) {
                 Object empty = null;
                 try {
                     empty = emptySnapshot();
-                    try {
-                        persist(empty);
-                    } catch (Exception ignored) {
-                        // No prior account data exists; keep the empty state usable.
-                    }
                     return ready(empty);
                 } catch (Exception ignored) {
                     closeQuietly(empty);
