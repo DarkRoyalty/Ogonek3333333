@@ -15,13 +15,31 @@ if page is None:
 text = page.read_text(encoding="utf-8")
 if "ChatFoldersMenuLambda" not in text:
     import re
-    method_match = re.search(r"(?ms)^\.method[^\n]*chatMenu\([^\n]*\).*?^\.end method", text)
-    if not method_match:
-        raise SystemExit("LiveChatsPage chatMenu method not found in " + str(page))
-    method = method_match.group(0)
-    call_match = re.search(r"(?m)^\s*invoke-static\s+\{([^}]+)\},\s*Lapp/vkcat/next/ui/ChatDialogMenuViewKt;->showChatDialogMenu\(", method)
-    if not call_match:
-        raise SystemExit("showChatDialogMenu invocation not found in chatMenu method")
+    # Locate the actual method by the menu invocation, not by a Kotlin source
+    # name: compiler versions can rename/mangle the containing method.
+    methods = list(re.finditer(r"(?ms)^\.method[^\n]*\n.*?^\.end method", text))
+    matches = []
+    for candidate in methods:
+        body = candidate.group(0)
+        invocation = re.search(
+            r"(?m)^\s*invoke-static\s+\{([^}]+)\},\s*"
+            r"Lapp/vkcat/next/ui/ChatDialogMenuViewKt;->showChatDialogMenu\(",
+            body,
+        )
+        if invocation:
+            matches.append((candidate, body, invocation))
+    if len(matches) != 1:
+        raise SystemExit(
+            "Expected one showChatDialogMenu invocation in LiveChatsPage; found "
+            + str(len(matches))
+        )
+    method_match, method, call_match = matches[0]
+    header = method.splitlines()[0]
+    signature = re.match(r"^\.method\s+(.*?)\s+[^\s(]+\((.*?)\)", header)
+    if not signature or "static" in signature.group(1).split():
+        raise SystemExit("Menu method must be an instance method: " + header)
+    if not signature.group(2).startswith("Lapp/vkcat/next/domain/service/VkConversation;"):
+        raise SystemExit("Menu method first parameter is not VkConversation: " + header)
     regs = [x.strip() for x in call_match.group(1).split(",")]
     if len(regs) != 3:
         raise SystemExit("Unexpected showChatDialogMenu register list: " + call_match.group(1))
