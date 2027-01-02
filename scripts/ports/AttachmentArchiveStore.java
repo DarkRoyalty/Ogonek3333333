@@ -145,7 +145,8 @@ public final class AttachmentArchiveStore extends SQLiteOpenHelper {
             String hash;
             try {
                 try (InputStream in = new BufferedInputStream(source);
-                     BufferedOutputStream out = new BufferedOutputStream(new FileOutputStream(part))) {
+                     FileOutputStream rawOut = new FileOutputStream(part);
+                     BufferedOutputStream out = new BufferedOutputStream(rawOut)) {
                     byte[] buffer = new byte[32 * 1024];
                     int read;
                     while ((read = in.read(buffer)) != -1) {
@@ -159,6 +160,7 @@ public final class AttachmentArchiveStore extends SQLiteOpenHelper {
                         out.write(buffer, 0, read);
                     }
                     out.flush();
+                    rawOut.getFD().sync();
                 }
                 if (count <= 0 || (metadata.getDeclaredBytes() >= 0 && count != metadata.getDeclaredBytes())) {
                     throw new IOException("Attachment size does not match metadata");
