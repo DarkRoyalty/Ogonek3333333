@@ -95,7 +95,7 @@ public final class AttachmentArchiveStore extends SQLiteOpenHelper {
             if (blobs != null) {
                 for (File blob : blobs) {
                     String name = blob.getName();
-                    if (!blob.isFile() || !name.matches("[0-9a-f]{64}\\.blob")) continue;
+                    if (!blob.isFile() || !AttachmentArchivePolicy.isBlobFilename(name)) continue;
                     String hash = name.substring(0, 64);
                     Cursor refs = db.rawQuery("SELECT COUNT(*) FROM " + TABLE + " WHERE sha256=?", new String[]{hash});
                     boolean unused;
@@ -394,7 +394,7 @@ public final class AttachmentArchiveStore extends SQLiteOpenHelper {
         File[] blobs = blobsDir.listFiles();
         if (blobs == null) return 0L;
         for (File blob : blobs) {
-            if (!blob.isFile() || !blob.getName().matches("[0-9a-f]{64}\\.blob")) continue;
+            if (!blob.isFile() || !AttachmentArchivePolicy.isBlobFilename(blob.getName())) continue;
             long length = blob.length();
             if (length > 0) total = Math.min(Long.MAX_VALUE - length, total) + length;
         }
