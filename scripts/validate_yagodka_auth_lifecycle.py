@@ -75,7 +75,15 @@ def validate(root: Path) -> None:
 
     callback = method_body(request, "callback")
     require(callback, ("HostedVkIdCallbackValidator;->parse("), "VK ID callback validator bridge")
-    method_body(exchange, "exchange")
+    pkce_url = method_body(request, "authorizationUrl$lambda$1")
+    require(pkce_url, ("SHA-256", "code_challenge", "code_challenge_method", '"s256"'),
+            "PKCE S256 authorization request")
+    token_form = method_body(request, "tokenForm$lambda$2")
+    require(token_form, ('"code_verifier"',), "PKCE token exchange form")
+    exchange_body = method_body(exchange, "exchange")
+    require(exchange_body, ("HostedVkIdGrant;->getRequest()",
+                            "HostedVkIdRequest;->tokenForm(", '"state"', '"expires_in"'),
+            "VK ID authorization-code exchange")
 
     # Ensure cancellation/timeout paths can invalidate the pending attempt.
     method_body(flow, "discardWaiting")
