@@ -106,3 +106,33 @@ Implemented on 2027-01-02 in the YAGODKA build path:
 ## Current implementation boundary
 
 The archive extraction and static inventory are complete. No Akane runtime feature code has yet been transplanted into the YAGODKA APK. The next implementation unit must be a narrowly scoped feature with a documented YAGODKA adapter and tests; copying a host bridge without matching host ABI is explicitly rejected.
+
+## Expanded overlap audit — current YAGODKA baseline vs Akane
+
+A second pass against the recovered YAGODKA source confirms that several large Akane areas already have native YAGODKA implementations. These should be extended, not duplicated:
+
+| Area | Confirmed YAGODKA implementation | Akane feature family | Migration decision |
+|---|---|---|---|
+| Message editing | `MessageEditService`, `MessageEditMethods`, `MessageEditTarget` | `AkaneMessageEditHistory`, edit-history DB and popup integration | Preserve YAGODKA's guarded edit service; add local version capture/history UI only after wiring to its success path. |
+| Received/deleted/edit history | `ReceivedHistoryBook`, `ReceivedHistoryCache`, `LiveReceivedHistory`, `SqliteReceivedHistoryDisk`, bounded record codec and configurable retention | `AkaneDeletedMessageArchive`, `AkaneMessageEditHistoryDatabase` | Reuse the YAGODKA history domain and storage boundaries; compare retention, account isolation and restore semantics before adding a second database. |
+| Chat administration | `ChatManagementController`, `ChatManagementService`, archive/create panels and group-admin flows | `AkaneAdvancedDeletion`, bulk deletion and dialog folder tools | Audit behavioral gaps and host permissions; do not duplicate controllers. |
+| Chat navigation and list | `LiveChatsPage`, `LiveChatListProjection`, filter strip, drag/reorder and pin overrides | Akane navigation and folder order state | Adapt ordering/filter behavior into the existing projection; keep per-peer folder membership intact. |
+| Search | Global people/community search, message search and SDK readers | Akane search patches | Compare result filters and empty/error states; do not copy Akane host bridges. |
+| Media and stickers | Music catalog/player, sticker recents, attachment picker, shared-media and video UI | Akane media/music/video/gallery patches | Keep current services; port only missing UX or protocol-safe behavior. |
+| Radio | `MusicRadioStations` currently seeds six stations | Akane's inspected radio classes are metadata and time-shift utilities, not a 60-station catalog | A 60-station catalog is a separate product-data task; the inspected Akane classes do not supply 60 stream entries. |
+
+### Specific next integration target: outgoing edit history
+
+YAGODKA already has a guarded outgoing-message edit flow. Akane's edit-history subsystem captures prior text, persists bounded per-account history, exposes asynchronous version reads, and adds a history action to message UI. The safe port boundary is therefore:
+
+1. Capture the old message text only after YAGODKA has validated the target and immediately before the edit request is submitted.
+2. Commit a new version only when the edit result is confirmed as saved; do not record failed or stale requests as successful edits.
+3. Reuse YAGODKA's account-scoped history storage and retention controls where compatible; do not create an unbounded parallel archive.
+4. Add an explicit per-message history view and test account switching, duplicate revisions, empty text, deleted messages and storage failure.
+5. Keep history local. Do not send message contents to external services or include them in diagnostics.
+
+### Current build status
+
+- The transactional chat-folder state source had been missing from the branch while referenced by the build and JVM self-test. It was restored in commit `151cc75a4e2da8bdc74b43d630586694a87e4894`.
+- A fresh Actions run was queued for that commit as run `53288974182`; compilation and APK packaging remain unverified until the run completes.
+- No Akane runtime classes have been copied wholesale into the YAGODKA APK. This is intentional: host-specific bridges still require adapters against YAGODKA's actual ABI.
