@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Patch outgoing own-message edit history into the existing YAGODKA history store.
 
-The patch is deliberately ABI-local: it extends LiveReceivedHistoryKt and the
-existing edit-success callback, without copying Akane's host-bound classes.
+This adapts the current APK's Smali ABI and reuses the existing account-scoped
+history cache. The history-generation ticket is captured before the edit request
+so a late callback cannot write a previous account's message into a new account.
 """
 from __future__ import annotations
 
@@ -32,8 +33,8 @@ def patch(decoded: Path) -> None:
     lam = lambda_path.read_text(encoding="utf-8")
     history = history_path.read_text(encoding="utf-8")
 
-    # Show the existing history action for outgoing messages too. MessageHistoryAccess
-    # already enforces the user's saveEdits setting and cache/account readiness.
+    # HISTORY visibility already checks MessageHistoryAccess (account readiness
+    # and user settings). Remove only the incoming-only restriction.
     ui = replace_once(
         ui,
         """    invoke-virtual {p1}, Lapp/vkcat/next/domain/service/VkMessage;->getOutgoing()Z
@@ -42,27 +43,52 @@ def patch(decoded: Path) -> None:
 
     if-nez v0, :cond_10
 
-    if-eqz v12, :cond_10
-
-    if-eqz v11, :cond_10
 """,
-        """    if-eqz v12, :cond_10
-""",
+        "",
         "outgoing history menu gate",
     )
 
-    # Carry the validated original row and submitted text through the async callback.
-    ui = replace_once(
-        ui,
+    # Capture the generation ticket before starting the asynchronous edit.
+    # Capture the actual row selected from the current conversation (v1), not
+    # the stale row passed into the edit dialog (p2).
+    edit_start = ui.index(".method private static final messageMenu$lambda$251$lambda$241(")
+    edit_end = ui.index(".end method", edit_start) + len(".end method")
+    edit_method = ui[edit_start:edit_end]
+    edit_method = replace_once(
+        edit_method,
+        "    .locals 3\n",
+        "    .locals 5\n",
+        "edit method locals",
+    )
+    capture_code = """    iget-object v3, p0, Lapp/vkcat/next/ui/LiveConversationPage;->live:Lapp/vkcat/next/network/LiveMessagesController;
+
+    invoke-virtual {v3}, Lapp/vkcat/next/network/LiveMessagesController;->getReceivedHistory()Lapp/vkcat/next/network/LiveReceivedHistory;
+
+    move-result-object v3
+
+    invoke-virtual {v3}, Lapp/vkcat/next/network/LiveReceivedHistory;->capture()Lapp/vkcat/next/domain/history/HistoryTicket;
+
+    move-result-object v4
+
+"""
+    edit_method = replace_once(
+        edit_method,
+        "    new-instance v0, Lapp/vkcat/next/ui/LiveConversationPage$$ExternalSyntheticLambda107;\n",
+        capture_code + "    new-instance v0, Lapp/vkcat/next/ui/LiveConversationPage$$ExternalSyntheticLambda107;\n",
+        "pre-edit history ticket capture",
+    )
+    edit_method = replace_once(
+        edit_method,
         """    invoke-direct {v0, p0, p4}, Lapp/vkcat/next/ui/LiveConversationPage$$ExternalSyntheticLambda107;-><init>(Lapp/vkcat/next/ui/LiveConversationPage;Lkotlin/jvm/functions/Function1;)V
 """,
-        """    invoke-direct {v0, p0, p4, p2, p3}, Lapp/vkcat/next/ui/LiveConversationPage$$ExternalSyntheticLambda107;-><init>(Lapp/vkcat/next/ui/LiveConversationPage;Lkotlin/jvm/functions/Function1;Lapp/vkcat/next/domain/service/VkMessage;Ljava/lang/String;)V
+        """    invoke-direct {v0, p0, p4, v1, p3, v4}, Lapp/vkcat/next/ui/LiveConversationPage$$ExternalSyntheticLambda107;-><init>(Lapp/vkcat/next/ui/LiveConversationPage;Lkotlin/jvm/functions/Function1;Lapp/vkcat/next/domain/service/VkMessage;Ljava/lang/String;Lapp/vkcat/next/domain/history/HistoryTicket;)V
 """,
         "edit callback capture constructor",
     )
+    ui = ui[:edit_start] + edit_method + ui[edit_end:]
 
     old_desc = "(Lapp/vkcat/next/ui/LiveConversationPage;Lkotlin/jvm/functions/Function1;Lapp/vkcat/next/network/MessageEditResult;)Lkotlin/Unit;"
-    new_desc = "(Lapp/vkcat/next/ui/LiveConversationPage;Lkotlin/jvm/functions/Function1;Lapp/vkcat/next/domain/service/VkMessage;Ljava/lang/String;Lapp/vkcat/next/network/MessageEditResult;)Lkotlin/Unit;"
+    new_desc = "(Lapp/vkcat/next/ui/LiveConversationPage;Lkotlin/jvm/functions/Function1;Lapp/vkcat/next/domain/service/VkMessage;Ljava/lang/String;Lapp/vkcat/next/domain/history/HistoryTicket;Lapp/vkcat/next/network/MessageEditResult;)Lkotlin/Unit;"
     ui = replace_once(
         ui,
         ".method private static final messageMenu$lambda$251$lambda$241$lambda$240" + old_desc,
@@ -75,27 +101,27 @@ def patch(decoded: Path) -> None:
         ".method public static synthetic $r8$lambda$7qFQp0HFnsulGcL6yn9x8G10gcg" + new_desc,
         "edit result bridge signature",
     )
-
-    # Update the bridge body and callback body to forward the extra captured values.
     ui = replace_once(
         ui,
         """    invoke-static {p0, p1, p2}, Lapp/vkcat/next/ui/LiveConversationPage;->messageMenu$lambda$251$lambda$241$lambda$240""",
-        """    invoke-static {p0, p1, p2, p3, p4}, Lapp/vkcat/next/ui/LiveConversationPage;->messageMenu$lambda$251$lambda$241$lambda$240""",
+        """    invoke-static {p0, p1, p2, p3, p4, p5}, Lapp/vkcat/next/ui/LiveConversationPage;->messageMenu$lambda$251$lambda$241$lambda$240""",
         "edit result bridge invocation",
     )
 
     cb_start = ui.index(".method private static final messageMenu$lambda$251$lambda$241$lambda$240")
     cb_end = ui.index(".end method", cb_start) + len(".end method")
     callback = ui[cb_start:cb_end]
-    callback = re.sub(r"\bp2\b", "p4", callback)
-    hook = """    # Capture only after the Saved result branch has been selected.
+    # The original callback's p2 is the result. It moves to p5 after adding
+    # the original row, submitted text and pre-request generation ticket.
+    callback = re.sub(r"\bp2\b", "p5", callback)
+    hook = """    # Only the Saved branch reaches this hook.
     iget-object v0, p0, Lapp/vkcat/next/ui/LiveConversationPage;->live:Lapp/vkcat/next/network/LiveMessagesController;
 
     invoke-virtual {v0}, Lapp/vkcat/next/network/LiveMessagesController;->getReceivedHistory()Lapp/vkcat/next/network/LiveReceivedHistory;
 
     move-result-object v0
 
-    invoke-static {v0, p2, p3}, Lapp/vkcat/next/network/LiveReceivedHistoryKt;->recordOutgoingEdit(Lapp/vkcat/next/network/LiveReceivedHistory;Lapp/vkcat/next/domain/service/VkMessage;Ljava/lang/String;)Z
+    invoke-static {v0, p4, p2, p3}, Lapp/vkcat/next/network/LiveReceivedHistoryKt;->recordOutgoingEdit(Lapp/vkcat/next/network/LiveReceivedHistory;Lapp/vkcat/next/domain/history/HistoryTicket;Lapp/vkcat/next/domain/service/VkMessage;Ljava/lang/String;)Z
 
 """
     saved_anchor = "    .line 1659"
@@ -104,7 +130,8 @@ def patch(decoded: Path) -> None:
     callback = callback.replace(saved_anchor, hook + saved_anchor, 1)
     ui = ui[:cb_start] + callback + ui[cb_end:]
 
-    # Extend the synthetic lambda object to retain the original row and submitted text.
+    # Extend the synthetic lambda object to carry the old row, submitted text,
+    # and the history generation ticket captured before the network request.
     lam = replace_once(
         lam,
         """.field public final synthetic f$1:Lkotlin/jvm/functions/Function1;
@@ -114,6 +141,8 @@ def patch(decoded: Path) -> None:
 .field public final synthetic f$2:Lapp/vkcat/next/domain/service/VkMessage;
 
 .field public final synthetic f$3:Ljava/lang/String;
+
+.field public final synthetic f$4:Lapp/vkcat/next/domain/history/HistoryTicket;
 """,
         "lambda captured fields",
     )
@@ -122,7 +151,7 @@ def patch(decoded: Path) -> None:
         """.method public synthetic constructor <init>(Lapp/vkcat/next/ui/LiveConversationPage;Lkotlin/jvm/functions/Function1;)V
     .locals 0
 """,
-        """.method public synthetic constructor <init>(Lapp/vkcat/next/ui/LiveConversationPage;Lkotlin/jvm/functions/Function1;Lapp/vkcat/next/domain/service/VkMessage;Ljava/lang/String;)V
+        """.method public synthetic constructor <init>(Lapp/vkcat/next/ui/LiveConversationPage;Lkotlin/jvm/functions/Function1;Lapp/vkcat/next/domain/service/VkMessage;Ljava/lang/String;Lapp/vkcat/next/domain/history/HistoryTicket;)V
     .locals 0
 """,
         "lambda constructor descriptor",
@@ -139,6 +168,8 @@ def patch(decoded: Path) -> None:
 
     iput-object p4, p0, Lapp/vkcat/next/ui/LiveConversationPage$$ExternalSyntheticLambda107;->f$3:Ljava/lang/String;
 
+    iput-object p5, p0, Lapp/vkcat/next/ui/LiveConversationPage$$ExternalSyntheticLambda107;->f$4:Lapp/vkcat/next/domain/history/HistoryTicket;
+
     return-void
 """,
         "lambda constructor assignments",
@@ -149,7 +180,7 @@ def patch(decoded: Path) -> None:
     .locals 2
 """,
         """.method public final invoke(Ljava/lang/Object;)Ljava/lang/Object;
-    .locals 4
+    .locals 5
 """,
         "lambda invoke locals",
     )
@@ -163,20 +194,23 @@ def patch(decoded: Path) -> None:
 
     iget-object v3, p0, Lapp/vkcat/next/ui/LiveConversationPage$$ExternalSyntheticLambda107;->f$3:Ljava/lang/String;
 
+    iget-object v4, p0, Lapp/vkcat/next/ui/LiveConversationPage$$ExternalSyntheticLambda107;->f$4:Lapp/vkcat/next/domain/history/HistoryTicket;
+
     check-cast p1, Lapp/vkcat/next/network/MessageEditResult;
 
-    invoke-static {v0, v1, v2, v3, p1}, Lapp/vkcat/next/ui/LiveConversationPage;->$r8$lambda$7qFQp0HFnsulGcL6yn9x8G10gcg(Lapp/vkcat/next/ui/LiveConversationPage;Lkotlin/jvm/functions/Function1;Lapp/vkcat/next/domain/service/VkMessage;Ljava/lang/String;Lapp/vkcat/next/network/MessageEditResult;)Lkotlin/Unit;
+    invoke-static {v0, v1, v2, v3, v4, p1}, Lapp/vkcat/next/ui/LiveConversationPage;->$r8$lambda$7qFQp0HFnsulGcL6yn9x8G10gcg(Lapp/vkcat/next/ui/LiveConversationPage;Lkotlin/jvm/functions/Function1;Lapp/vkcat/next/domain/service/VkMessage;Ljava/lang/String;Lapp/vkcat/next/domain/history/HistoryTicket;Lapp/vkcat/next/network/MessageEditResult;)Lkotlin/Unit;
 """,
         "lambda invoke forwarding",
     )
 
     helper = r"""
-.method public static final recordOutgoingEdit(Lapp/vkcat/next/network/LiveReceivedHistory;Lapp/vkcat/next/domain/service/VkMessage;Ljava/lang/String;)Z
+.method public static final recordOutgoingEdit(Lapp/vkcat/next/network/LiveReceivedHistory;Lapp/vkcat/next/domain/history/HistoryTicket;Lapp/vkcat/next/domain/service/VkMessage;Ljava/lang/String;)Z
     .locals 10
 
     if-eqz p0, :record_no
     if-eqz p1, :record_no
     if-eqz p2, :record_no
+    if-eqz p3, :record_no
 
     invoke-virtual {p0}, Lapp/vkcat/next/network/LiveReceivedHistory;->getState()Lapp/vkcat/next/domain/history/HistoryCacheState;
     move-result-object v0
@@ -199,35 +233,35 @@ def patch(decoded: Path) -> None:
     move-result v1
     if-eqz v1, :record_no
 
-    invoke-virtual {p1}, Lapp/vkcat/next/domain/service/VkMessage;->getOutgoing()Z
+    invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getOutgoing()Z
     move-result v1
     if-eqz v1, :record_no
 
-    invoke-virtual {p1}, Lapp/vkcat/next/domain/service/VkMessage;->getDirectionKnown()Z
+    invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getDirectionKnown()Z
     move-result v1
     if-eqz v1, :record_no
 
-    invoke-virtual {p1}, Lapp/vkcat/next/domain/service/VkMessage;->getFromHistoryPage()Z
+    invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getFromHistoryPage()Z
     move-result v1
     if-eqz v1, :record_no
 
-    invoke-virtual {p1}, Lapp/vkcat/next/domain/service/VkMessage;->getTextPresent()Z
+    invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getTextPresent()Z
     move-result v1
     if-eqz v1, :record_no
 
-    invoke-virtual {p1}, Lapp/vkcat/next/domain/service/VkMessage;->getTextComplete()Z
+    invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getTextComplete()Z
     move-result v1
     if-eqz v1, :record_no
 
-    invoke-virtual {p1}, Lapp/vkcat/next/domain/service/VkMessage;->getDeleted()Z
+    invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getDeleted()Z
     move-result v1
     if-nez v1, :record_no
 
-    invoke-virtual {p1}, Lapp/vkcat/next/domain/service/VkMessage;->getUnavailable()Z
+    invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getUnavailable()Z
     move-result v1
     if-nez v1, :record_no
 
-    invoke-virtual {p1}, Lapp/vkcat/next/domain/service/VkMessage;->getText()Ljava/lang/String;
+    invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getText()Ljava/lang/String;
     move-result-object v2
     if-eqz v2, :record_no
 
@@ -236,37 +270,34 @@ def patch(decoded: Path) -> None:
     const/16 v3, 0x1000
     if-gt v1, v3, :record_no
 
-    invoke-virtual {p2}, Ljava/lang/String;->length()I
+    invoke-virtual {p3}, Ljava/lang/String;->length()I
     move-result v1
     if-gt v1, v3, :record_no
 
-    invoke-virtual {v2, p2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    invoke-virtual {v2, p3}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v1
     if-nez v1, :record_no
 
-    invoke-static {p1}, Lapp/vkcat/next/network/LiveReceivedHistoryKt;->receivedMessageKey(Lapp/vkcat/next/domain/service/VkMessage;)Lapp/vkcat/next/domain/history/ReceivedMessageKey;
+    invoke-static {p2}, Lapp/vkcat/next/network/LiveReceivedHistoryKt;->receivedMessageKey(Lapp/vkcat/next/domain/service/VkMessage;)Lapp/vkcat/next/domain/history/ReceivedMessageKey;
     move-result-object v4
     if-eqz v4, :record_no
-
-    invoke-virtual {p0}, Lapp/vkcat/next/network/LiveReceivedHistory;->capture()Lapp/vkcat/next/domain/history/HistoryTicket;
-    move-result-object v5
 
     new-instance v6, Ljava/util/ArrayList;
     const/4 v1, 0x2
     invoke-direct {v6, v1}, Ljava/util/ArrayList;-><init>(I)V
 
     new-instance v7, Lapp/vkcat/next/domain/history/ReceivedObservation$Text;
-    invoke-virtual {p1}, Lapp/vkcat/next/domain/service/VkMessage;->getRevision()Ljava/lang/Long;
+    invoke-virtual {p2}, Lapp/vkcat/next/domain/service/VkMessage;->getRevision()Ljava/lang/Long;
     move-result-object v8
     invoke-direct {v7, v4, v2, v8}, Lapp/vkcat/next/domain/history/ReceivedObservation$Text;-><init>(Lapp/vkcat/next/domain/history/ReceivedMessageKey;Ljava/lang/String;Ljava/lang/Long;)V
     invoke-interface {v6, v7}, Ljava/util/List;->add(Ljava/lang/Object;)Z
 
     new-instance v7, Lapp/vkcat/next/domain/history/ReceivedObservation$Text;
     const/4 v8, 0x0
-    invoke-direct {v7, v4, p2, v8}, Lapp/vkcat/next/domain/history/ReceivedObservation$Text;-><init>(Lapp/vkcat/next/domain/history/ReceivedMessageKey;Ljava/lang/String;Ljava/lang/Long;)V
+    invoke-direct {v7, v4, p3, v8}, Lapp/vkcat/next/domain/history/ReceivedObservation$Text;-><init>(Lapp/vkcat/next/domain/history/ReceivedMessageKey;Ljava/lang/String;Ljava/lang/Long;)V
     invoke-interface {v6, v7}, Ljava/util/List;->add(Ljava/lang/Object;)Z
 
-    invoke-virtual {p0, v5, v6}, Lapp/vkcat/next/network/LiveReceivedHistory;->receive(Lapp/vkcat/next/domain/history/HistoryTicket;Ljava/util/List;)Z
+    invoke-virtual {p0, p1, v6}, Lapp/vkcat/next/network/LiveReceivedHistory;->receive(Lapp/vkcat/next/domain/history/HistoryTicket;Ljava/util/List;)Z
     move-result v0
     return v0
 
