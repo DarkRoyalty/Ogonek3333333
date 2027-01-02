@@ -260,8 +260,6 @@ jobs:
           python scripts/patch_chat_voice_recording.py work/decoded
           python scripts/patch_chat_voice_studio.py work/decoded
           python scripts/install_chat_folder_store.py work/decoded
-          python scripts/patch_chat_folders_menu.py work/decoded
-          python scripts/patch_chat_folder_filters.py work/decoded
           python scripts/patch_outgoing_edit_history.py work/decoded
           python scripts/patch_attachment_archive_capture.py work/decoded
           python scripts/patch_attachment_archive_settings.py work/decoded
