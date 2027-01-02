@@ -44,6 +44,11 @@ public final class AttachmentArchiveCapture {
             AttachmentArchivePreferences preferences = new AttachmentArchivePreferences(context, account);
             if (!preferences.isEnabled()) return;
             store = AttachmentArchiveStore.open(context, account);
+            int retentionDays = preferences.getRetentionDays();
+            if (retentionDays > 0) {
+                long cutoff = System.currentTimeMillis() - retentionDays * 24L * 60L * 60L * 1000L;
+                store.pruneBefore(cutoff);
+            }
             for (Object message : messages) {
                 if (message == null) continue;
                 long peerId = number(message, "getPeerId", 0L);
