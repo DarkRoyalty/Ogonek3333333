@@ -288,6 +288,19 @@ public final class AttachmentArchiveStore extends SQLiteOpenHelper {
         return records;
     }
 
+    /** True when this attachment already has a committed local-copy record. */
+    public boolean isSaved(String localId) {
+        if (localId == null) return false;
+        Cursor cursor = getReadableDatabase().query(TABLE, new String[]{"state"},
+                "local_id=?", new String[]{localId}, null, null, null, "1");
+        try {
+            return cursor.moveToFirst()
+                    && AttachmentArchiveRecord.State.SAVED.name().equals(cursor.getString(0));
+        } finally {
+            cursor.close();
+        }
+    }
+
     public List<String> listLocalIds(long peerId, long messageId, int messageKind) {
         ArrayList<String> ids = new ArrayList<>();
         Cursor cursor = getReadableDatabase().query(TABLE, new String[]{"local_id"},
