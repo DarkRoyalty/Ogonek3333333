@@ -92,11 +92,14 @@ result_handler = """    .end annotation
 
     if-eqz v4, :voice_studio_return
 
-    const-string v4, "app.vkcat.next.yagodka.extra.VOICE_DURATION_MS"
+    # Keep the File object in v4 for VoiceStudioChatBridge.sendToChat.
+    move-object v4, v2
+
+    const-string v0, "app.vkcat.next.yagodka.extra.VOICE_DURATION_MS"
 
     const-wide/16 v5, 0x1
 
-    invoke-virtual {p3, v4, v5, v6}, Landroid/content/Intent;->getLongExtra(Ljava/lang/String;J)J
+    invoke-virtual {p3, v0, v5, v6}, Landroid/content/Intent;->getLongExtra(Ljava/lang/String;J)J
 
     move-result-wide v5
 
@@ -106,9 +109,9 @@ result_handler = """    .end annotation
 
     move-result-object v7
 
-    const-string v8, "app.vkcat.next.yagodka.extra.VOICE_TARGET_PEER"
+    const-string v0, "app.vkcat.next.yagodka.extra.VOICE_TARGET_PEER"
     const-wide/16 v10, 0x0
-    invoke-virtual {p3, v8, v10, v11}, Landroid/content/Intent;->getLongExtra(Ljava/lang/String;J)J
+    invoke-virtual {p3, v0, v10, v11}, Landroid/content/Intent;->getLongExtra(Ljava/lang/String;J)J
     move-result-wide v10
     move-wide v8, v10
 
