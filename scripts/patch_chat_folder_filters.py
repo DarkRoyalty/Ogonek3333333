@@ -108,7 +108,7 @@ s = strip.read_text(encoding="utf-8")
 if r'const-string v7, "\u041f\u0430\u043f\u043a\u0438"' not in s:
     import re
     pinned = re.search(
-        r'''(?m)^    const-string v7, "[^"\\n]+"\n\n    const/4 v9, 0x2\n\n    aput-object v7, v6, v9$''',
+        r'''(?m)^    const-string v7, "[^"]+"\n\n    const/4 v9, 0x2\n\n    aput-object v7, v6, v9$''',
         s,
     )
     if not pinned:
