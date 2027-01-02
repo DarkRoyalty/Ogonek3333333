@@ -13,10 +13,12 @@ import java.util.Set;
 /** Strict, state-bound parser for the YAGODKA VK ID authorization-code callback. */
 public final class HostedVkIdCallbackValidator {
     private static final int MAX_URI_CHARS = 16_384;
-    private static final int MAX_PARAMETERS = 8;
-    private static final Set<String> ALLOWED = Collections.unmodifiableSet(
+    private static final int MAX_PARAMETERS = 32;
+    private static final Set<String> KNOWN = Collections.unmodifiableSet(
             new HashSet<>(Arrays.asList(
                     "state", "code", "device_id", "error", "error_description", "error_uri")));
+    private static final Set<String> TOKEN_FIELDS = Collections.unmodifiableSet(
+            new HashSet<>(Arrays.asList("access_token", "id_token", "refresh_token")));
 
     private HostedVkIdCallbackValidator() {}
 
@@ -55,9 +57,14 @@ public final class HostedVkIdCallbackValidator {
 
                 String key = decode(pair.substring(0, equals));
                 String value = decode(pair.substring(equals + 1));
-                if (key == null || value == null || key.length() > 64
-                        || !ALLOWED.contains(key) || containsControl(value)
-                        || values.containsKey(key)) return null;
+                if (key == null || value == null || key.length() == 0 || key.length() > 64
+                        || value.length() > 8192 || containsControl(value)) return null;
+                // VK ID may add response metadata (for example type, expires_in,
+                // ext_id or query). OAuth requires clients to ignore unknown fields.
+                // Token-shaped fields are different: this client only accepts code flow.
+                if (TOKEN_FIELDS.contains(key) || key.startsWith("access_token_")) return null;
+                if (!KNOWN.contains(key)) continue;
+                if (values.containsKey(key)) return null;
                 values.put(key, value);
             }
 
