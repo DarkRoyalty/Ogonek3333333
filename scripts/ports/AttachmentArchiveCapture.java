@@ -61,7 +61,8 @@ public final class AttachmentArchiveCapture {
                     if (type == null) type = "unknown";
                     long declaredBytes = number(attachment, "getDocumentBytes", -1L);
                     if (!AttachmentArchivePolicy.validDeclaredSize(declaredBytes)) declaredBytes = -1L;
-                    String sourceHost = AttachmentArchivePolicy.safeSourceHost(string(attachment, "getUrl"));
+                    String ephemeralUrl = string(attachment, "getUrl");
+                    String sourceHost = AttachmentArchivePolicy.safeSourceHost(ephemeralUrl);
                     String reference = string(attachment, "getReference");
                     if (reference == null || reference.length() == 0) reference = string(attachment, "getTitle");
                     long duration = Math.max(0L, number(attachment, "getDuration", 0L)) * 1000L;
@@ -71,6 +72,9 @@ public final class AttachmentArchiveCapture {
                             declaredBytes, duration, 0, 0, Math.max(0L, System.currentTimeMillis()),
                             AttachmentArchiveRecord.State.METADATA_ONLY, null, 0L);
                     store.putMetadata(record);
+                    if (ephemeralUrl != null && sourceHost != null) {
+                        AttachmentArchiveDownloader.enqueue(context, account, record, ephemeralUrl);
+                    }
                 }
             }
         } catch (Exception ignored) {
