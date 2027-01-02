@@ -221,7 +221,7 @@ public final class AttachmentArchiveBrowser {
                 uris.add(uri);
                 if (clip == null) {
                     clip = new ClipData("YAGODKA attachments",
-                            new String[]{ContentResolver.MIME_TYPE_WILDCARD},
+                            new String[]{"*/*"},
                             new ClipData.Item(uri));
                 } else {
                     clip.addItem(new ClipData.Item(uri));
