@@ -24,12 +24,13 @@ def patch(decoded: Path) -> None:
     if text.count(marker) != 1:
         raise RuntimeError("application closing tag not found uniquely")
     index = text.index(marker)
-    line_start = text.rfind("\\n", 0, index) + 1
+    line_start = text.rfind("\n", 0, index) + 1
     indent = text[line_start:index]
     if indent.strip():
-        raise RuntimeError("unexpected application closing-tag layout")
-    provider = PROVIDER.replace("        ", indent + "    ")
-    text = text[:line_start] + provider + text[line_start:]
+        text = text[:index] + "\\n" + PROVIDER + "    " + text[index:]
+    else:
+        provider = PROVIDER.replace("        ", indent + "    ")
+        text = text[:line_start] + provider + text[line_start:]
     manifest.write_text(text, encoding="utf-8")
 
 
