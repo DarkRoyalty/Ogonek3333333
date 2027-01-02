@@ -92,6 +92,17 @@ This means some features named in earlier requests already exist in the YAGODKA 
 - No account data clearing, uninstall, key rotation, credential migration or silent empty-store fallback.
 - A feature is marked migrated only after code integration, CI and a targeted acceptance test.
 
+## First adapted feature slice — chat-folder order reconciliation
+
+Implemented on 2027-01-02 in the YAGODKA build path:
+- `scripts/ports/ChatFolderOrder.java`: JVM-only merge/move logic adapted from Akane's `AkaneChatFolderOrder`. It preserves surviving user order, removes stale folder names, appends newly discovered folders, and rejects invalid moves without destructive changes.
+- `scripts/ports/ChatFolderOrderStore.java`: persists only the dedicated `folder_order_v1` JSON preference in the existing `yagodka_chat_folders` preference file. It does not rewrite per-peer membership entries.
+- `scripts/patch_chat_folder_filters.py`: now routes the existing YAGODKA folder list through the order store.
+- The APK workflow compiles this code into the injected DEX and enables the existing YAGODKA chat-folder menu/filter patch scripts.
+- JVM self-test covers stable merge, stale-folder removal, new-folder append, deduplication, and move bounds. CI result is pending at the time of this document update.
+
+The order store API includes a move operation; a dedicated user-facing reorder control is not yet wired. Do not mark the UI reordering flow complete until that control and device acceptance test are implemented.
+
 ## Current implementation boundary
 
 The archive extraction and static inventory are complete. No Akane runtime feature code has yet been transplanted into the YAGODKA APK. The next implementation unit must be a narrowly scoped feature with a documented YAGODKA adapter and tests; copying a host bridge without matching host ABI is explicitly rejected.
