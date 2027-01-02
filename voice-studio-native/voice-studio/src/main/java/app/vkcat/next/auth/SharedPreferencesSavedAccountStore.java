@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.util.Base64;
 
 import javax.crypto.SecretKey;
+import java.io.File;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -69,7 +70,26 @@ public final class SharedPreferencesSavedAccountStore {
                 return readPreferences();
             }
 
+            // A genuinely fresh install has no account ciphertext to recover. Do
+            // not make first-run login depend on the old file backend being healthy.
+            if (!hasLegacyData()) {
+                Object empty = null;
+                try {
+                    empty = emptySnapshot();
+                    try {
+                        persist(empty);
+                    } catch (Exception ignored) {
+                        // No prior account data exists; keep the empty state usable.
+                    }
+                    return ready(empty);
+                } catch (Exception ignored) {
+                    closeQuietly(empty);
+                    return unavailable();
+                }
+            }
+
             try {
+                if (legacyStore == null) return unavailable();
                 Object oldResult = legacyStore.getClass().getMethod("read").invoke(legacyStore);
                 if (isReady(oldResult)) {
                     Object snapshot = getSnapshot(oldResult);
@@ -85,6 +105,23 @@ public final class SharedPreferencesSavedAccountStore {
             } catch (Exception ignored) {
                 return unavailable();
             }
+        }
+
+        private boolean hasLegacyData() {
+            File directory = new File(context.getNoBackupFilesDir(), "live-session");
+            String[] names = {
+                    "accounts-v2.enc", "accounts-v2.enc.new", "accounts-v2.enc.rollback",
+                    "session-v1.enc", "session-v1.enc.bak", "session-v1.enc.new"
+            };
+            for (String name : names) {
+                if (new File(directory, name).exists()) return true;
+            }
+            return false;
+        }
+
+        private Object emptySnapshot() throws Exception {
+            Object companion = load("AccountSnapshot").getField("INSTANCE").get(null);
+            return companion.getClass().getMethod("empty").invoke(companion);
         }
 
         boolean compareAndSetLocked(long expectedRevision, Object nextSnapshot) {
