@@ -16,7 +16,7 @@ import java.util.concurrent.RejectedExecutionException;
 /**
  * Downloads only explicit VK/CDN attachment URLs. Redirects are manual and
  * revalidated at every hop. App bearer tokens and authorization headers are
- * never forwarded; only allowlisted VK hosts can receive platform-scoped cookies.
+ * never forwarded; cookie and authorization request headers are explicitly blanked.
  */
 public final class AttachmentArchiveDownloader {
     private static final int CONNECT_TIMEOUT_MS = 12000;
