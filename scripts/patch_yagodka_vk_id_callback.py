@@ -77,14 +77,26 @@ def patch_manifest(manifest: Path, expected_client_id: str) -> bool:
     }
     if metadata_value not in accepted_metadata:
         # Report only the representation class; never echo the metadata value.
-        if re.fullmatch(r"[0-9]{4,12}", metadata_value or ""):
-            representation = "numeric-id"
-        elif metadata_value == callback_scheme:
-            representation = "uri-scheme"
-        elif metadata_value == callback_scheme + "://vk.ru/blank.html":
-            representation = "redirect-uri"
+        value = metadata_value or ""
+        if not value:
+            representation = "missing-or-empty"
+        elif re.fullmatch(r"[0-9]{4,12}", value):
+            representation = "numeric-id-mismatch"
+        elif re.fullmatch(r"vk[0-9]{4,12}", value):
+            representation = "vk-scheme-mismatch"
+        elif re.fullmatch(r"vk[0-9]{4,12}://[^/]+/.*", value):
+            representation = "vk-redirect-uri-mismatch"
+        elif value.startswith("@string/"):
+            representation = "android-string-resource-reference"
+        elif value.startswith("@"):
+            representation = "android-resource-reference"
+        elif re.match(r"^[A-Za-z][A-Za-z0-9+.-]*://", value):
+            representation = "other-uri-scheme"
+        elif re.fullmatch(r"[A-Za-z][A-Za-z0-9+.-]*", value):
+            representation = "other-scheme-or-symbol"
         else:
-            representation = "unrecognized"
+            representation = "malformed-or-unsupported"
+
         raise ValueError(
             "VK ID metadata representation is " + representation +
             " and does not match the configured YAGODKA app ID; refusing to rewrite callback."
