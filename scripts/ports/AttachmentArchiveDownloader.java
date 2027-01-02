@@ -10,6 +10,8 @@ import android.content.Context;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.RejectedExecutionException;
 
 /**
  * Downloads only explicit VK/CDN attachment URLs. Redirects are manual and
@@ -22,13 +24,14 @@ public final class AttachmentArchiveDownloader {
     private static final int MAX_REDIRECTS = 5;
     private static final int MAX_ATTEMPTS = 3;
 
+    private static final ConcurrentHashMap<String, Boolean> ACTIVE = new ConcurrentHashMap<>();
     private static final ThreadPoolExecutor DOWNLOADS = new ThreadPoolExecutor(
             2, 2, 30L, TimeUnit.SECONDS, new ArrayBlockingQueue<Runnable>(64),
             r -> {
                 Thread t = new Thread(r, "Yagodka-AttachmentDownload");
                 t.setDaemon(true);
                 return t;
-            }, new ThreadPoolExecutor.DiscardPolicy());
+            }, new ThreadPoolExecutor.AbortPolicy());
 
     private AttachmentArchiveDownloader() {}
 
@@ -41,19 +44,26 @@ public final class AttachmentArchiveDownloader {
         final String account = accountKey;
         final AttachmentArchiveRecord item = record;
         final String ephemeralUrl = url;
-        DOWNLOADS.execute(() -> {
-            AttachmentArchiveStore store = null;
-            try {
-                store = AttachmentArchiveStore.open(app, account);
-                download(store, item, ephemeralUrl);
-            } catch (Exception ignored) {
-                // Metadata remains available; a later observation can retry.
-            } finally {
-                if (store != null) {
-                    try { store.close(); } catch (Exception ignored) {}
+        final String taskKey = account + ":" + record.getLocalId();
+        if (ACTIVE.putIfAbsent(taskKey, Boolean.TRUE) != null) return;
+        try {
+            DOWNLOADS.execute(() -> {
+                AttachmentArchiveStore store = null;
+                try {
+                    store = AttachmentArchiveStore.open(app, account);
+                    download(store, item, ephemeralUrl);
+                } catch (Exception ignored) {
+                    // Metadata remains available; a later observation can retry.
+                } finally {
+                    if (store != null) {
+                        try { store.close(); } catch (Exception ignored) {}
+                    }
+                    ACTIVE.remove(taskKey);
                 }
-            }
-        });
+            });
+        } catch (RejectedExecutionException full) {
+            ACTIVE.remove(taskKey);
+        }
     }
 
     public static boolean download(AttachmentArchiveStore store,
