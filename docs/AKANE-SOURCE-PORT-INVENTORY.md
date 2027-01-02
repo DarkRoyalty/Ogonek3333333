@@ -101,7 +101,7 @@ Implemented on 2027-01-02 in the YAGODKA build path:
 - The APK workflow compiles this code into the injected DEX and enables the existing YAGODKA chat-folder menu/filter patch scripts.
 - JVM self-test covers stable merge, stale-folder removal, new-folder append, deduplication, and move bounds. CI result is pending at the time of this document update.
 
-The order store API includes a move operation; a dedicated user-facing reorder control is not yet wired. Do not mark the UI reordering flow complete until that control and device acceptance test are implemented.
+`ChatFolderOrderState.java` now mirrors Akane's transactional behavior: immutable in-flight snapshots, no concurrent reorder while a save is pending, retry-safe failure handling that retains the user's order, and explicit success confirmation. JVM tests cover both failure and success paths.\n\nThe order store API includes a move operation; a dedicated user-facing reorder control is not yet wired. Do not mark the UI reordering flow complete until that control and device acceptance test are implemented.
 
 ## Current implementation boundary
 
