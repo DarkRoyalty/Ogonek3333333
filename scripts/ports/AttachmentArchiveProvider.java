@@ -10,6 +10,7 @@ import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.security.MessageDigest;
 import java.util.Locale;
@@ -27,19 +28,27 @@ public final class AttachmentArchiveProvider extends ContentProvider {
         }
     }
 
-    @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws IOException {
+    @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         if (!"r".equals(mode)) throw new SecurityException("Archive is read-only");
-        Entry entry = resolve(uri);
-        if (entry == null) throw new IOException("Archived attachment is unavailable");
-        File file = entry.file.getCanonicalFile();
-        File root = entry.root.getCanonicalFile();
-        if (!file.getPath().startsWith(root.getPath() + File.separator)
-                || !file.isFile() || file.length() <= 0
-                || file.length() > AttachmentArchivePolicy.MAX_FILE_BYTES
-                || !hashFile(file).equals(entry.hash)) {
-            throw new IOException("Archived attachment failed integrity verification");
+        try {
+            Entry entry = resolve(uri);
+            if (entry == null) throw new FileNotFoundException("Archived attachment is unavailable");
+            File file = entry.file.getCanonicalFile();
+            File root = entry.root.getCanonicalFile();
+            if (!file.getPath().startsWith(root.getPath() + File.separator)
+                    || !file.isFile() || file.length() <= 0
+                    || file.length() > AttachmentArchivePolicy.MAX_FILE_BYTES
+                    || !hashFile(file).equals(entry.hash)) {
+                throw new FileNotFoundException("Archived attachment failed integrity verification");
+            }
+            return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
+        } catch (FileNotFoundException failure) {
+            throw failure;
+        } catch (IOException failure) {
+            FileNotFoundException wrapped = new FileNotFoundException("Unable to open archived attachment");
+            wrapped.initCause(failure);
+            throw wrapped;
         }
-        return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
     }
 
     private Entry resolve(Uri uri) throws IOException {
