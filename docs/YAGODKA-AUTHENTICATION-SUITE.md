@@ -67,7 +67,7 @@ These findings come from reconstructed JADX/Smali output, not original editable 
 - [ ] Add deterministic screen-state tests or static validators for all visible auth states.
 
 ### Phase 2 — flow reliability
-- [ ] Verify PKCE/state lifecycle and callback replay rejection.
+- [ ] Verify full PKCE/state lifecycle and callback replay rejection end-to-end.\n- [x] Add a strict callback parser: exact redirect, one matching state, bounded code/device fields, duplicate/unknown parameter rejection, and rejection of token-shaped callback payloads.
 - [ ] Verify timeout, cancellation, process recreation, and duplicate-tap handling.
 - [ ] Verify exchange failure mapping and safe retry semantics.
 - [ ] Verify account commit is atomic and does not replace a valid session on failed login.
@@ -80,7 +80,7 @@ These findings come from reconstructed JADX/Smali output, not original editable 
 - [ ] Verify legacy migration and rollback without destructive fallback.
 
 ### Phase 4 — build and device acceptance
-- [ ] Add auth validators to the existing signed APK workflow.
+- [x] Add callback-parser patcher and tests to the existing signed APK workflow.\n- [ ] Confirm the updated validator and saved-account fallback tests pass in CI.
 - [ ] Build with the existing release signing identity.
 - [ ] Verify package, callback, manifest, APK signature, and ZIP integrity.
 - [ ] Test on a device: fresh sign-in, callback return, restore, add/switch account, cancellation, expiry, offline, and storage failure.
@@ -88,4 +88,4 @@ These findings come from reconstructed JADX/Smali output, not original editable 
 
 ## Current implementation status
 
-The feature branch contains the initial implementation slice: a manifest callback repair script, unit tests, and CI validation against the actual APK input. The patch is deliberately narrow and fail-closed. It does not alter OAuth request/exchange code, private configuration, credentials, account ciphertext, Keystore keys, or the release signing identity. Full auth-screen redesign and broader lifecycle hardening remain pending.
+The feature branch now contains: (1) a fail-closed manifest callback repair, (2) a strict state-bound callback validator bridged into the decoded VK ID request class, with unit and patcher tests, and (3) a non-destructive saved-account read fallback from the previous encrypted-file store when the SharedPreferences copy is unreadable. A readable primary store always wins; fallback repair failure does not discard the recovered snapshot.\n\nThe active APK workflow now runs the callback validator tests and installs the validator bridge into the decoded APK before rebuilding. CI and signed APK validation are still pending. The implementation preserves existing ciphertext and Keystore material. No secrets, token values, `.env` files, GitHub Secrets, or signing-key material are read by this work; private auth configuration remains outside the inspection scope. Full branded auth-screen redesign, end-to-end browser/device tests, and broader lifecycle hardening remain pending.
