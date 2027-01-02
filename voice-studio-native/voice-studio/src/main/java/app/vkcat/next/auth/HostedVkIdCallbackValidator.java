@@ -3,7 +3,9 @@ package app.vkcat.next.auth;
 import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -12,8 +14,9 @@ import java.util.Set;
 public final class HostedVkIdCallbackValidator {
     private static final int MAX_URI_CHARS = 16_384;
     private static final int MAX_PARAMETERS = 8;
-    private static final Set<String> ALLOWED = Set.of(
-            "state", "code", "device_id", "error", "error_description", "error_uri");
+    private static final Set<String> ALLOWED = Collections.unmodifiableSet(
+            new HashSet<>(Arrays.asList(
+                    "state", "code", "device_id", "error", "error_description", "error_uri")));
 
     private HostedVkIdCallbackValidator() {}
 
