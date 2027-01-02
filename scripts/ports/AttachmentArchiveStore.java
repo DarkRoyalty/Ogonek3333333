@@ -312,7 +312,7 @@ public final class AttachmentArchiveStore extends SQLiteOpenHelper {
         SQLiteDatabase db = getReadableDatabase();
         for (File blob : blobs) {
             String name = blob.getName();
-            if (!blob.isFile() || !name.matches("[0-9a-f]{64}\\\\.blob")) continue;
+            if (!blob.isFile() || !name.matches("[0-9a-f]{64}\\.blob")) continue;
             String hash = name.substring(0, 64);
             Cursor refs = db.rawQuery("SELECT COUNT(*) FROM " + TABLE + " WHERE sha256=?",
                     new String[]{hash});
