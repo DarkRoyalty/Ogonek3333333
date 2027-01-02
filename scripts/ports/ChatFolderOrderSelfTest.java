@@ -1,4 +1,5 @@
 import app.vkcat.next.storage.ChatFolderOrder;
+import app.vkcat.next.storage.ChatFolderOrderState;
 import java.util.Arrays;
 import java.util.List;
 
