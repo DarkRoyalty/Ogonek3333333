@@ -244,6 +244,39 @@ public final class AttachmentArchiveStore extends SQLiteOpenHelper {
         return new BufferedInputStream(new FileInputStream(blob));
     }
 
+    /** Returns the stable opaque account directory identifier used by the private provider. */
+    public static String accountHash(String stableAccountKey) {
+        if (stableAccountKey == null || stableAccountKey.trim().isEmpty()) {
+            throw new IllegalArgumentException("A stable account key is required");
+        }
+        return sha256(stableAccountKey);
+    }
+
+    /** Most recent archive entries, including metadata-only and failed records. */
+    public List<AttachmentArchiveRecord> listRecent(int requestedLimit) {
+        int limit = Math.max(1, Math.min(500, requestedLimit));
+        ArrayList<AttachmentArchiveRecord> records = new ArrayList<>();
+        Cursor cursor = getReadableDatabase().rawQuery(
+                "SELECT local_id,peer_id,message_id,message_kind,attachment_index,type,title,reference,source_host,mime_type,declared_bytes,duration_ms,width,height,first_seen_ms,state,sha256,stored_bytes FROM "
+                        + TABLE + " ORDER BY first_seen_ms DESC LIMIT " + limit, null);
+        try {
+            while (cursor.moveToNext()) {
+                try {
+                    records.add(new AttachmentArchiveRecord(cursor.getString(0),
+                            cursor.getLong(1), cursor.getLong(2), cursor.getInt(3), cursor.getInt(4),
+                            cursor.getString(5), cursor.getString(6), cursor.getString(7),
+                            cursor.getString(8), cursor.getString(9), cursor.getLong(10),
+                            cursor.getLong(11), cursor.getInt(12), cursor.getInt(13),
+                            cursor.getLong(14), AttachmentArchiveRecord.State.valueOf(cursor.getString(15)),
+                            cursor.getString(16), cursor.getLong(17)));
+                } catch (RuntimeException invalidRow) {
+                    // Ignore a malformed row rather than making the entire archive inaccessible.
+                }
+            }
+        } finally { cursor.close(); }
+        return records;
+    }
+
     public List<String> listLocalIds(long peerId, long messageId, int messageKind) {
         ArrayList<String> ids = new ArrayList<>();
         Cursor cursor = getReadableDatabase().query(TABLE, new String[]{"local_id"},
