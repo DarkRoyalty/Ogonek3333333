@@ -175,6 +175,7 @@ public final class AttachmentArchiveBrowser {
         boolean[] checked = new boolean[saved.size()];
         new AlertDialog.Builder(activity).setTitle("Выберите вложения (до 25)")
                 .setMultiChoiceItems(labels.toArray(new String[0]), checked, (dialog, which, selected) -> {
+                    checked[which] = selected;
                     if (selected) {
                         int count = 0;
                         for (boolean value : checked) if (value) count++;
