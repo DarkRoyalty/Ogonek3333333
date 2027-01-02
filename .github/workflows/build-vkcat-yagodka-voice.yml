@@ -22,6 +22,7 @@ on:
       - "scripts/install_chat_folder_store.py"
       - "scripts/patch_chat_folders_menu.py"
       - "scripts/patch_chat_folder_filters.py"
+      - "scripts/patch_outgoing_edit_history.py"
       - "scripts/ports/**"
       - "scripts/integrate_yagodka_visual_theme.py"
       - "scripts/patch_yagodka_visible_branding.py"
@@ -221,6 +222,7 @@ jobs:
           python scripts/install_chat_folder_store.py work/decoded
           python scripts/patch_chat_folders_menu.py work/decoded
           python scripts/patch_chat_folder_filters.py work/decoded
+          python scripts/patch_outgoing_edit_history.py work/decoded
           python scripts/validate_chat_voice_studio.py work/decoded
           python scripts/validate_voice_studio_chat_bridge.py work/decoded
           python scripts/integrate_yagodka_visual_theme.py work/decoded
