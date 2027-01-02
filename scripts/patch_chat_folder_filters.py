@@ -227,12 +227,38 @@ s = page.read_text(encoding="utf-8")
 # unstable generated name or line number.
 import re
 lambda_pattern = re.compile(
-    r'(?ms)^\.method (?P<flags>[^\n]*?)\((?P<args>[^)]*)\)Lkotlin/Unit;\n'
-    r'(?P<body>.*?)^\.end method\s*
-if new not in s:
-    if old not in s: raise SystemExit("LiveChatsPage filter lambda marker not found")
-    s=s.replace(old,new,1)
-method = r"""
+    r'(?ms)^\\.method [^\\n]*\\([^)]*\\)Lkotlin/Unit;\\n'
+    r'(?P<body>.*?)^\\.end method[ \\t]*$'
+)
+lambda_match = None
+for candidate in lambda_pattern.finditer(s):
+    body = candidate.group("body")
+    if "->filterMode:I" in body and "->update()V" in body and "iput p1" in body:
+        lambda_match = candidate
+        break
+if not lambda_match:
+    raise SystemExit("LiveChatsPage filter lambda not found by filterMode/update structure")
+header_start = s.rfind(".method ", 0, lambda_match.start())
+header_end = s.find("\\n", header_start)
+method_header = s[header_start:header_end]
+new_body = """.locals 2
+    const/4 v0, 0x3
+    if-ne p1, v0, :normal_filter
+    iget-object v0, p0, Lapp/vkcat/next/ui/LiveChatsPage;->host:Lapp/vkcat/next/ui/MainActivity;
+    invoke-static {v0, p0}, Lapp/vkcat/next/ui/ChatFoldersFilterDialog;->show(Landroid/content/Context;Lapp/vkcat/next/ui/LiveChatsPage;)V
+    sget-object p0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+    return-object p0
+:normal_filter
+    invoke-static {}, Lapp/vkcat/next/storage/ChatFolderStore;->clearActiveFolder()V
+    iput p1, p0, Lapp/vkcat/next/ui/LiveChatsPage;->filterMode:I
+    iget-object v0, p0, Lapp/vkcat/next/ui/LiveChatsPage;->projection:Lapp/vkcat/next/ui/LiveChatListProjection;
+    invoke-virtual {v0}, Lapp/vkcat/next/ui/LiveChatListProjection;->invalidate()V
+    invoke-direct {p0}, Lapp/vkcat/next/ui/LiveChatsPage;->update()V
+    sget-object p0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+    return-object p0"""
+s = s[:header_start] + method_header + "\\n" + new_body + "\\n.end method" + s[lambda_match.end():]
+if ".method public final applyFolderFilter(Ljava/lang/String;)V" not in s:
+    method = r"""
 .method public final applyFolderFilter(Ljava/lang/String;)V
     .locals 2
     const-string v0, "folder"
@@ -247,10 +273,10 @@ method = r"""
     return-void
 .end method
 """
-if ".method public final applyFolderFilter(Ljava/lang/String;)V" not in s:
-    pos=s.find(".method private final update()V")
-    if pos<0: raise SystemExit("LiveChatsPage update method not found")
-    s=s[:pos]+method+"\n"+s[pos:]
+    pos = s.find(".method private final update()V")
+    if pos < 0:
+        raise SystemExit("LiveChatsPage update method not found")
+    s = s[:pos] + method + "\\n" + s[pos:]
 page.write_text(s, encoding="utf-8")
 
 # Projection applies folder membership before existing unread/pinned/search filters.
