@@ -14,6 +14,9 @@ on:
       - "scripts/tests/test_yagodka_vk_id_callback.py"
       - "scripts/patch_auth_store_diagnostics.py"
       - "scripts/validate_auth_store_diagnostics.py"
+      - "scripts/patch_akane_compatible_storage.py"
+      - "scripts/validate_akane_compatible_storage.py"
+      - "scripts/tests/test_akane_compatible_storage_patch.py"
       - "scripts/validate_chat_voice_studio.py"
       - "scripts/validate_voice_studio_chat_bridge.py"
       - "scripts/integrate_yagodka_visual_theme.py"
@@ -166,6 +169,11 @@ jobs:
             --output work/dex work/module/classes.jar work/module/rnnoise-kmp.jar work/module/sherpa-onnx.jar "$OPUS_JAR"
           test -s work/dex/classes.dex
           cp work/dex/classes.dex work/classes5.dex
+          if ! strings work/classes5.dex | grep -q "SharedPreferencesSavedAccountStore"; then
+            echo "::error::Encrypted SharedPreferences account adapter is missing from injected DEX."
+            exit 1
+          fi
+          echo "Verified encrypted SharedPreferences account adapter is present in classes5.dex."
           {
             sha256sum work/module/classes.jar "$OPUS_JAR" work/classes5.dex
             echo "Voice Studio DEX generated."
@@ -178,6 +186,7 @@ jobs:
           python scripts/preserve_apk_version_metadata.py work/decoded "base/YAGODKA-NEXT-base.apk" "$ANDROID_HOME/build-tools/35.0.0/aapt"
           python scripts/migrate_android_package_identity.py work/decoded
           python -m unittest discover -s scripts/tests -p "test_yagodka_vk_id_callback.py" -v
+          python -m unittest discover -s scripts/tests -p "test_akane_compatible_storage_patch.py" -v
           python scripts/patch_yagodka_vk_id_callback.py work/decoded --expected-client-id 2274003
           mkdir -p work/decoded/assets/licenses
           cp voice-studio-native/third_party/WEBRTC-APM-LICENSE.txt work/decoded/assets/licenses/WEBRTC-APM-LICENSE.txt
@@ -191,6 +200,8 @@ jobs:
           python scripts/integrate_voice_studio.py work/decoded
           python scripts/patch_login_action_buttons.py work/decoded
           python scripts/patch_auth_store_diagnostics.py work/decoded
+          python scripts/patch_akane_compatible_storage.py work/decoded
+          python scripts/validate_akane_compatible_storage.py work/decoded | tee work/report/akane-storage-validation.txt
           python scripts/validate_auth_store_diagnostics.py work/decoded | tee work/report/auth-store-diagnostics-validation.txt
           python scripts/patch_chat_voice_recording.py work/decoded
           python scripts/patch_chat_voice_studio.py work/decoded
