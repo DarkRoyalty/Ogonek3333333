@@ -179,37 +179,39 @@ def patch(decoded: Path) -> None:
         i for i, line in enumerate(callback_lines)
         if "MessageEditResult$Saved;->INSTANCE:" in line
     ]
-    if len(saved_lines) != 1:
-        raise RuntimeError(
-            f"successful edit history hook: expected one Saved singleton load, found {len(saved_lines)}"
+    # A Kotlin when-expression may load Saved twice: once for the real
+    # success callback and once for the exhaustive enum branch. Select only
+    # the Saved comparison whose fall-through block loads the live controller.
+    candidates = []
+    for saved_index in saved_lines:
+        branch_index = next(
+            (
+                i for i in range(saved_index + 1, len(callback_lines))
+                if callback_lines[i].lstrip().startswith("if-eqz ")
+            ),
+            None,
         )
-    saved_index = saved_lines[0]
-    branch_index = next(
-        (
-            i for i in range(saved_index + 1, len(callback_lines))
-            if callback_lines[i].lstrip().startswith("if-eqz ")
-        ),
-        None,
-    )
-    if branch_index is None:
-        raise RuntimeError("successful edit history hook: Saved equality branch not found")
-    block_end = next(
-        (
-            i for i in range(branch_index + 1, len(callback_lines))
-            if callback_lines[i].lstrip().startswith(":")
-        ),
-        len(callback_lines),
-    )
-    live_loads = [
-        i for i in range(branch_index + 1, block_end)
-        if "->live:Lapp/vkcat/next/network/LiveMessagesController;" in callback_lines[i]
-        and callback_lines[i].lstrip().startswith("iget-object ")
-    ]
-    if len(live_loads) != 1:
-        raise RuntimeError(
-            f"successful edit history hook: expected one Live controller load in Saved block, found {len(live_loads)}"
+        if branch_index is None:
+            continue
+        block_end = next(
+            (
+                i for i in range(branch_index + 1, len(callback_lines))
+                if callback_lines[i].lstrip().startswith(":")
+            ),
+            len(callback_lines),
         )
-    callback_lines.insert(live_loads[0], hook)
+        live_loads = [
+            i for i in range(branch_index + 1, block_end)
+            if "->live:Lapp/vkcat/next/network/LiveMessagesController;" in callback_lines[i]
+            and callback_lines[i].lstrip().startswith("iget-object ")
+        ]
+        if len(live_loads) == 1:
+            candidates.append(live_loads[0])
+    if len(candidates) != 1:
+        raise RuntimeError(
+            f"successful edit history hook: expected one Saved success block, found {len(candidates)}"
+        )
+    callback_lines.insert(candidates[0], hook)
     callback = "".join(callback_lines)
     ui = ui[:cb_start] + callback + ui[cb_end:]
 
