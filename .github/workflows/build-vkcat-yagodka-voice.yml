@@ -179,10 +179,13 @@ jobs:
           mkdir -p work/akane-order/classes
           javac -source 8 -target 8 -cp "$ANDROID_HOME/platforms/android-35/android.jar" \
             -d work/akane-order/classes \
-            scripts/ports/ChatFolderOrder.java scripts/ports/ChatFolderOrderStore.java scripts/ports/ChatFolderOrderState.java
+            scripts/ports/ChatFolderOrder.java scripts/ports/ChatFolderOrderStore.java scripts/ports/ChatFolderOrderState.java \\
+            scripts/ports/AttachmentArchivePolicy.java scripts/ports/AttachmentArchiveRecord.java
           javac -source 8 -target 8 -cp work/akane-order/classes \
             -d work/akane-order/classes scripts/ports/ChatFolderOrderSelfTest.java
           java -cp work/akane-order/classes ChatFolderOrderSelfTest
+          javac -source 8 -target 8 -cp work/akane-order/classes -d work/akane-order/classes scripts/ports/AttachmentArchivePolicySelfTest.java
+          java -cp work/akane-order/classes AttachmentArchivePolicySelfTest
           jar cf work/akane-order/chat-folder-order.jar -C work/akane-order/classes app
           test -s work/akane-order/chat-folder-order.jar
           java -cp "$RUNNER_TEMP/r8lib.jar" com.android.tools.r8.D8 --min-api 26 --lib "$ANDROID_HOME/platforms/android-35/android.jar" \
