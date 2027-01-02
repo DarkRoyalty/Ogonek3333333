@@ -10,6 +10,7 @@ public final class AttachmentArchivePolicy {
     public static final int MAX_REFERENCE_CHARS = 512;
     public static final long MAX_FILE_BYTES = 64L * 1024L * 1024L;
     public static final long MAX_ACCOUNT_BYTES = 512L * 1024L * 1024L;
+    public static final long MAX_MESSAGE_BYTES = 128L * 1024L * 1024L;
     public static final int MAX_ITEMS_PER_MESSAGE = 64;
 
     private AttachmentArchivePolicy() {}
