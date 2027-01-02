@@ -61,13 +61,13 @@ public final class AttachmentArchiveProvider extends ContentProvider {
         if (!database.isFile()) return null;
         SQLiteDatabase db = SQLiteDatabase.openDatabase(database.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY);
         try {
-            Cursor cursor = db.query("attachments", new String[]{"sha256","state","mime_type"},
+            Cursor cursor = db.query("attachments", new String[]{"sha256","state","mime_type","title"},
                     "local_id=?", new String[]{localId}, null, null, null, "1");
             try {
                 if (!cursor.moveToFirst() || !AttachmentArchiveRecord.State.SAVED.name().equals(cursor.getString(1))) return null;
                 String hash = cursor.getString(0);
                 if (hash == null || !hash.matches("[0-9a-f]{64}")) return null;
-                return new Entry(root, new File(new File(root, "blobs"), hash + ".blob"), hash, cursor.getString(2));
+                return new Entry(root, new File(new File(root, "blobs"), hash + ".blob"), hash, cursor.getString(2), cursor.getString(3));
             } finally { cursor.close(); }
         } finally { db.close(); }
     }
@@ -99,7 +99,7 @@ public final class AttachmentArchiveProvider extends ContentProvider {
             if (entry == null || !entry.file.isFile()) return result;
             Object[] row = new Object[columns.length];
             for (int i = 0; i < columns.length; i++) {
-                if (OpenableColumns.DISPLAY_NAME.equals(columns[i])) row[i] = "yagodka-attachment";
+                if (OpenableColumns.DISPLAY_NAME.equals(columns[i])) row[i] = entry.displayName();
                 else if (OpenableColumns.SIZE.equals(columns[i])) row[i] = entry.file.length();
             }
             result.addRow(row);
@@ -113,9 +113,27 @@ public final class AttachmentArchiveProvider extends ContentProvider {
 
     private static final class Entry {
         final File root, file;
-        final String hash, mime;
-        Entry(File root, File file, String hash, String mime) {
-            this.root = root; this.file = file; this.hash = hash; this.mime = mime;
+        final String hash, mime, title;
+        Entry(File root, File file, String hash, String mime, String title) {
+            this.root = root; this.file = file; this.hash = hash; this.mime = mime; this.title = title;
+        }
+        String displayName() {
+            String base = title == null ? "attachment" : title.replaceAll("[^A-Za-z0-9._ -]", "_")
+                    .replaceAll("[. ]+$", "").trim();
+            if (base.isEmpty()) base = "attachment";
+            if (base.length() > 72) base = base.substring(0, 72);
+            String extension;
+            if ("image/jpeg".equals(mime)) extension = "jpg";
+            else if ("image/png".equals(mime)) extension = "png";
+            else if ("image/webp".equals(mime)) extension = "webp";
+            else if ("image/gif".equals(mime)) extension = "gif";
+            else if ("video/mp4".equals(mime)) extension = "mp4";
+            else if ("audio/mpeg".equals(mime)) extension = "mp3";
+            else if ("audio/ogg".equals(mime)) extension = "ogg";
+            else if ("application/pdf".equals(mime)) extension = "pdf";
+            else if ("application/zip".equals(mime)) extension = "zip";
+            else extension = "bin";
+            return base + "." + extension;
         }
     }
 }
