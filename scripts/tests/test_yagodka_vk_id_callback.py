@@ -45,6 +45,10 @@ class CallbackPatchTests(unittest.TestCase):
         second = self.run_patch(first)
         self.assertEqual(first, second)
 
+    def test_accepts_prefixed_scheme_metadata(self):
+        result = self.run_patch(MANIFEST.replace('android:value="2274003"', 'android:value="vk2274003"'))
+        self.assertIn('android:scheme="vk2274003"', result)
+
     def test_rejects_mismatched_metadata(self):
         with self.assertRaisesRegex(ValueError, "does not match"):
             self.run_patch(MANIFEST.replace('android:value="2274003"', 'android:value="54994063"'))
