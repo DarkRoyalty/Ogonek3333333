@@ -86,7 +86,8 @@ This is safer than forcing an unrelated attachment feature into the current text
 - Show a clear distinction between locally saved files, metadata-only entries, expired/unavailable originals, and failed downloads.
 - Open saved blobs offline; use the remote source only as an explicit fallback.
 - Implemented: per-item remove, open saved copy, Android share-sheet export, and archive usage display.
-- Not yet implemented: direct per-item retry, pagination beyond the latest 300 visible entries, bulk selection/export, and user-configurable retention controls.
+- Implemented: pagination through the archive in deterministic pages of 300 entries.
+- Not yet implemented: direct per-item retry, bulk selection/export, and user-configurable retention controls.
 - Retry limitation: raw signed URLs are intentionally not persisted. A later observation of the message can supply a fresh URL and automatically enqueue another attempt. A true manual retry must first refresh the message through the existing VK message lookup flow and re-enter the collector; do not add a button that simply reuses an expired URL.
 - Never display a misleading restored status for a file that was not saved locally.
 
